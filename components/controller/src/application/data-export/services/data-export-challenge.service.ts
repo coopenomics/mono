@@ -198,7 +198,10 @@ export class DataExportChallengeService {
     }
 
     await this.attachFreshEmailCode(state);
-    await this.redis.setKeepTtl(this.challengeKey(challengeToken), JSON.stringify(state));
+    const updated = await this.redis.setKeepTtl(this.challengeKey(challengeToken), JSON.stringify(state));
+    if (!updated) {
+      throw DomainError.badRequest('DATA_EXPORT_CHALLENGE_EXPIRED');
+    }
     const ttl = await this.redis.ttl(this.challengeKey(challengeToken));
 
     return {

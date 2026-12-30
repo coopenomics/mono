@@ -170,9 +170,9 @@
       template(#cell-status='{ row }')
         .export-history__status
           BaseBadge(:variant='statusMeta(row.status).variant') {{ statusMeta(row.status).label }}
-          .t-sm.t-muted(v-if='row.status === Zeus.DataExportJobStatus.RUNNING')
+          .export-history__status-note.t-sm.t-muted(v-if='row.status === Zeus.DataExportJobStatus.RUNNING')
             | {{ row.progressPercent }}% · {{ row.progressMessage || '' }}
-          .t-sm.t-muted(v-else-if='row.status === Zeus.DataExportJobStatus.FAILED && row.errorMessage')
+          .export-history__status-note.t-sm.t-muted(v-else-if='row.status === Zeus.DataExportJobStatus.FAILED && row.errorMessage')
             | {{ row.errorMessage }}
 
       template(#cell-sizeBytes='{ row }')
@@ -852,6 +852,10 @@ async function onDelete(job: IDataExportJob): Promise<void> {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--p-1);
+}
+
+.export-history__status-note {
+  white-space: normal;
 }
 
 .export-history__actions {

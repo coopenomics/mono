@@ -126,11 +126,14 @@ export class PowersAndBranchesExporter {
   ): Promise<void> {
     const deltaRows = await this.db
       .selectFrom('blockchain_deltas')
+      .distinctOn('primary_key')
       .select(['primary_key', 'value', 'present'])
       .where('code', '=', BranchContract.contractName.production)
       .where('table', '=', BranchContract.Tables.Branches.tableName)
       .where('scope', '=', ctx.coopname)
+      .orderBy('primary_key', 'asc')
       .orderBy('block_num', 'desc')
+      .orderBy('id', 'desc')
       .execute();
 
     const activeBranches = extractActiveBranches(deltaRows);

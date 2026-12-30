@@ -49,8 +49,9 @@ export class RedisService implements OnModuleDestroy, RedisPort {
     await this.redisClient.publisher.set(key, value, 'EX', ttlSec);
   }
 
-  async setKeepTtl(key: string, value: string): Promise<void> {
-    await this.redisClient.publisher.set(key, value, 'KEEPTTL');
+  async setKeepTtl(key: string, value: string): Promise<boolean> {
+    const res = await this.redisClient.publisher.set(key, value, 'KEEPTTL', 'XX');
+    return res === 'OK';
   }
 
   async ttl(key: string): Promise<number> {

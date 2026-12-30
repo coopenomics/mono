@@ -69,6 +69,8 @@ export class DataExportArchiveBuilderService {
       if (state.getMaxExceededError()) throw state.getMaxExceededError();
       return summary;
     } catch (e) {
+      // Гасим возможное отклонение closePromise после abort/destroy, чтобы не словить UnhandledPromiseRejection.
+      void state.closePromise.catch(() => undefined);
       state.archive.abort();
       state.output.destroy();
       throw state.getMaxExceededError() ?? e;
@@ -114,14 +116,22 @@ export class DataExportArchiveBuilderService {
         };
         const onErr = (err: Error) => {
           cleanup();
-          reject(err);
+          reject(maxExceededError ?? err);
+        };
+        const onClose = () => {
+          cleanup();
+          reject(maxExceededError ?? new Error('Archive stream closed before entry completed'));
         };
         const cleanup = () => {
           archive.off('entry', onEntry);
           archive.off('error', onErr);
+          archive.off('close', onClose);
+          output.off('close', onClose);
         };
         archive.on('entry', onEntry);
         archive.on('error', onErr);
+        archive.on('close', onClose);
+        output.on('close', onClose);
         archive.append(normalizeArchiveSource(source), { name: zipEntryPath, store });
       });
 

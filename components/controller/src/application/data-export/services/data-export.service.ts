@@ -231,7 +231,7 @@ export class DataExportService {
     }
 
     const downloadPath = `/v1/data-export/download/${token}`;
-    const base = (config.file_storage.public_base_url || config.backend_url).replace(/\/+$/, '');
+    const base = config.backend_url.replace(/\/+$/, '');
     return {
       downloadPath,
       downloadUrl: `${base}${downloadPath}`,
@@ -298,6 +298,9 @@ export class DataExportService {
     }
     if (job.createdByUsername !== actor.username) {
       throw DomainError.forbidden('DATA_EXPORT_JOB_FORBIDDEN');
+    }
+    if (job.status === DataExportJobStatus.QUEUED || job.status === DataExportJobStatus.RUNNING) {
+      throw DomainError.badRequest('DATA_EXPORT_JOB_NOT_READY');
     }
     await this.artifactStore.deleteIfExists(job.fileRelPath);
     await this.jobsRepo.markDeleted(job.id);

@@ -30,7 +30,9 @@ function createMemoryRedis() {
       store.set(key, val);
     }),
     setKeepTtl: jest.fn(async (key: string, val: string) => {
+      if (!store.has(key)) return false;
       store.set(key, val);
+      return true;
     }),
     ttl: jest.fn(async () => 500),
     del: jest.fn(async (...keys: string[]) => {

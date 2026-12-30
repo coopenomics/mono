@@ -247,26 +247,23 @@ export class ParticipantsExporter {
     coopname: string,
     usernames: string[],
   ): Promise<Map<string, Record<string, unknown>>> {
-    const map = new Map<string, Record<string, unknown>>();
-    if (usernames.length === 0) return map;
+    const pkToUsername = buildUsernamePrimaryKeyMap(usernames);
+    if (pkToUsername.size === 0) return new Map();
 
     const rows = await this.db
       .selectFrom('blockchain_deltas')
+      .distinctOn('primary_key')
       .select(['primary_key', 'value', 'present'])
       .where('code', '=', SovietContract.contractName.production)
       .where('table', '=', SovietContract.Tables.Participants.tableName)
       .where('scope', '=', coopname)
-      .where('primary_key', 'in', usernames)
+      .where('primary_key', 'in', Array.from(pkToUsername.keys()))
+      .orderBy('primary_key', 'asc')
       .orderBy('block_num', 'desc')
+      .orderBy('id', 'desc')
       .execute();
 
-    for (const row of rows) {
-      if (map.has(row.primary_key)) continue;
-      if (row.present && row.value && typeof row.value === 'object') {
-        map.set(row.primary_key, row.value as Record<string, unknown>);
-      }
-    }
-    return map;
+    return indexChainParticipantRows(rows, pkToUsername);
   }
 }
 
@@ -439,4 +436,50 @@ function buildPaymentMethodRow(pm: Record<string, unknown>) {
     isDefault: Boolean(pm.is_default),
     details: pm.data ? JSON.stringify(pm.data) : '',
   };
+}
+
+const EOSIO_NAME_ALPHABET = '.12345abcdefghijklmnopqrstuvwxyz';
+
+function buildUsernamePrimaryKeyMap(usernames: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const username of usernames) {
+    const pk = eosioNameToUint64(username);
+    if (pk) map.set(pk, username);
+  }
+  return map;
+}
+
+function indexChainParticipantRows(
+  rows: Array<{ primary_key: string; value: unknown; present: boolean }>,
+  pkToUsername: Map<string, string>,
+): Map<string, Record<string, unknown>> {
+  const map = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    if (!row.present || !row.value || typeof row.value !== 'object') continue;
+    const val = row.value as Record<string, unknown>;
+    const uname = typeof val.username === 'string' && val.username ? val.username : pkToUsername.get(row.primary_key);
+    if (uname) map.set(uname, val);
+  }
+  return map;
+}
+
+/**
+ * Кодирует имя аккаунта EOSIO/Antelope в десятичную строку uint64 (`blockchain_deltas.primary_key`)
+ * без прямого импорта `@wharfkit/antelope` в прикладном слое.
+ */
+export function eosioNameToUint64(name: string): string | null {
+  if (!name || name.length > 13) return null;
+  let value = BigInt(0);
+  const limit = Math.min(name.length, 12);
+  for (let i = 0; i < limit; i++) {
+    const idx = EOSIO_NAME_ALPHABET.indexOf(name[i]);
+    if (idx < 0) return null;
+    value |= BigInt(idx) << BigInt(64 - 5 * (i + 1));
+  }
+  if (name.length === 13) {
+    const idx = EOSIO_NAME_ALPHABET.indexOf(name[12]);
+    if (idx < 0 || idx > 15) return null;
+    value |= BigInt(idx);
+  }
+  return value.toString();
 }

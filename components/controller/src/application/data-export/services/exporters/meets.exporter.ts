@@ -119,19 +119,22 @@ export class MeetsExporter {
   private async loadChainMeets(coopname: string): Promise<Map<string, Record<string, unknown>>> {
     const rows = await this.db
       .selectFrom('blockchain_deltas')
+      .distinctOn('primary_key')
       .select(['primary_key', 'value', 'present'])
       .where('code', '=', MeetContract.contractName.production)
       .where('table', '=', MeetContract.Tables.Meets.tableName)
       .where('scope', '=', coopname)
+      .orderBy('primary_key', 'asc')
       .orderBy('block_num', 'desc')
+      .orderBy('id', 'desc')
       .execute();
 
     const map = new Map<string, Record<string, unknown>>();
     for (const row of rows) {
-      const val = (row.value ?? {}) as Record<string, unknown>;
+      if (!row.present || !row.value || typeof row.value !== 'object') continue;
+      const val = row.value as Record<string, unknown>;
       const hash = String(val.hash ?? row.primary_key).toUpperCase();
-      if (!hash || map.has(hash)) continue;
-      if (row.present) map.set(hash, val);
+      if (hash) map.set(hash, val);
     }
     return map;
   }

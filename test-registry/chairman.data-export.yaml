@@ -8,6 +8,13 @@ sources:
     - components/controller/src/application/data-export/services/data-export-artifact-store.service.ts
     - components/controller/src/application/data-export/services/data-export-archive-builder.service.ts
     - components/controller/src/application/data-export/services/data-export-worker.service.ts
+    - components/controller/src/application/data-export/services/exporters/participants.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/documents.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/payments.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/meets.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/expenses.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/ledger.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/powers-and-branches.exporter.ts
     - components/controller/src/application/data-export/services/utils/spreadsheet-writer.util.ts
     - components/controller/src/application/data-export/services/utils/sig-file-builder.util.ts
     - components/controller/src/application/data-export/controllers/data-export-download.controller.ts
@@ -75,4 +82,34 @@ cases:
     expect: 200 OK с Content-Disposition attachment, no-store и X-Accel-Buffering no; повторный токен возвращает 410 Gone
     test: components/controller/tests/unit/data-export/data-export-download.controller.spec.ts
     api: components/api-tests/src/chairman/data-export.test.ts
+    status: passing
+
+  - id: data-export.documents.01
+    level: backend
+    kind: happy
+    scenario: Раскладка подписанных PDF и .coopsig по пакетам, сверка SHA-256 и устойчивость к PDF_MISSING/HASH_MISMATCH
+    expect: manifest.json валиден, PDF пишутся с store=true, при missing/mismatch пишутся предупреждения без падения задания
+    test: components/controller/tests/unit/data-export/documents.exporter.spec.ts
+    external: unreachable
+    external_reason: симуляция битого SHA-256 и отсутствующего PDF в factory_documents требует подмены бинарного хранилища
+    status: passing
+
+  - id: data-export.participants.01
+    level: backend
+    kind: happy
+    scenario: Сопоставление пайщиков с blockchain_deltas по EOSIO uint64 primary_key без воскрешения удалённых строк
+    expect: chainStatus и braname подставляются из актуальной дельты, строки с present=false не откатываются к старой версии
+    test: components/controller/tests/unit/data-export/participants.exporter.spec.ts
+    external: unreachable
+    external_reason: проверка отсутствия воскрешения удалённой дельты present=false изолирует выборку из blockchain_deltas
+    status: passing
+
+  - id: data-export.service.01
+    level: backend
+    kind: break
+    scenario: Изоляция владельца задания, запрет удаления активного задания и одноразовость ссылки скачивания
+    expect: чужому пользователю DATA_EXPORT_JOB_FORBIDDEN, активному заданию DATA_EXPORT_JOB_NOT_READY, повторный токен отклонён
+    test: components/controller/tests/unit/data-export/data-export.service.spec.ts
+    external: unreachable
+    external_reason: проверка запрета доступа второго председателя и удаления в момент RUNNING требует управляемого состояния задания
     status: passing

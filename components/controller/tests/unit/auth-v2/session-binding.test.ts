@@ -26,7 +26,7 @@ function makeRedisMock() {
     hgetall: jest.fn(async () => null),
     get: jest.fn(async () => null),
     set: jest.fn(async () => undefined),
-    setKeepTtl: jest.fn(async () => undefined),
+    setKeepTtl: jest.fn(async () => true),
     ttl: jest.fn(async () => -1),
     del: jest.fn(async () => undefined),
     incrWithTtl: jest.fn(async () => 1),

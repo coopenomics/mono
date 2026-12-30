@@ -315,6 +315,7 @@ export class DataExportJobKyselyRepository {
         updated_at: sql`now()`,
       })
       .where('id', '=', id)
+      .where('status', '=', DataExportJobStatus.RUNNING)
       .execute();
     this.notify(id);
   }
@@ -330,6 +331,7 @@ export class DataExportJobKyselyRepository {
         updated_at: sql`now()`,
       })
       .where('id', '=', id)
+      .where('status', '=', DataExportJobStatus.RUNNING)
       .execute();
     this.notify(id);
   }

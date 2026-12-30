@@ -26,8 +26,10 @@ export class DataExportDownloadController {
     @Res() res: Response,
   ): Promise<void> {
     let resolved;
+    let stream;
     try {
       resolved = await this.dataExportService.consumeDownloadToken(token, req.ip ?? null);
+      stream = this.artifactStore.createReadStream(resolved.fileRelPath);
     } catch (e) {
       const code = e instanceof DomainError ? e.code : 'DATA_EXPORT_DOWNLOAD_TOKEN_INVALID';
       // enum-literal: код ошибки DomainError для выбора HTTP-статуса
@@ -52,7 +54,6 @@ export class DataExportDownloadController {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.status(HttpStatus.OK);
 
-    const stream = this.artifactStore.createReadStream(resolved.fileRelPath);
     stream.on('error', (err) => {
       this.logger.warn(`Ошибка потоковой отдачи архива ${resolved.job.id}: ${err.message}`);
       if (!res.headersSent) {

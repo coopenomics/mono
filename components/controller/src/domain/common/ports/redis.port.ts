@@ -9,8 +9,8 @@ export interface RedisPort {
   get(key: string): Promise<string | null>;
   /** Записать строковое значение с TTL в секундах (SET key value EX ttl). */
   set(key: string, value: string, ttlSec: number): Promise<void>;
-  /** Перезаписать значение с сохранением текущего TTL (SET key value KEEPTTL). */
-  setKeepTtl(key: string, value: string): Promise<void>;
+  /** Перезаписать существующее значение с сохранением текущего TTL (SET key value KEEPTTL XX). */
+  setKeepTtl(key: string, value: string): Promise<boolean>;
   /** Остаток времени жизни ключа в секундах (TTL key). */
   ttl(key: string): Promise<number>;
   /** Удалить один или несколько ключей. */
