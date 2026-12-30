@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { z } from 'zod';
 import {
   assertNoPersonalData,
   edgeKeyOf,
@@ -8,7 +9,6 @@ import {
   IntercoopManifestMode,
   normalizeChainId,
   normalizeCoopAccount,
-  type LinkStatusResponse,
 } from '@coopenomics/intercoop';
 import {
   linkAcceptRequestSchema,
@@ -32,6 +32,12 @@ import type { AuthenticatedIntercoopPeer } from '../guards/intercoop-auth.guard'
 import { DiscoveryAttestationService, type MutualMembershipCheckResult } from './discovery-attestation.service';
 
 export type IntercoopGovernanceAction = 'pause' | 'resume' | 'suspend';
+
+export type LinkStatusResponse = z.infer<typeof linkStatusResponseSchema>;
+
+enum ChainAgreementStatus {
+  DECLINED = 'declined',
+}
 
 /**
  * Сервис управления жизненным циклом двухуровневой федеративной связи
@@ -271,7 +277,7 @@ export class IntercoopLinkService {
     try {
       const result = await this.multiChainClient.getTableRows<{
         username?: string;
-        status?: string;
+        status?: ChainAgreementStatus;
         document?: { hash?: string };
       }>(config.blockchain.id, {
         code: SovietContract.contractName.production,
@@ -284,8 +290,7 @@ export class IntercoopLinkService {
         (row) =>
           String(row.username ?? '').toLowerCase() === peerAccount.toLowerCase() &&
           String(row.document?.hash ?? '').toLowerCase() === normalizedHash &&
-          // enum-literal: статус соглашения в таблице цепи `soviet::agreements3`
-          row.status !== 'declined',
+          row.status !== ChainAgreementStatus.DECLINED,
       );
     } catch {
       return false;

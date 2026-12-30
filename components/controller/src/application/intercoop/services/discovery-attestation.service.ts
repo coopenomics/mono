@@ -53,6 +53,10 @@ export interface LinkHealthEvaluationResult {
   reason_code?: IntercoopErrorCode;
 }
 
+enum ChainParticipantStatus {
+  ACCEPTED = 'accepted',
+}
+
 /**
  * Сервис discovery, криптографической аттестации Уровня 1 и 2 (`get_code_hash`),
  * проверки взаимного членства и автоматического управления состоянием `degraded ↔ active`
@@ -150,55 +154,10 @@ export class DiscoveryAttestationService {
     protocolMax: number;
     jurisdiction?: string;
   }): Promise<PeerAttestationResult> {
-    const manifestEnvelope = await this.manifestService.resolveManifestForLink(
-      params.manifestMode,
-      params.manifestHash,
-    );
-    if (!manifestEnvelope) {
-      return {
-        ok: false,
-        reasonCode: IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
-        details: { mode: params.manifestMode, manifest_hash: params.manifestHash },
-      };
-    }
+    const precheck = await this.resolveLevel1ManifestAndRange(params);
+    if ('failure' in precheck) return precheck.failure;
 
-    if (
-      params.manifestMode === IntercoopManifestMode.PINNED_CUSTOM &&
-      manifestEnvelope.manifest_hash.toLowerCase() !== params.manifestHash.toLowerCase()
-    ) {
-      return {
-        ok: false,
-        reasonCode: IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
-        details: { expected: params.manifestHash, actual: manifestEnvelope.manifest_hash },
-      };
-    }
-
-    // Сверка диапазона версий протокола с нашим узлом (N-1 совместимость, NFR17)
-    const localOverlapMin = Math.max(config.intercoop.protocol_min, params.protocolMin);
-    const localOverlapMax = Math.min(config.intercoop.protocol_max, params.protocolMax);
-    if (localOverlapMin > localOverlapMax) {
-      return {
-        ok: false,
-        reasonCode: IntercoopErrorCode.INTERCOOP_PROTOCOL_INCOMPATIBLE,
-        details: {
-          local: [config.intercoop.protocol_min, config.intercoop.protocol_max],
-          peer: [params.protocolMin, params.protocolMax],
-        },
-      };
-    }
-
-    const jurisdiction = (params.jurisdiction ?? config.intercoop.jurisdiction).toUpperCase();
-    const manifest = manifestEnvelope.manifest;
-    const jurisdictionRule = manifest.jurisdictions[jurisdiction] ?? manifest.jurisdictions.GLOBAL;
-    if (!jurisdictionRule) {
-      return {
-        ok: false,
-        reasonCode: IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
-        details: { jurisdiction },
-      };
-    }
-
-    const contractNames = Object.keys(jurisdictionRule.core_contracts);
+    const { manifest, jurisdiction, contractNames } = precheck;
     const actualCodeHashes = await this.fetchContractHashes(params.peerChainId, params.peerRpcUrl, contractNames);
 
     const check = this.manifestService.verifyLevel1Contracts({
@@ -215,6 +174,58 @@ export class DiscoveryAttestationService {
       details: check.details,
       actualCodeHashes,
     };
+  }
+
+  private async resolveLevel1ManifestAndRange(params: {
+    manifestMode: IntercoopManifestMode;
+    manifestHash: string;
+    protocolMin: number;
+    protocolMax: number;
+    jurisdiction?: string;
+  }): Promise<
+    | { failure: PeerAttestationResult }
+    | { manifest: CompatibilityManifest; jurisdiction: string; contractNames: string[] }
+  > {
+    const fail = (reasonCode: IntercoopErrorCode, details: Record<string, unknown>) => ({
+      failure: { ok: false, reasonCode, details },
+    });
+
+    const manifestEnvelope = await this.manifestService.resolveManifestForLink(
+      params.manifestMode,
+      params.manifestHash,
+    );
+    if (!manifestEnvelope) {
+      return fail(IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH, {
+        mode: params.manifestMode,
+        manifest_hash: params.manifestHash,
+      });
+    }
+    if (
+      params.manifestMode === IntercoopManifestMode.PINNED_CUSTOM &&
+      manifestEnvelope.manifest_hash.toLowerCase() !== params.manifestHash.toLowerCase()
+    ) {
+      return fail(IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH, {
+        expected: params.manifestHash,
+        actual: manifestEnvelope.manifest_hash,
+      });
+    }
+
+    const overlapMin = Math.max(config.intercoop.protocol_min, params.protocolMin);
+    const overlapMax = Math.min(config.intercoop.protocol_max, params.protocolMax);
+    if (overlapMin > overlapMax) {
+      return fail(IntercoopErrorCode.INTERCOOP_PROTOCOL_INCOMPATIBLE, {
+        local: [config.intercoop.protocol_min, config.intercoop.protocol_max],
+        peer: [params.protocolMin, params.protocolMax],
+      });
+    }
+
+    const jurisdiction = (params.jurisdiction ?? config.intercoop.jurisdiction).toUpperCase();
+    const contractNames = this.getCoreContractNames(manifestEnvelope.manifest, jurisdiction);
+    if (contractNames.length === 0) {
+      return fail(IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH, { jurisdiction });
+    }
+
+    return { manifest: manifestEnvelope.manifest, jurisdiction, contractNames };
   }
 
   /**
@@ -325,75 +336,106 @@ export class DiscoveryAttestationService {
       return { edge_key: edgeKey, previous_status: previousStatus, next_status: previousStatus, changed: false };
     }
 
-    if (!link.endpoint_url || !link.peer_rpc_url || !link.peer_chain_id || !link.peer_account) {
-      return this.applyDegradation(
-        link,
-        IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
-        nowMs,
-        true,
-      );
+    const probe = await this.probePeerDescriptor(link, nowMs);
+    if ('evaluation' in probe) return probe.evaluation;
+
+    const failureCode = await this.verifyLinkLevels(link, probe.descriptor);
+    if (failureCode) {
+      return this.applyDegradation(link, failureCode, nowMs, true);
     }
 
-    // 1. Проверка доступности узла партнёра (discovery + RPC)
-    let descriptor: WellKnownIntercoopDescriptor;
+    return this.handleHealthyLink(link, probe.descriptor, nowMs);
+  }
+
+  private async probePeerDescriptor(
+    link: IntercoopLinkDomainEntity,
+    nowMs: number,
+  ): Promise<{ descriptor: WellKnownIntercoopDescriptor } | { evaluation: LinkHealthEvaluationResult }> {
+    if (!link.endpoint_url || !link.peer_rpc_url || !link.peer_chain_id || !link.peer_account) {
+      return {
+        evaluation: await this.applyDegradation(
+          link,
+          IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
+          nowMs,
+          true,
+        ),
+      };
+    }
+
     try {
-      descriptor = await this.discoverPeer(link.endpoint_url);
+      const descriptor = await this.discoverPeer(link.endpoint_url);
+      if (link.unreachable_since) {
+        await this.linkRepo.updateOffchainMeta(String(link.edge_key).toLowerCase(), { unreachable_since: null });
+      }
+      return { descriptor };
     } catch (error: unknown) {
       const code =
         error instanceof IntercoopError ? error.code : IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE;
-      if (code === IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE) {
-        return this.handleUnreachablePeer(link, nowMs);
-      }
-      return this.applyDegradation(link, code, nowMs, true);
+      const evaluation =
+        code === IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE
+          ? await this.handleUnreachablePeer(link, nowMs)
+          : await this.applyDegradation(link, code, nowMs, true);
+      return { evaluation };
     }
+  }
 
-    // Узел снова отвечает — сбрасываем отметку недоступности.
-    if (link.unreachable_since) {
-      await this.linkRepo.updateOffchainMeta(edgeKey, { unreachable_since: null });
-    }
+  private async verifyLinkLevels(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+  ): Promise<IntercoopErrorCode | null> {
+    const manifestMode = link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED;
+    const manifestHash = link.manifest_hash ?? '';
+    const jurisdiction = descriptor.organization?.country ?? config.intercoop.jurisdiction;
 
-    // 2. Аттестация Уровня 1 (системные контракты)
     const level1 = await this.attestPeerLevel1({
-      peerChainId: link.peer_chain_id,
-      peerRpcUrl: link.peer_rpc_url,
-      manifestMode: link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED,
-      manifestHash: link.manifest_hash ?? '',
+      peerChainId: link.peer_chain_id!,
+      peerRpcUrl: link.peer_rpc_url!,
+      manifestMode,
+      manifestHash,
       protocolMin: descriptor.protocol_min,
       protocolMax: descriptor.protocol_max,
-      jurisdiction: descriptor.organization?.country ?? config.intercoop.jurisdiction,
+      jurisdiction,
     });
     if (!level1.ok) {
-      return this.applyDegradation(
-        link,
-        level1.reasonCode ?? IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
-        nowMs,
-        true,
-      );
+      return level1.reasonCode ?? IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED;
     }
 
-    // 3. Аттестация Уровня 2 для всех подключённых на ребре приложений
+    return this.verifyEnabledAppsLevel2(link, descriptor, manifestMode, manifestHash, jurisdiction);
+  }
+
+  private async verifyEnabledAppsLevel2(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+    manifestMode: IntercoopManifestMode,
+    manifestHash: string,
+    jurisdiction: string,
+  ): Promise<IntercoopErrorCode | null> {
     for (const app of link.enabled_apps ?? []) {
       const peerApp = descriptor.apps.find((item) => item.app === app);
       const level2 = await this.attestPeerLevel2App({
-        peerChainId: link.peer_chain_id,
-        peerRpcUrl: link.peer_rpc_url,
+        peerChainId: link.peer_chain_id!,
+        peerRpcUrl: link.peer_rpc_url!,
         app,
         peerDtoVersions: peerApp?.dto_versions ?? [],
-        manifestMode: link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED,
-        manifestHash: link.manifest_hash ?? '',
-        jurisdiction: descriptor.organization?.country ?? config.intercoop.jurisdiction,
+        manifestMode,
+        manifestHash,
+        jurisdiction,
       });
       if (!level2.ok) {
-        return this.applyDegradation(
-          link,
-          level2.reasonCode ?? IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED,
-          nowMs,
-          true,
-        );
+        return level2.reasonCode ?? IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED;
       }
     }
+    return null;
+  }
 
-    // 4. Все проверки прошли — фиксируем успешную аттестацию и возвращаем active при восстановлении.
+  private async handleHealthyLink(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+    nowMs: number,
+  ): Promise<LinkHealthEvaluationResult> {
+    const edgeKey = String(link.edge_key).toLowerCase();
+    const previousStatus = link.status;
+
     await this.linkRepo.updateOffchainMeta(edgeKey, {
       last_attested_at: new Date(nowMs),
       unreachable_since: null,
@@ -405,7 +447,7 @@ export class DiscoveryAttestationService {
       await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
       await this.notifyChairmen(
         `Federation link recovered to ACTIVE (${link.peer_account})`,
-        link.peer_account,
+        link.peer_account ?? edgeKey,
       );
       return {
         edge_key: edgeKey,
@@ -593,7 +635,7 @@ export class DiscoveryAttestationService {
     try {
       const result = await this.multiChainClient.getTableRows<{
         username?: string;
-        status?: string;
+        status?: ChainParticipantStatus;
       }>(
         chainId,
         {
@@ -608,8 +650,7 @@ export class DiscoveryAttestationService {
       );
       const row = result.rows[0];
       if (!row || String(row.username ?? '').toLowerCase() !== participantAccount) return false;
-      // enum-literal: статус пайщика в таблице цепи `soviet::participants` (строка в ABI COOPOS)
-      return row.status === 'accepted';
+      return row.status === ChainParticipantStatus.ACCEPTED;
     } catch {
       return false;
     }

@@ -111,7 +111,7 @@ export class MultiChainReadClient {
     return entry;
   }
 
-  private async fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  private async fetchWithTimeout(input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> {
     const controller = new AbortController();
     // timing: timeout — ограничение длительности одиночного read-only RPC-запроса к чужой подсети
     const timer = setTimeout(() => controller.abort(), config.intercoop.rpc_timeout_ms);

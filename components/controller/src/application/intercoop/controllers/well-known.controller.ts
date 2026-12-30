@@ -66,32 +66,38 @@ export class WellKnownController {
   }
 
   private async loadPublicOrganizationMeta(): Promise<WellKnownOrganizationMeta | undefined> {
-    const meta: WellKnownOrganizationMeta = {};
-
-    if (this.organizationRepo) {
-      try {
-        const org = await this.organizationRepo.findByUsername(config.coopname);
-        if (org) {
-          if (org.short_name) meta.short_name = org.short_name;
-          if (org.full_name) meta.full_name = org.full_name;
-          if (org.country) meta.country = org.country;
-          if (org.details?.inn) meta.inn = org.details.inn;
-          if (org.details?.ogrn) meta.ogrn = org.details.ogrn;
-        }
-      } catch {
-        // Отсутствие карточки организации в БД не должно блокировать discovery.
-      }
+    const meta = await this.readOrganizationCardMeta();
+    if (!meta.short_name) {
+      const fallbackName = await this.readFallbackCoopName();
+      if (fallbackName) meta.short_name = fallbackName;
     }
-
-    if (!meta.short_name && this.varsRepo) {
-      try {
-        const vars = await this.varsRepo.get();
-        if (vars?.name) meta.short_name = vars.name;
-      } catch {
-        // Игнорируем отсутствие vars на ранней стадии инициализации узла.
-      }
-    }
-
     return Object.keys(meta).length > 0 ? meta : undefined;
+  }
+
+  private async readOrganizationCardMeta(): Promise<WellKnownOrganizationMeta> {
+    if (!this.organizationRepo) return {};
+    try {
+      const org = await this.organizationRepo.findByUsername(config.coopname);
+      if (!org) return {};
+      return {
+        ...(org.short_name ? { short_name: org.short_name } : {}),
+        ...(org.full_name ? { full_name: org.full_name } : {}),
+        ...(org.country ? { country: org.country } : {}),
+        ...(org.details?.inn ? { inn: org.details.inn } : {}),
+        ...(org.details?.ogrn ? { ogrn: org.details.ogrn } : {}),
+      };
+    } catch {
+      return {};
+    }
+  }
+
+  private async readFallbackCoopName(): Promise<string | null> {
+    if (!this.varsRepo) return null;
+    try {
+      const vars = await this.varsRepo.get();
+      return vars?.name ?? null;
+    } catch {
+      return null;
+    }
   }
 }

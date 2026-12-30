@@ -40,6 +40,15 @@ export type IntercoopAuthenticatedRequest = Request & {
   intercoopPeer?: AuthenticatedIntercoopPeer;
 };
 
+const BODYLESS_HTTP_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'DELETE']);
+
+interface ParsedAuthHeaders {
+  chainId: string;
+  account: string;
+  timestamp: string;
+  signature: string;
+}
+
 /**
  * Криптографическая аутентификация межузловых запросов `(chain_id, account)`
  * без общих секретов (FR9, NFR3, NFR9).
@@ -77,10 +86,54 @@ export class IntercoopAuthGuard implements CanActivate {
     request: Pick<IntercoopAuthenticatedRequest, 'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody' | 'body'>,
     nowMs = Date.now(),
   ): Promise<AuthenticatedIntercoopPeer> {
-    const rawCoop = this.readHeader(request.headers, INTERCOOP_HEADER_COOP);
-    const rawChain = this.readHeader(request.headers, INTERCOOP_HEADER_CHAIN);
-    const timestamp = this.readHeader(request.headers, INTERCOOP_HEADER_TIMESTAMP);
-    const signature = this.readHeader(request.headers, INTERCOOP_HEADER_SIGNATURE);
+    const parsed = this.parseAndValidateHeaders(request.headers, nowMs);
+    const pathWithQuery = request.originalUrl || request.url || '/';
+    const rawBody = this.resolveRawBody(request);
+    const { digestHex, bodyHashHex } = buildIntercoopRequestDigest({
+      method: request.method || 'GET',
+      pathWithQuery,
+      rawBody,
+      timestamp: parsed.timestamp,
+    });
+
+    const matchedKey = await this.verifyWithKeyRotation(
+      parsed.chainId,
+      parsed.account,
+      digestHex,
+      parsed.signature,
+      request.body,
+    );
+    if (!matchedKey) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Signature verification failed for ${parsed.chainId}:${parsed.account}`,
+        { retryable: false },
+      );
+    }
+
+    // Replay-кэш фиксируем после проверки подписи, чтобы невалидные запросы не засоряли ключи.
+    const claimed = await this.replayStore.claim(parsed.chainId, parsed.account, parsed.timestamp, bodyHashHex);
+    if (!claimed) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_REPLAY_DETECTED,
+        'Duplicate signed request detected (replay protection)',
+        { retryable: false },
+      );
+    }
+
+    return {
+      chain_id: parsed.chainId,
+      account: parsed.account,
+      edge_key: edgeKeyOf(parsed.chainId, parsed.account),
+      public_key: matchedKey,
+    };
+  }
+
+  private parseAndValidateHeaders(headers: Request['headers'], nowMs: number): ParsedAuthHeaders {
+    const rawCoop = this.readHeader(headers, INTERCOOP_HEADER_COOP);
+    const rawChain = this.readHeader(headers, INTERCOOP_HEADER_CHAIN);
+    const timestamp = this.readHeader(headers, INTERCOOP_HEADER_TIMESTAMP);
+    const signature = this.readHeader(headers, INTERCOOP_HEADER_SIGNATURE);
 
     if (!rawCoop || !rawChain || !timestamp || !signature) {
       throw new IntercoopError(
@@ -90,11 +143,17 @@ export class IntercoopAuthGuard implements CanActivate {
       );
     }
 
-    let chainId: string;
-    let account: string;
+    const { chainId, account } = this.normalizePeerIdentity(rawChain, rawCoop);
+    this.assertTimestampWithinWindow(timestamp, nowMs);
+    return { chainId, account, timestamp, signature };
+  }
+
+  private normalizePeerIdentity(rawChain: string, rawCoop: string): { chainId: string; account: string } {
     try {
-      chainId = normalizeChainId(rawChain);
-      account = normalizeCoopAccount(rawCoop);
+      return {
+        chainId: normalizeChainId(rawChain),
+        account: normalizeCoopAccount(rawCoop),
+      };
     } catch (error: unknown) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
@@ -102,8 +161,9 @@ export class IntercoopAuthGuard implements CanActivate {
         { retryable: false },
       );
     }
+  }
 
-    // Проверка временного окна ±300 с (NFR9)
+  private assertTimestampWithinWindow(timestamp: string, nowMs: number): void {
     const parsedTimestampMs = Date.parse(timestamp);
     if (!Number.isFinite(parsedTimestampMs)) {
       throw new IntercoopError(
@@ -120,41 +180,6 @@ export class IntercoopAuthGuard implements CanActivate {
         { retryable: false, params: { timestamp } },
       );
     }
-
-    const pathWithQuery = request.originalUrl || request.url || '/';
-    const rawBody = this.resolveRawBody(request);
-    const { digestHex, bodyHashHex } = buildIntercoopRequestDigest({
-      method: request.method || 'GET',
-      pathWithQuery,
-      rawBody,
-      timestamp,
-    });
-
-    const matchedKey = await this.verifyWithKeyRotation(chainId, account, digestHex, signature, request.body);
-    if (!matchedKey) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-        `Signature verification failed for ${chainId}:${account}`,
-        { retryable: false },
-      );
-    }
-
-    // Replay-кэш фиксируем после проверки подписи, чтобы невалидные запросы не засоряли ключи.
-    const claimed = await this.replayStore.claim(chainId, account, timestamp, bodyHashHex);
-    if (!claimed) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_REPLAY_DETECTED,
-        'Duplicate signed request detected (replay protection)',
-        { retryable: false },
-      );
-    }
-
-    return {
-      chain_id: chainId,
-      account,
-      edge_key: edgeKeyOf(chainId, account),
-      public_key: matchedKey,
-    };
   }
 
   private async verifyWithKeyRotation(
@@ -241,7 +266,7 @@ export class IntercoopAuthGuard implements CanActivate {
   ): Buffer | string {
     if (request.rawBody !== undefined) return request.rawBody;
     const method = (request.method || 'GET').toUpperCase();
-    if (method === 'GET' || method === 'HEAD' || method === 'DELETE') {
+    if (BODYLESS_HTTP_METHODS.has(method)) {
       return '';
     }
     if (request.body === undefined || request.body === null) return '';

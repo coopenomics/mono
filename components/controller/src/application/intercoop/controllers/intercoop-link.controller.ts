@@ -8,13 +8,12 @@ import {
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
-import type { LinkStatusResponse } from '@coopenomics/intercoop';
 import { IntercoopExceptionFilter } from '../filters/intercoop-exception.filter';
 import {
   IntercoopAuthGuard,
   type IntercoopAuthenticatedRequest,
 } from '../guards/intercoop-auth.guard';
-import { IntercoopLinkService } from '../services/intercoop-link.service';
+import { IntercoopLinkService, type LinkStatusResponse } from '../services/intercoop-link.service';
 
 /**
  * Контроллер управления жизненным циклом двухуровневой федеративной связи

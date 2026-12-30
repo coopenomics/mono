@@ -20,23 +20,7 @@ export class IntercoopExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof HttpException) {
-      const status = exception.getStatus();
-      const body = exception.getResponse();
-      if (typeof body === 'object' && body !== null && 'code' in body && 'retryable' in body) {
-        response.status(status).json(body);
-        return;
-      }
-      const message =
-        typeof body === 'string'
-          ? body
-          : typeof (body as { message?: unknown })?.message === 'string'
-            ? String((body as { message: string }).message)
-            : exception.message;
-      const wrapped = new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD, message, {
-        httpStatus: status,
-        retryable: status === 429 || status >= 500,
-      });
-      response.status(status).json(wrapped.toPayload());
+      this.writeHttpException(exception, response);
       return;
     }
 
@@ -46,5 +30,30 @@ export class IntercoopExceptionFilter implements ExceptionFilter {
       retryable: true,
     });
     response.status(500).json(wrapped.toPayload());
+  }
+
+  private writeHttpException(exception: HttpException, response: Response): void {
+    const status = exception.getStatus();
+    const body = exception.getResponse();
+    if (this.isIntercoopPayload(body)) {
+      response.status(status).json(body);
+      return;
+    }
+    const message = this.extractMessage(body, exception.message);
+    const wrapped = new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD, message, {
+      httpStatus: status,
+      retryable: status === 429 || status >= 500,
+    });
+    response.status(status).json(wrapped.toPayload());
+  }
+
+  private isIntercoopPayload(body: unknown): boolean {
+    return typeof body === 'object' && body !== null && 'code' in body && 'retryable' in body;
+  }
+
+  private extractMessage(body: unknown, fallback: string): string {
+    if (typeof body === 'string') return body;
+    const nested = (body as { message?: unknown } | null)?.message;
+    return typeof nested === 'string' ? nested : fallback;
   }
 }

@@ -60,61 +60,88 @@ export class IntercoopHttpClient {
     const normalizedBase = options.baseUrl.replace(/\/+$/, '');
     const normalizedPath = options.path.startsWith('/') ? options.path : `/${options.path}`;
     const fullUrl = `${normalizedBase}${normalizedPath}`;
+    const rawBody = this.serializeBody(options.body, method, normalizedPath, options.skipPiiCheck);
+    const headers = await this.buildHeaders(method, normalizedPath, rawBody, options.body !== undefined, signed);
 
-    let rawBody = '';
-    if (options.body !== undefined) {
-      if (!options.skipPiiCheck) {
-        assertNoPersonalData(options.body, `outbound ${method} ${normalizedPath}`);
-      }
-      rawBody = JSON.stringify(options.body);
+    return this.executeJsonFetch<T>({
+      fullUrl,
+      normalizedPath,
+      method,
+      headers,
+      body: options.body !== undefined ? rawBody : undefined,
+      timeoutMs: options.timeoutMs ?? config.intercoop.http_timeout_ms,
+    });
+  }
+
+  private serializeBody(
+    body: unknown,
+    method: string,
+    path: string,
+    skipPiiCheck?: boolean,
+  ): string {
+    if (body === undefined) return '';
+    if (!skipPiiCheck) {
+      assertNoPersonalData(body, `outbound ${method} ${path}`);
     }
+    return JSON.stringify(body);
+  }
 
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-    };
-    if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-    }
+  private async buildHeaders(
+    method: string,
+    path: string,
+    rawBody: string,
+    hasBody: boolean,
+    signed: boolean,
+  ): Promise<Record<string, string>> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (hasBody) headers['Content-Type'] = 'application/json';
+    if (!signed) return headers;
 
-    if (signed) {
-      const wif = await this.resolveSigningWif();
-      const signedHeaders = signIntercoopRequestHeaders({
-        coop: config.coopname,
-        chainId: config.blockchain.id,
-        method,
-        pathWithQuery: normalizedPath,
-        rawBody,
-        wif,
-      });
-      Object.assign(headers, signedHeaders);
-    }
+    const wif = await this.resolveSigningWif();
+    const signedHeaders = signIntercoopRequestHeaders({
+      coop: config.coopname,
+      chainId: config.blockchain.id,
+      method,
+      pathWithQuery: path,
+      rawBody,
+      wif,
+    });
+    return { ...headers, ...signedHeaders };
+  }
 
+  private async executeJsonFetch<T>(params: {
+    fullUrl: string;
+    normalizedPath: string;
+    method: 'GET' | 'POST';
+    headers: Record<string, string>;
+    body?: string;
+    timeoutMs: number;
+  }): Promise<T> {
     const controller = new AbortController();
-    const timeoutMs = options.timeoutMs ?? config.intercoop.http_timeout_ms;
     // timing: timeout — ограничение длительности исходящего HTTP-запроса к партнёру федерации
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), params.timeoutMs);
 
     try {
-      const response = await fetch(fullUrl, {
-        method,
-        headers,
-        body: options.body !== undefined ? rawBody : undefined,
+      const response = await fetch(params.fullUrl, {
+        method: params.method,
+        headers: params.headers,
+        body: params.body,
         signal: controller.signal,
       });
 
       const text = await response.text();
       if (!response.ok) {
-        this.throwParsedPeerError(response.status, text, fullUrl);
+        this.throwParsedPeerError(response.status, text, params.fullUrl);
       }
       return (text.length > 0 ? JSON.parse(text) : {}) as T;
     } catch (error: unknown) {
       if (error instanceof IntercoopError) throw error;
       const reason = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`IntercoopHttpClient ${method} ${fullUrl} failed: ${reason}`);
+      this.logger.warn(`IntercoopHttpClient ${params.method} ${params.fullUrl} failed: ${reason}`);
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
-        `Peer request failed (${method} ${normalizedPath}): ${reason}`,
-        { retryable: true, params: { url: fullUrl } },
+        `Peer request failed (${params.method} ${params.normalizedPath}): ${reason}`,
+        { retryable: true, params: { url: params.fullUrl } },
       );
     } finally {
       clearTimeout(timer);

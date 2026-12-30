@@ -88,6 +88,19 @@ export class CompatibilityManifestService {
     }
 
     const envelope = parsed.data;
+    const expectedHash = this.assertManifestDigest(envelope);
+    const anoPubKey = this.resolveAnoPublicKey(options?.anoPubKey);
+    const matchedKey = this.assertAnoSignature(envelope, expectedHash, anoPubKey);
+    this.assertMonotonicVersion(envelope.manifest.version, options?.minVersion);
+
+    return {
+      ...envelope,
+      manifest_hash: expectedHash,
+      signer_public_key: matchedKey,
+    };
+  }
+
+  private assertManifestDigest(envelope: SignedCompatibilityManifest): string {
     const expectedHash = this.computeManifestHash(envelope.manifest);
     if (envelope.manifest_hash.toLowerCase() !== expectedHash) {
       throw new IntercoopError(
@@ -96,8 +109,11 @@ export class CompatibilityManifestService {
         { retryable: false, params: { expected: expectedHash, actual: envelope.manifest_hash } },
       );
     }
+    return expectedHash;
+  }
 
-    const anoPubKey = (options?.anoPubKey ?? config.intercoop.ano_pubkey).trim();
+  private resolveAnoPublicKey(override?: string): string {
+    const anoPubKey = (override ?? config.intercoop.ano_pubkey).trim();
     if (!anoPubKey) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
@@ -105,7 +121,14 @@ export class CompatibilityManifestService {
         { retryable: false },
       );
     }
+    return anoPubKey;
+  }
 
+  private assertAnoSignature(
+    envelope: SignedCompatibilityManifest,
+    expectedHash: string,
+    anoPubKey: string,
+  ): string {
     if (!envelope.signature) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
@@ -113,29 +136,9 @@ export class CompatibilityManifestService {
         { retryable: false },
       );
     }
-
     if (envelope.signer_public_key) {
-      let normalizedSigner: string;
-      let normalizedAno: string;
-      try {
-        normalizedSigner = normalizeAntelopePublicKey(envelope.signer_public_key);
-        normalizedAno = normalizeAntelopePublicKey(anoPubKey);
-      } catch {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          'Invalid public key format in compatibility manifest',
-          { retryable: false },
-        );
-      }
-      if (normalizedSigner !== normalizedAno) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          'Manifest signer_public_key does not match INTERCOOP_ANO_PUBKEY',
-          { retryable: false },
-        );
-      }
+      this.assertMatchingSignerKey(envelope.signer_public_key, anoPubKey);
     }
-
     const matchedKey = verifyIntercoopDigestSignature(expectedHash, envelope.signature, [anoPubKey]);
     if (!matchedKey) {
       throw new IntercoopError(
@@ -144,23 +147,42 @@ export class CompatibilityManifestService {
         { retryable: false },
       );
     }
+    return matchedKey;
+  }
 
-    if (options?.minVersion !== undefined && envelope.manifest.version < options.minVersion) {
+  private assertMatchingSignerKey(signerKey: string, expectedKey: string): void {
+    let normalizedSigner: string;
+    let normalizedAno: string;
+    try {
+      normalizedSigner = normalizeAntelopePublicKey(signerKey);
+      normalizedAno = normalizeAntelopePublicKey(expectedKey);
+    } catch {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'Invalid public key format in compatibility manifest',
+        { retryable: false },
+      );
+    }
+    if (normalizedSigner !== normalizedAno) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'Manifest signer_public_key does not match INTERCOOP_ANO_PUBKEY',
+        { retryable: false },
+      );
+    }
+  }
+
+  private assertMonotonicVersion(incomingVersion: number, minVersion?: number): void {
+    if (minVersion !== undefined && incomingVersion < minVersion) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
-        `Compatibility manifest downgrade rejected: version ${envelope.manifest.version} < ${options.minVersion}`,
+        `Compatibility manifest downgrade rejected: version ${incomingVersion} < ${minVersion}`,
         {
           retryable: false,
-          params: { incoming_version: envelope.manifest.version, current_version: options.minVersion },
+          params: { incoming_version: incomingVersion, current_version: minVersion },
         },
       );
     }
-
-    return {
-      ...envelope,
-      manifest_hash: expectedHash,
-      signer_public_key: matchedKey,
-    };
   }
 
   /**
@@ -331,38 +353,10 @@ export class CompatibilityManifestService {
       };
     }
 
-    for (const [contractName, rule] of Object.entries(jurisdictionRule.core_contracts)) {
-      const actualHash = actualCodeHashes[contractName]?.toLowerCase() ?? null;
-      const allowed = new Set([
-        ...rule.allowed_code_hashes.map((h) => h.toLowerCase()),
-        ...(rule.deprecated_code_hashes ?? []).map((h) => h.toLowerCase()),
-      ]);
-      if (!actualHash || !allowed.has(actualHash)) {
-        return {
-          ok: false,
-          reasonCode: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
-          details: { contract: contractName, actual_hash: actualHash },
-        };
-      }
-    }
+    const contractsCheck = this.verifyContractRuleMap(jurisdictionRule.core_contracts, actualCodeHashes);
+    if (!contractsCheck.ok) return contractsCheck;
 
-    // Дополнительные логические правила манифеста (FR10)
-    for (const logicalRule of manifest.rules ?? []) {
-      if (logicalRule.min_protocol_version && overlapMax < logicalRule.min_protocol_version) {
-        continue;
-      }
-      for (const reqContract of logicalRule.requires_contracts ?? []) {
-        if (!actualCodeHashes[reqContract]) {
-          return {
-            ok: false,
-            reasonCode: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
-            details: { rule_id: logicalRule.id, missing_contract: reqContract },
-          };
-        }
-      }
-    }
-
-    return { ok: true };
+    return this.verifyLogicalRules(manifest, overlapMax, actualCodeHashes);
   }
 
   /**
@@ -385,11 +379,7 @@ export class CompatibilityManifestService {
       };
     }
 
-    if (
-      appRule.jurisdictions &&
-      appRule.jurisdictions.length > 0 &&
-      !appRule.jurisdictions.includes(params.jurisdiction.toUpperCase())
-    ) {
+    if (this.isJurisdictionRestricted(appRule.jurisdictions, params.jurisdiction)) {
       return {
         ok: false,
         reasonCode: IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED,
@@ -397,9 +387,11 @@ export class CompatibilityManifestService {
       };
     }
 
-    const allowedDtos = new Set(appRule.allowed_dto_versions);
-    const localSet = new Set(params.localDtoVersions);
-    const commonDto = params.peerDtoVersions.find((v) => allowedDtos.has(v) && localSet.has(v));
+    const commonDto = this.negotiateDtoVersion(
+      appRule.allowed_dto_versions,
+      params.peerDtoVersions,
+      params.localDtoVersions,
+    );
     if (!commonDto) {
       return {
         ok: false,
@@ -413,8 +405,21 @@ export class CompatibilityManifestService {
       };
     }
 
-    for (const [contractName, rule] of Object.entries(appRule.contracts)) {
-      const actualHash = params.actualAppCodeHashes[contractName]?.toLowerCase() ?? null;
+    const contractsCheck = this.verifyContractRuleMap(appRule.contracts, params.actualAppCodeHashes, {
+      app: params.app,
+    });
+    if (!contractsCheck.ok) return contractsCheck;
+
+    return { ok: true, details: { negotiated_dto_version: commonDto } };
+  }
+
+  private verifyContractRuleMap(
+    rules: Record<string, { allowed_code_hashes: string[]; deprecated_code_hashes?: string[] }>,
+    actualCodeHashes: Record<string, string | null>,
+    extraDetails?: Record<string, unknown>,
+  ): AttestationContractCheckResult {
+    for (const [contractName, rule] of Object.entries(rules)) {
+      const actualHash = actualCodeHashes[contractName]?.toLowerCase() ?? null;
       const allowed = new Set([
         ...rule.allowed_code_hashes.map((h) => h.toLowerCase()),
         ...(rule.deprecated_code_hashes ?? []).map((h) => h.toLowerCase()),
@@ -423,12 +428,46 @@ export class CompatibilityManifestService {
         return {
           ok: false,
           reasonCode: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
-          details: { app: params.app, contract: contractName, actual_hash: actualHash },
+          details: { ...extraDetails, contract: contractName, actual_hash: actualHash },
         };
       }
     }
+    return { ok: true };
+  }
 
-    return { ok: true, details: { negotiated_dto_version: commonDto } };
+  private verifyLogicalRules(
+    manifest: CompatibilityManifest,
+    overlapMax: number,
+    actualCodeHashes: Record<string, string | null>,
+  ): AttestationContractCheckResult {
+    for (const logicalRule of manifest.rules ?? []) {
+      if (logicalRule.min_protocol_version && overlapMax < logicalRule.min_protocol_version) {
+        continue;
+      }
+      const missing = (logicalRule.requires_contracts ?? []).find((name) => !actualCodeHashes[name]);
+      if (missing) {
+        return {
+          ok: false,
+          reasonCode: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
+          details: { rule_id: logicalRule.id, missing_contract: missing },
+        };
+      }
+    }
+    return { ok: true };
+  }
+
+  private isJurisdictionRestricted(allowed: string[] | undefined, jurisdiction: string): boolean {
+    return Boolean(allowed && allowed.length > 0 && !allowed.includes(jurisdiction.toUpperCase()));
+  }
+
+  private negotiateDtoVersion(
+    allowedVersions: readonly string[],
+    peerVersions: readonly string[],
+    localVersions: readonly string[],
+  ): string | undefined {
+    const allowedSet = new Set(allowedVersions);
+    const localSet = new Set(localVersions);
+    return peerVersions.find((v) => allowedSet.has(v) && localSet.has(v));
   }
 
   /** Сбрасывает in-memory кэш (для тестов и ручного обновления). */
