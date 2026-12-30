@@ -35,6 +35,7 @@ nav:
       - Реестр пайщиков: council/participants.md
       - Принять пайщика: registration/accept.md
       - Реестр документов: council/documents.md
+      - Верификатор документов: council/document-verifier.md
       - Реестр платежей: council/payments.md
       - Реестр расходов: council/expenses.md
       - Реестр контрагентов: expenses/counterparties.md
@@ -53,6 +54,7 @@ nav:
       - Члены совета: chairman/board-members.md
       - Кооперативные участки: chairman/cooperative-branches.md
       - Регистрационные взносы: chairman/registration-fees.md
+      - Робот Сбер-платежей: chairman/sberpoll.md
       - Ключ кооператива: chairman/cooperative-key.md
       - Провайдер платежей: chairman/payment-provider.md
       - Контакты кооператива: chairman/cooperative-contacts.md
