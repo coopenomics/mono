@@ -66,6 +66,7 @@ import { KeyRevocationService } from './key-revocation/key-revocation.service';
 import { CapabilitySetService } from './authorization/capability-set.service';
 import { AuthorizationResolver } from './authorization/authorization.resolver';
 import { AccountSecurityResolver } from './account-security/account-security.resolver';
+import { AccountTwoFactorResetService } from './account-security/account-two-factor-reset.service';
 import { SessionIssueService } from './verify-timestamp/session-issue.service';
 import { LoginTwoFactorService } from './login-2fa/login-two-factor.service';
 import { LoginFactorsService } from './login-2fa/login-factors.service';
@@ -89,7 +90,7 @@ import { CoreRightsModule } from '../rights/core-rights.module';
   providers: [
     // Снимки сверки личности (coopid:verification) — бакет по @UseBucket.
     ...bucketProvidersFor(FILE_STORAGE_PORT, [VerificationReviewService]),
-    AuditService, AuditActionInterceptor, SessionBindingService, VaultService, VerifyTimestampService, SessionIssueService, LoginTwoFactorService, LoginFactorsService, CertificateService, CertSettingsService, CertKeyService, CatalogKeyService, EndorsementService, BaselineVerificationResolver, ChainVerificationResolver, VerificationTypesService, VerificationRulesService, VerificationRuleGuard, VerificationOnsiteService, PassportChangeListener, VerificationAuthorityService, VerificationIdentityService, VerificationReviewService, VerificationResolver, LogoutService, RefreshService, MigrationService, AuthRateLimitGuard, RecoveryService, RecoveryConfirmService, OfflineRecoveryService, RecoveryStrategyService, RecoveryFinalizationService, TwoFactorService, DeviceTrackingService, NewDeviceNotificationService, SecurityEventNotificationService, SessionsService, SecurityIncidentService, ForceRecoveryService, KeyRevocationService, CapabilitySetService, AuthorizationResolver, CertificateResolver, AccountSecurityResolver, KeyRevocationResolver, ForceRecoveryResolver,
+    AuditService, AuditActionInterceptor, SessionBindingService, VaultService, VerifyTimestampService, SessionIssueService, LoginTwoFactorService, LoginFactorsService, CertificateService, CertSettingsService, CertKeyService, CatalogKeyService, EndorsementService, BaselineVerificationResolver, ChainVerificationResolver, VerificationTypesService, VerificationRulesService, VerificationRuleGuard, VerificationOnsiteService, PassportChangeListener, VerificationAuthorityService, VerificationIdentityService, VerificationReviewService, VerificationResolver, LogoutService, RefreshService, MigrationService, AuthRateLimitGuard, RecoveryService, RecoveryConfirmService, OfflineRecoveryService, RecoveryStrategyService, RecoveryFinalizationService, TwoFactorService, DeviceTrackingService, NewDeviceNotificationService, SecurityEventNotificationService, SessionsService, SecurityIncidentService, ForceRecoveryService, KeyRevocationService, CapabilitySetService, AccountTwoFactorResetService, AuthorizationResolver, CertificateResolver, AccountSecurityResolver, KeyRevocationResolver, ForceRecoveryResolver,
     // Узкий verifier-порт для потребителей (recovery Story 3.2, 2FA-вход) → тот же сервис.
     { provide: TWO_FACTOR_VERIFIER, useExisting: TwoFactorService },
     // Финализация recovery (Story 3.3): ротация ключа через registrator::changekey + vault + отзыв сессий + аудит.

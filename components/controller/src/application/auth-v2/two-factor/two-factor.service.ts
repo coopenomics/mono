@@ -17,6 +17,8 @@ export interface EnrollmentChallenge {
   otpauthUri: string;
 }
 
+export type TotpResetReason = 'chairman_reset' | 'force_recovery';
+
 /**
  * Второй фактор TOTP (Google Authenticator) — CoopID Story 3.6. Управляет
  * enrollment/disable и реализует {@link ITwoFactorVerifier} для потребителей
@@ -82,7 +84,12 @@ export class TwoFactorService implements ITwoFactorVerifier {
    *
    * @returns было ли что сбрасывать (false — приложение и так не подключено).
    */
-  async resetByChairman(subjectId: string, chairmanUsername: string, ip: string | null): Promise<boolean> {
+  async resetByChairman(
+    subjectId: string,
+    chairmanUsername: string,
+    ip: string | null,
+    reason: TotpResetReason = 'chairman_reset',
+  ): Promise<boolean> {
     const record = await this.repo.get(subjectId);
     if (!record) return false;
 
@@ -92,7 +99,7 @@ export class TwoFactorService implements ITwoFactorVerifier {
       subjectId,
       actor: chairmanUsername,
       result: 'success',
-      context: { reason: 'chairman_reset' },
+      context: { reason },
       ip,
     });
     await this.securityEvents.notify({ subjectId, kind: SecurityEventKind.TwoFactorDisabled, ip });

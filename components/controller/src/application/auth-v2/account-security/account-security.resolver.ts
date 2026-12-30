@@ -8,6 +8,7 @@ import { TwoFactorService } from '../two-factor/two-factor.service';
 import { RecoveryStrategyService } from '../recovery/recovery-strategy.service';
 import { SecurityIncidentService } from '../security/security-incident.service';
 import { LoginFactorsService } from '../login-2fa/login-factors.service';
+import { AccountTwoFactorResetService } from './account-two-factor-reset.service';
 import { USER_DOMAIN_SERVICE } from '~/domain/user/services/user-domain.service';
 import type { UserDomainService } from '~/domain/user/services/user-domain.service';
 import {
@@ -51,6 +52,7 @@ export class AccountSecurityResolver {
     private readonly incidents: SecurityIncidentService,
     private readonly loginFactors: LoginFactorsService,
     @Inject(USER_DOMAIN_SERVICE) private readonly users: UserDomainService,
+    private readonly twoFactorReset: AccountTwoFactorResetService,
   ) {}
 
   @Query(() => [AccountSessionDTO], {
@@ -217,11 +219,7 @@ export class AccountSecurityResolver {
     // поэтому он и обращается к председателю. Проверка полномочий — на гейте
     // роли, а не на владении устройством.
     const target = await this.users.getUserByUsername(data.username);
-    const reset = await this.twoFactor.resetByChairman(target.id, user.username, ip);
-    // Настройка «спрашивать код при входе» без секрета мертва — гасим её вместе
-    // с приложением, как и при самостоятельном отключении.
-    if (reset) await this.loginFactors.onTotpUnenrolled(target.id);
-    return reset;
+    return this.twoFactorReset.resetByChairman(target.id, user.username, ip);
   }
 
   @Mutation(() => RevokedSessionsResultDTO, {

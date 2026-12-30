@@ -1,4 +1,5 @@
 import type { IKeyRevocationRepository, KeyRevocation, NewKeyRevocation } from '~/domain/auth-v2/ports/key-revocation.port';
+import type { UserDomainService } from '~/domain/user/services/user-domain.service';
 import { KeyRevocationService } from './key-revocation.service';
 import type { SessionsService } from '../sessions/sessions.service';
 import type { AuditService } from '../audit/audit.service';
@@ -26,18 +27,22 @@ function make(opts: { active?: KeyRevocation | null; revokedSessions?: number } 
   const sessions = { revokeAll } as unknown as SessionsService;
   const auditRecord = jest.fn(async () => undefined);
   const audit = { record: auditRecord } as unknown as AuditService;
-  const service = new KeyRevocationService(repo, sessions, audit);
-  return { service, repo, record, revokeAll, auditRecord };
+  const findUserByUsername = jest.fn(async (username: string) => ({ id: `uuid-${username}`, username }));
+  const users = { findUserByUsername } as unknown as UserDomainService;
+  const service = new KeyRevocationService(repo, sessions, audit, users);
+  return { service, repo, record, revokeAll, auditRecord, findUserByUsername };
 }
 
 describe('KeyRevocationService — manual revoke (Story 4.7)', () => {
   it('отзыв фиксирует pending-state, гасит все сессии и аудитит с reason + chairman_id', async () => {
-    const { service, record, revokeAll, auditRecord } = make({ revokedSessions: 2 });
+    const { service, record, revokeAll, auditRecord, findUserByUsername } = make({ revokedSessions: 2 });
     const res = await service.revoke({ targetId: 'victim', reason: 'compromised', chairmanId: 'chief', ip: '1.2.3.4' });
 
     expect(res).toEqual({ status: 'revoked', targetId: 'victim', sessionsRevoked: 2, mustRecover: true });
     expect(record).toHaveBeenCalledWith({ targetId: 'victim', reason: 'compromised', revokedBy: 'chief' });
-    expect(revokeAll).toHaveBeenCalledWith('victim', '1.2.3.4');
+    expect(findUserByUsername).toHaveBeenCalledWith('victim');
+    // Ручной отзыв приходит только с именем аккаунта — сессии ищем по UUID пайщика.
+    expect(revokeAll).toHaveBeenCalledWith('uuid-victim', '1.2.3.4');
     expect(auditRecord).toHaveBeenCalledWith(expect.objectContaining({
       event: 'KeyRevokedManually',
       subjectId: 'victim',

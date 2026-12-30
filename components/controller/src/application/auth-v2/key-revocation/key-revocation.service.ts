@@ -4,6 +4,7 @@ import {
   KEY_REVOCATION_REPOSITORY,
   type IKeyRevocationRepository,
 } from '~/domain/auth-v2/ports/key-revocation.port';
+import { USER_DOMAIN_SERVICE, type UserDomainService } from '~/domain/user/services/user-domain.service';
 import { AuditService } from '../audit/audit.service';
 import { SessionsService } from '../sessions/sessions.service';
 
@@ -43,6 +44,7 @@ export class KeyRevocationService {
     @Inject(KEY_REVOCATION_REPOSITORY) private readonly repo: IKeyRevocationRepository,
     private readonly sessions: SessionsService,
     private readonly audit: AuditService,
+    @Inject(USER_DOMAIN_SERVICE) private readonly users: UserDomainService,
   ) {}
 
   async revoke(input: RevokeKeyInput): Promise<RevokeKeyResult> {
@@ -54,7 +56,10 @@ export class KeyRevocationService {
 
     // 2. Отозвать все активные сессии пайщика (доступ по старому ключу прекращается).
     //    Сессии живут под user.id; имя аккаунта (targetId) — ключ revoked_keys.
-    const { revoked } = await this.sessions.revokeAll(input.subjectId ?? targetId, ip);
+    //    Ручной отзыв из резолвера приходит только с именем, поэтому UUID ищем сами:
+    //    иначе revokeAll искал бы сессии по имени аккаунта и не отзывал ни одной.
+    const subjectId = input.subjectId ?? (await this.users.findUserByUsername(targetId))?.id ?? targetId;
+    const { revoked } = await this.sessions.revokeAll(subjectId, ip);
 
     // 3. Аудит ручного отзыва с обоснованием и инициатором.
     await this.audit.record({

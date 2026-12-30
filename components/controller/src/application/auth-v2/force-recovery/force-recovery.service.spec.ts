@@ -73,6 +73,9 @@ function make(opts: {
       ? jest.fn(async () => { throw new Error('smtp down'); })
       : jest.fn(async () => undefined),
   } as any;
+  const twoFactorReset = {
+    resetByChairman: jest.fn(async () => true),
+  };
   const record = jest.fn(async () => undefined);
   const audit = { record } as unknown as AuditService;
   const service = new ForceRecoveryService(
@@ -83,9 +86,10 @@ function make(opts: {
     users as never,
     keyRevocation,
     recovery,
+    twoFactorReset as any,
     audit,
   );
-  return { service, consent, notifier, assembly, users, keyRevocation, recovery, record };
+  return { service, consent, notifier, assembly, users, keyRevocation, recovery, twoFactorReset, record };
 }
 
 const auditEvents = (record: jest.Mock) => record.mock.calls.map((c) => c[0].event);
@@ -102,7 +106,7 @@ describe('ForceRecoveryService — гейт и сброс (Story 6.9)', () => {
   });
 
   it('разрешает по согласию пайщика (magic-link): ссылка, отзыв ключа и сессий, audit triggered_by chairman', async () => {
-    const { service, record, consent, recovery, keyRevocation } = make({ granted: true });
+    const { service, record, consent, recovery, keyRevocation, twoFactorReset } = make({ granted: true });
     const res = await service.authorize({ targetId: USER.username, initiatorId: 'chief', ip: '1.2.3.4' });
 
     expect(res).toEqual({ authorized: true, consentVia: ForceRecoveryConsentVia.ParticipantMagicLink, triggeredBy: 'chairman' });
@@ -120,6 +124,7 @@ describe('ForceRecoveryService — гейт и сброс (Story 6.9)', () => {
       chairmanId: 'chief',
       ip: '1.2.3.4',
     });
+    expect(twoFactorReset.resetByChairman).toHaveBeenCalledWith(USER.id, 'chief', '1.2.3.4', 'force_recovery');
     expect(auditEvents(record)).toContain('ForceRecoveryAuthorized');
     expect(auditContext(record, 'ForceRecoveryAuthorized')).toMatchObject({
       triggered_by: 'chairman',
@@ -127,6 +132,7 @@ describe('ForceRecoveryService — гейт и сброс (Story 6.9)', () => {
       recovery_link_sent: true,
       key_revoked: true,
       sessions_revoked: 2,
+      two_factor_reset: true,
     });
   });
 
@@ -167,26 +173,55 @@ describe('ForceRecoveryService — гейт и сброс (Story 6.9)', () => {
     expect(assembly.findByTransactionId).not.toHaveBeenCalled();
   });
 
+  it('tx_id с пробелами по краям нормализуется перед проверкой', async () => {
+    const { service, assembly, record } = make({ granted: false });
+    const res = await service.authorize({
+      targetId: USER.username,
+      initiatorId: 'chief',
+      assemblyDecisionTxId: `  ${VALID_TX}  `,
+    });
+    expect(res.consentVia).toBe(ForceRecoveryConsentVia.AssemblyDecision);
+    expect(assembly.findByTransactionId).toHaveBeenCalledWith(VALID_TX);
+    expect(auditContext(record, 'ForceRecoveryAuthorized')).toMatchObject({ assembly_decision_tx: VALID_TX });
+  });
+
   it('стратегия Council → отказ даже с согласием пайщика: доступ восстанавливает совет своим порядком', async () => {
-    const { service, record, recovery, keyRevocation } = make({ granted: true, strategy: RecoveryStrategy.Council });
+    const { service, consent, record, recovery, keyRevocation } = make({ granted: true, strategy: RecoveryStrategy.Council });
     await expect(service.authorize({ targetId: USER.username, initiatorId: 'chief' })).rejects.toBeInstanceOf(ForbiddenException);
     expect(auditEvents(record)).toContain('ForceRecoveryDenied');
+    // Отказ по стратегии не должен сжигать одноразовое согласие пайщика.
+    expect(consent.consumeGranted).not.toHaveBeenCalled();
     expect(recovery.issueForceRecoveryLink).not.toHaveBeenCalled();
     expect(keyRevocation.revoke).not.toHaveBeenCalled();
   });
 
   it('стратегия Council + решение собрания → тоже отказ', async () => {
-    const { service } = make({ strategy: RecoveryStrategy.Council });
+    const { service, consent, assembly } = make({ strategy: RecoveryStrategy.Council });
     await expect(
       service.authorize({ targetId: USER.username, initiatorId: 'chief', assemblyDecisionTxId: VALID_TX }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(consent.consumeGranted).not.toHaveBeenCalled();
+    expect(assembly.findByTransactionId).not.toHaveBeenCalled();
   });
 
   it('сбой отправки ссылки не отзывает ключ и не пишет ForceRecoveryAuthorized', async () => {
-    const { service, record, keyRevocation } = make({ granted: true, linkFails: true });
+    const { service, record, keyRevocation, twoFactorReset } = make({ granted: true, linkFails: true });
     await expect(service.authorize({ targetId: USER.username, initiatorId: 'chief' })).rejects.toThrow('smtp down');
     expect(keyRevocation.revoke).not.toHaveBeenCalled();
+    expect(twoFactorReset.resetByChairman).not.toHaveBeenCalled();
     expect(auditEvents(record)).not.toContain('ForceRecoveryAuthorized');
+  });
+
+  it('принудительное восстановление автоматически снимает TOTP пайщика', async () => {
+    const { service, twoFactorReset, record } = make({ granted: false });
+    await service.authorize({
+      targetId: USER.username,
+      initiatorId: 'chief',
+      assemblyDecisionTxId: VALID_TX,
+      ip: '5.6.7.8',
+    });
+    expect(twoFactorReset.resetByChairman).toHaveBeenCalledWith(USER.id, 'chief', '5.6.7.8', 'force_recovery');
+    expect(auditContext(record, 'ForceRecoveryAuthorized')).toMatchObject({ two_factor_reset: true });
   });
 
   it('requestConsent выдаёт токен, шлёт пайщику и аудитит', async () => {
