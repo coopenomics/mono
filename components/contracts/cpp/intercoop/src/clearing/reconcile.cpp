@@ -66,7 +66,7 @@ void intercoop::reconcile(eosio::name coopname,
     _intercoop,
     coopname,
     coopname,
-    _intercoop_link_action,
+    _intercoop_reconcile_action,
     reconcile_act_hash,
     reconcile_act
   );

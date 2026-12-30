@@ -84,6 +84,7 @@ static constexpr eosio::name _intercoop_link_action    = "iclink"_n;         ///
 static constexpr eosio::name _intercoop_pause_action   = "icpause"_n;        ///< Временная приостановка федеративной связи (paused) по решению совета (p.ico.link)
 static constexpr eosio::name _intercoop_resume_action  = "icresume"_n;       ///< Возобновление федеративной связи после паузы по решению совета (p.ico.link)
 static constexpr eosio::name _intercoop_suspend_action = "icsuspend"_n;      ///< Окончательный выход из федеративной связи (suspended) по решению совета (p.ico.link)
+static constexpr eosio::name _intercoop_reconcile_action = "reconcile"_n;     ///< Фиксация двустороннего Акта сверки и зачёта в реестре документов (p.ico.clear)
 
 // capitalization linked actions
 

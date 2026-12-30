@@ -35,7 +35,7 @@ void intercoop::proposelink(eosio::name coopname,
   eosio::check(open_balance_limit.is_valid() && open_balance_limit.amount >= 0,
                "INTERCOOP_INVALID_LIMIT: Некорректный лимит открытого сальдо по ребру");
 
-  require_signed_document(statement);
+  require_signed_document(statement, username);
 
   const checksum256 edge_key = compute_edge_key(peer_chain_id, peer_account);
   const uint64_t id = edge_id_of(edge_key);

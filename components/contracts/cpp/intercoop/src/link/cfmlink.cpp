@@ -9,6 +9,7 @@ void intercoop::cfmlink(eosio::name coopname,
   require_auth(_soviet);
   eosio::check(!is_empty_document(authorization),
                "INTERCOOP_DOCUMENT_REQUIRED: Отсутствует протокол решения совета об установлении связи");
+  verify_document_or_fail(authorization);
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, hash);

@@ -9,6 +9,7 @@ void intercoop::proposesusp(eosio::name coopname,
                             document2 statement) {
   validate_governance_proposal(
     coopname,
+    username,
     edge_key,
     statement,
     [](uint8_t s) {

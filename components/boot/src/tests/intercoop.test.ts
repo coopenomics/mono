@@ -185,6 +185,46 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
     const proposed = await getLink(COOP, edgeKey)
     expect(proposed?.status).toBe(IntercoopContract.LinkStatus.PROPOSED)
 
+    // Негатив на PROPOSED-ребре: дубль, приложение, обязательство и закрытие запрещены
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      coopname: COOP,
+      username: CHAIRMAN,
+      peer_chain_id: peerChainId,
+      peer_account: peerAccount,
+      manifest_mode: IntercoopContract.ManifestMode.ANO_SIGNED,
+      manifest_hash: manifestHash,
+      protocol_min: 1,
+      protocol_max: 1,
+      open_balance_limit: '50000.0000 RUB',
+      statement: makeSignedDoc(CHAIRMAN, defaultWif),
+      endpoint_url: 'https://dup.example.coop',
+      peer_rpc_url: 'https://rpc.dup.example.coop',
+    })).rejects.toThrow(/INTERCOOP_LINK_ALREADY_EXISTS/)
+
+    await expect(transact(COOP, INTERCOOP, 'enableapp', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      app: 'marketplace',
+    })).rejects.toThrow(/INTERCOOP_LINK_NOT_ACTIVE/)
+
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      direction: IntercoopContract.ObligationDirection.OUTBOUND,
+      app: 'marketplace',
+      amount: '100.0000 RUB',
+      op_ref: generateRandomSHA256(),
+      doc_hash: generateRandomSHA256(),
+      seq: 1,
+      self_chain_id: selfChainId,
+      expected_chain_hash: generateRandomSHA256(),
+    })).rejects.toThrow(/INTERCOOP_INVALID_LINK_STATUS/)
+
+    await expect(transact(COOP, INTERCOOP, 'closelink', {
+      coopname: COOP,
+      edge_key: edgeKey,
+    })).rejects.toThrow(/INTERCOOP_INVALID_LINK_STATUS/)
+
     // Совет утверждает связь → ACTIVE
     await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
     const active = await getLink(COOP, edgeKey)
@@ -204,6 +244,64 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
       edge_key: edgeKey,
       app: 'marketplace',
     })).rejects.toThrow(/INTERCOOP_APP_ALREADY_ENABLED/)
+
+    // Негатив recordoblg: направления, суммы, ссылки, подсеть, ребро,
+    // неаттестованное приложение, валюта, порядок seq и обязательная сверка Hₙ
+    const oblBase = {
+      coopname: COOP,
+      edge_key: edgeKey,
+      direction: IntercoopContract.ObligationDirection.OUTBOUND,
+      app: 'marketplace',
+      amount: '100.0000 RUB',
+      op_ref: generateRandomSHA256(),
+      doc_hash: generateRandomSHA256(),
+      seq: 1,
+      self_chain_id: selfChainId,
+      expected_chain_hash: generateRandomSHA256(),
+    }
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      direction: 2,
+    })).rejects.toThrow(/INTERCOOP_INVALID_DIRECTION/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      amount: '0.0000 RUB',
+    })).rejects.toThrow(/INTERCOOP_INVALID_AMOUNT/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      op_ref: '0'.repeat(64),
+    })).rejects.toThrow(/INTERCOOP_INVALID_OP_REF/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      self_chain_id: '0'.repeat(64),
+    })).rejects.toThrow(/INTERCOOP_INVALID_PEER/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      edge_key: generateRandomSHA256(),
+    })).rejects.toThrow(/INTERCOOP_LINK_NOT_FOUND/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      app: 'edubridge',
+    })).rejects.toThrow(/INTERCOOP_APP_NOT_ATTESTED/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      amount: '100.0000 AXON',
+    })).rejects.toThrow(/INTERCOOP_CURRENCY_MISMATCH/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      seq: 2,
+    })).rejects.toThrow(/INTERCOOP_LEDGER_SEQ_MISMATCH/)
+    await expect(transact(COOP, INTERCOOP, 'recordoblg', {
+      ...oblBase,
+      expected_chain_hash: '0'.repeat(64),
+    })).rejects.toThrow(/INTERCOOP_LEDGER_HASH_MISMATCH/)
+    await expect(transact(COOP, INTERCOOP, 'settle', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      direction: IntercoopContract.ObligationDirection.INBOUND,
+      amount: '1.0000 RUB',
+      settlement_hash: generateRandomSHA256(),
+    })).rejects.toThrow(/INTERCOOP_SETTLE_AMOUNT_EXCEEDS_BALANCE/)
 
     // Техническая деградация и автовозврат
     await expect(transact(COOP, INTERCOOP, 'setdegraded', {
@@ -255,6 +353,67 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
     })
     await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
     expect((await getLink(COOP, edgeKey))?.status).toBe(IntercoopContract.LinkStatus.ACTIVE)
+  }, 240_000)
+
+  it('невалидные параметры proposelink отклоняются кодами INTERCOOP_*', async () => {
+    const peerChainId = generateRandomSHA256()
+    const peerAccount = generateRandomUsername()
+    const base = {
+      coopname: COOP,
+      username: CHAIRMAN,
+      peer_chain_id: peerChainId,
+      peer_account: peerAccount,
+      manifest_mode: IntercoopContract.ManifestMode.ANO_SIGNED,
+      manifest_hash: generateRandomSHA256(),
+      protocol_min: 1,
+      protocol_max: 1,
+      open_balance_limit: '1000.0000 RUB',
+      statement: makeSignedDoc(CHAIRMAN, defaultWif),
+      endpoint_url: 'https://invalid.example.coop',
+      peer_rpc_url: 'https://rpc.invalid.example.coop',
+    }
+
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      peer_chain_id: '0'.repeat(64),
+    })).rejects.toThrow(/INTERCOOP_INVALID_PEER/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      manifest_mode: 2,
+    })).rejects.toThrow(/INTERCOOP_INVALID_MANIFEST_MODE/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      manifest_hash: '0'.repeat(64),
+    })).rejects.toThrow(/INTERCOOP_INVALID_MANIFEST_HASH/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      protocol_min: 0,
+    })).rejects.toThrow(/INTERCOOP_INVALID_PROTOCOL_RANGE/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      protocol_min: 2,
+      protocol_max: 1,
+    })).rejects.toThrow(/INTERCOOP_INVALID_PROTOCOL_RANGE/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      open_balance_limit: '-1.0000 RUB',
+    })).rejects.toThrow(/INTERCOOP_INVALID_LIMIT/)
+    await expect(transact(COOP, INTERCOOP, 'proposelink', {
+      ...base,
+      statement: {
+        version: '1.0.0',
+        hash: '0'.repeat(64),
+        doc_hash: '0'.repeat(64),
+        meta_hash: '0'.repeat(64),
+        meta: '{}',
+        signatures: [],
+      },
+    })).rejects.toThrow(/INTERCOOP_DOCUMENT_REQUIRED/)
+    await expect(transact(COOP, INTERCOOP, 'enableapp', {
+      coopname: COOP,
+      edge_key: generateRandomSHA256(),
+      app: 'marketplace',
+    })).rejects.toThrow(/INTERCOOP_LINK_NOT_FOUND/)
   }, 240_000)
 
   it('лимит 0 (предоплата) отклоняет recordoblg и fundclearing с INTERCOOP_EDGE_LIMIT_EXCEEDED', async () => {
@@ -438,6 +597,20 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
     expect(afterRec?.inbound_balance).toBe('400.0000 RUB')
     expect(Number(afterRec?.decayed_clearing_vol)).toBe(6000000)
 
+    // Негатив: пустой хэш Акта сверки и досрочное закрытие активного ребра
+    await expect(transact(COOP, INTERCOOP, 'reconcile', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      expected_ledger_hash: h2,
+      reconcile_act_hash: '0'.repeat(64),
+      reconcile_act: makeSignedDoc(CHAIRMAN, defaultWif),
+    })).rejects.toThrow(/INTERCOOP_RECONCILE_HASH_REQUIRED/)
+
+    await expect(transact(COOP, INTERCOOP, 'closelink', {
+      coopname: COOP,
+      edge_key: edgeKey,
+    })).rejects.toThrow(/INTERCOOP_INVALID_LINK_STATUS/)
+
     // 4. Выход через Совет (icsuspend) — closelink заблокирован до погашения 400 RUB
     await transact(COOP, INTERCOOP, 'proposesusp', {
       coopname: COOP,
@@ -453,6 +626,14 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
     })).rejects.toThrow(/INTERCOOP_OPEN_BALANCE_NONZERO/)
 
     // 5. Погашение оставшихся 400 RUB и закрытие связи (удаление строки из RAM)
+    await expect(transact(COOP, INTERCOOP, 'settle', {
+      coopname: COOP,
+      edge_key: edgeKey,
+      direction: IntercoopContract.ObligationDirection.INBOUND,
+      amount: '500.0000 RUB',
+      settlement_hash: generateRandomSHA256(),
+    })).rejects.toThrow(/INTERCOOP_SETTLE_AMOUNT_EXCEEDS_BALANCE/)
+
     await transact(COOP, INTERCOOP, 'settle', {
       coopname: COOP,
       edge_key: edgeKey,

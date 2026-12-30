@@ -85,10 +85,10 @@ void intercoop::recordoblg(eosio::name coopname,
   );
   const checksum256 next_hash = next_ledger_hash(it->ledger_chain_hash, jcs);
 
-  if (expected_chain_hash != checksum256{}) {
-    eosio::check(next_hash == expected_chain_hash,
-                 "INTERCOOP_LEDGER_HASH_MISMATCH: Бегущий контрольный хэш книги ребра расходится с ожидаемым");
-  }
+  // FR28 / NFR7: Hₙ сверяется на каждой записи обязательства — пустой ожидаемый
+  // хэш не пропускает сверку, а отклоняется как расхождение.
+  eosio::check(next_hash == expected_chain_hash,
+               "INTERCOOP_LEDGER_HASH_MISMATCH: Бегущий контрольный хэш книги ребра расходится с ожидаемым");
 
   const eosio::time_point_sec now(eosio::current_time_point());
   links.modify(it, RamPayer::of(links, coopname), [&](auto& l) {

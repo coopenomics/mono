@@ -230,7 +230,7 @@ documents:
     title: Двусторонний акт сверки и зачёта встречных обязательств по федеративной связи
     registry_id: 0
     signed_by: [ Председатель совета ]
-    stored_in: links.last_reconcile_hash
+    stored_in: "реестр документов кооператива (package = reconcile_act_hash; хэш — links.last_reconcile_hash)"
     note: Шаблон акта сверки оформляется в юридическом треке (задача 99D-9).
 
 operations:
@@ -304,7 +304,7 @@ operations:
 
   - ledger_code: o.ico.recv
     human_name: Погашение входящего клирингового сальдо банковским поступлением
-    wallet_op: ACCOUNT_ONLY
+    wallet_op: NONE
     debit: 51
     credit: 76
     wallet_from: null
@@ -317,7 +317,7 @@ operations:
 
   - ledger_code: o.ico.pay
     human_name: Погашение исходящего клирингового сальдо банковским платежом
-    wallet_op: ACCOUNT_ONLY
+    wallet_op: NONE
     debit: 76
     credit: 51
     wallet_from: null

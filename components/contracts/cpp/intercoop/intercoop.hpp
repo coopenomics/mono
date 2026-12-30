@@ -57,10 +57,16 @@ inline void require_active_coop(eosio::name coopname) {
 }
 
 /// Проверка подписанного документа с кодом отказа INTERCOOP_DOCUMENT_REQUIRED.
-inline void require_signed_document(const document2& doc) {
+/// Если указан signer, документ обязан содержать подпись этого аккаунта и его ключом.
+inline void require_signed_document(const document2& doc, eosio::name signer = eosio::name{}) {
   eosio::check(!is_empty_document(doc),
                "INTERCOOP_DOCUMENT_REQUIRED: Отсутствует обязательный подписанный документ");
-  verify_document_or_fail(doc);
+  if (signer.value != 0) {
+    verify_document_or_fail(doc, {signer});
+    verify_signer_keys_or_fail(doc, signer);
+  } else {
+    verify_document_or_fail(doc);
+  }
 }
 
 /// Поиск ребра в таблице links за O(1) с полной 256-битной проверкой edge_key.
@@ -91,13 +97,14 @@ inline bool is_app_enabled(const link& row, eosio::name app) {
 
 /// Общая проверка статуса и документа перед постановкой повестки Совета на существующее ребро.
 inline void validate_governance_proposal(eosio::name coopname,
+                                         eosio::name username,
                                          const eosio::checksum256& edge_key,
                                          const document2& statement,
                                          bool (*status_allowed)(uint8_t),
                                          const char* status_detail) {
   require_auth(coopname);
   require_active_coop(coopname);
-  require_signed_document(statement);
+  require_signed_document(statement, username);
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
@@ -115,6 +122,7 @@ inline void confirm_governance_status(eosio::name coopname,
   require_auth(_soviet);
   eosio::check(!is_empty_document(authorization),
                "INTERCOOP_DOCUMENT_REQUIRED: Отсутствует протокол решения совета");
+  verify_document_or_fail(authorization);
 
   links_index links(_intercoop, coopname.value);
   auto it = find_link_or_fail(links, edge_key);
