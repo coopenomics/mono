@@ -123,7 +123,7 @@ describe('extension-sdk/federation — клиентские прокси пор�
   it('break: AppPortsProviderController сохраняет типизированный отказ INTERCOOP_* (статус, код, params, retryable)', async () => {
     @IntercoopHooks({ app: 'probe', dtoVersions: ['1.0'] })
     class FailingHooksService {
-      async onRoute() {
+      async onRoute(): Promise<never> {
         const err = Object.assign(new Error('Остаток уже зарезервирован'), {
           code: 'INTERCOOP_RESOURCE_UNAVAILABLE',
           httpStatus: 409,
