@@ -61,9 +61,9 @@
       "sdk": "robot.sdk.json",
       "docs": ["robot"],
       "documented": true,
-      "min_queries": 5,
-      "min_mutations": 3,
-      "min_documented": 8
+      "min_queries": 7,
+      "min_mutations": 4,
+      "min_documented": 11
     },
     {
       "id": "chatcoop",
