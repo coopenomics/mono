@@ -136,6 +136,7 @@ export function encodeDisplayMentionsToUsernames(
   // Сначала проверяем более длинные ФИО, чтобы короткое имя не перекрыло полное.
   const sortedNames = [...uniqueNames].sort((a, b) => b.length - a.length);
   const pattern = sortedNames.map(escapeRegExp).join('|');
+  // i18n-ignore: класс символов кириллицы в регулярном выражении поиска @ФИО
   const regex = new RegExp(`(^|[\\s(«"'[.,;:!?])@(${pattern})(?=$|[^a-zA-Zа-яА-ЯёЁ0-9_])`, 'gi');
 
   return text.replace(regex, (full, prefix: string, matchedName: string) => {
