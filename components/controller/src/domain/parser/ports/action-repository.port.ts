@@ -38,6 +38,12 @@ export interface ActionRepositoryPort {
   findById(id: string): Promise<ActionDomainInterface | null>;
 
   /**
+   * Действия одной транзакции в порядке исполнения. Идентификатор сравнивается без
+   * учёта регистра: в журнале он хранится заглавными, а приходит из GraphQL/цепи по-разному.
+   */
+  findByTransactionId(transactionId: string): Promise<ActionDomainInterface[]>;
+
+  /**
    * Удаление действий после указанного блока
    */
   deleteAfterBlock(blockNum: number): Promise<void>;

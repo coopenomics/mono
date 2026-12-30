@@ -33,7 +33,16 @@ sources:
     - components/controller/src/application/auth-v2/recovery/recovery-strategy.service.ts
     - components/controller/src/application/auth-v2/two-factor/two-factor.service.ts
     - components/controller/src/domain/auth-v2/totp/totp.ts
+    - components/controller/src/domain/auth-v2/ports/recovery-token-store.port.ts
     - components/controller/src/infrastructure/auth-v2/postgres-two-factor.repository.ts
+    - components/controller/src/application/auth-v2/force-recovery/force-recovery.service.ts
+    - components/controller/src/application/auth-v2/force-recovery/force-recovery.resolver.ts
+    - components/controller/src/application/auth-v2/force-recovery/force-recovery.controller.ts
+    - components/controller/src/domain/auth-v2/ports/force-recovery-consent.port.ts
+    - components/controller/src/domain/auth-v2/ports/force-recovery-assembly.port.ts
+    - components/controller/src/infrastructure/auth-v2/chain-force-recovery-assembly.verifier.ts
+    - components/controller/src/infrastructure/auth-v2/redis-force-recovery-consent.store.ts
+    - components/controller/src/infrastructure/auth-v2/redis-force-recovery-consent.notifier.ts
   ui:
     - components/desktop/src/widgets/Registrator/Recover/**
     - components/desktop/src/features/User/RecoverAccess/**
@@ -118,7 +127,9 @@ cases:
   # подключал. До этого confirm требовал TOTP безусловно, и восстановление было мертво
   # у всех, кто 2FA не заводил, — а оба входных канала (ссылка и offline-код) сходятся
   # именно сюда. Штатного самостоятельного пути при утраченном TOTP по-прежнему нет:
-  # force-recovery существует только серверной ручкой согласия, интерфейса под него нет.
+  # принудительное восстановление (force-recovery, 30.12.2026) выдаёт председатель по
+  # согласию пайщика или проверенному решению общего собрания; ссылка force-recovery
+  # не спрашивает TOTP и доводит сброс до смены ключа.
 
   - id: cid.rec.happy.02
     level: backend
@@ -270,4 +281,51 @@ cases:
     scenario: восстановление доступа офлайн-кодом — кодом, которого нет, и без кода
     expect: отказ invalid_offline_code (400), токен восстановления не выдаётся
     test: components/api-tests/src/coopid/recovery.test.ts
+    status: written
+
+  - id: cid.rec.force.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      председатель запускает force-recovery по согласию пайщика (magic-link) или
+      по решению общего собрания из цепи (кворум пройден, принятый вопрос называет пайщика)
+    expect: >
+      согласие одноразовое; решение собрания проверяется по журналу действий и
+      meet_processed, а не по формату tx_id; ключ и сессии пайщика отзываются,
+      ему уходит ссылка принудительного восстановления
+    test: components/controller/src/application/auth-v2/force-recovery/force-recovery.service.spec.ts
+    status: written
+
+  - id: cid.rec.force.break.01
+    level: backend
+    kind: break
+    scenario: >
+      поддельный 64-hex tx_id, чужой кооператив, кворум не пройден или решение
+      не ссылается на этого пайщика
+    expect: >
+      отказ force_recovery_denied (403) с audit ForceRecoveryDenied; ссылка не
+      выдаётся, ключ и сессии не отзываются
+    test: components/controller/src/application/auth-v2/force-recovery/force-recovery.service.spec.ts
+    status: written
+
+  - id: cid.rec.force.side.01
+    level: backend
+    kind: side
+    scenario: >
+      пайщик подтверждает ссылку force-recovery, когда приложение-аутентификатор
+      (TOTP) включён
+    expect: >
+      код не спрашивается (контекст ссылки отдаёт two_factor_required=false), финализация
+      ротирует ключ, пароль и vault с trigger=force_recovery и аудитом KeyRotated
+    test: components/controller/src/application/auth-v2/recovery/recovery-confirm.service.spec.ts
+    status: written
+
+  - id: cid.rec.force.side.02
+    level: backend
+    kind: side
+    scenario: транзакция решения общего собрания в журнале действий
+    expect: >
+      находится meet::newgdecision; возвращаются только принятые вопросы с
+      раскрытыми текстами; без записи meet_processed остаются сырые данные действия
+    test: components/controller/tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts
     status: written

@@ -179,6 +179,51 @@ describe('RecoveryService (Story 3.1 — magic-link recovery)', () => {
     });
   });
 
+  it('контекст ссылки force-recovery: код не требуется даже при включённом 2FA', async () => {
+    const { service, tokenStore, users, twoFactor } = setup();
+    tokenStore.peek.mockResolvedValueOnce({
+      subjectId: 'user-uuid-1',
+      username: 'ant',
+      coopname: 'voskhod',
+      forceRecovery: true,
+    });
+    users.findUserById.mockResolvedValueOnce(verifiedUser);
+    twoFactor.isEnabled.mockResolvedValueOnce(true);
+
+    await expect(service.contextByToken('tok-force')).resolves.toEqual({
+      email: 'ant@coop.test',
+      two_factor_required: false,
+    });
+    expect(twoFactor.isEnabled).not.toHaveBeenCalled();
+  });
+
+  it('принудительная ссылка: токен помечен forceRecovery, живёт 15 минут, письмо с resetUrl', async () => {
+    const { service, tokenStore, notifications } = setup();
+    await service.issueForceRecoveryLink({
+      id: 'user-uuid-1',
+      username: 'ant',
+      email: 'ant@coop.test',
+      subscriber_id: 'sub-1',
+    });
+
+    expect(tokenStore.issue).toHaveBeenCalledTimes(1);
+    const [token, payload, ttl] = tokenStore.issue.mock.calls[0];
+    expect(payload).toMatchObject({ subjectId: 'user-uuid-1', username: 'ant', forceRecovery: true });
+    expect(ttl).toBe(15 * 60);
+    expect(notifications.notify).toHaveBeenCalledTimes(1);
+    const input = notifications.notify.mock.calls[0][0];
+    expect(input.to).toEqual({ subscriberId: 'sub-1', email: 'ant@coop.test', username: 'ant' });
+    expect(input.payload.resetUrl).toBe(`https://app.test/voskhod/auth/recover/${token}`);
+  });
+
+  it('принудительная ссылка доходит до адреса и без subscriber_id', async () => {
+    const { service, tokenStore, notifications } = setup();
+    await service.issueForceRecoveryLink({ id: 'user-uuid-1', username: 'ant', email: 'ant@coop.test' });
+
+    expect(tokenStore.issue).toHaveBeenCalledTimes(1);
+    expect(notifications.notify.mock.calls[0][0].to.subscriberId).toBe('email:ant@coop.test');
+  });
+
   it('контекст ссылки: протухший токен → invalid_recovery_token', async () => {
     const { service, tokenStore } = setup();
     tokenStore.peek.mockResolvedValueOnce(null);

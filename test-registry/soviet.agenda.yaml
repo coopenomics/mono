@@ -23,6 +23,10 @@ sources:
     - components/controller/src/domain/document/aggregators/document-package-v1.aggregator.ts
     - components/controller/src/domain/document/aggregators/document-package.aggregator.ts
     - components/controller/src/domain/document/aggregators/document.aggregator.ts
+    # 30.12.2026: в журнал действий добавлен поиск действий транзакции по
+    # transaction_id (без учёта регистра) — по нему force-recovery проверяет
+    # решение общего собрания newgdecision; тест —
+    # components/controller/tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts.
     - components/controller/src/domain/parser/ports/action-repository.port.ts
     - components/controller/src/domain/parser/services/blockchain-action-history.service.ts
     - components/controller/src/infrastructure/database/kysely/repositories/blockchain-action.kysely-repository.ts

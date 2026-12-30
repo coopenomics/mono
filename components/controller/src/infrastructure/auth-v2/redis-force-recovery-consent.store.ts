@@ -58,4 +58,13 @@ return v
   async isGranted(targetId: string, initiatorId: string): Promise<boolean> {
     return (await this.redis.publisher.exists(this.grantedKey(targetId, initiatorId))) === 1;
   }
+
+  async consumeGranted(targetId: string, initiatorId: string): Promise<boolean> {
+    const raw = await this.redis.publisher.eval(
+      RedisForceRecoveryConsentStore.CONSUME_LUA,
+      1,
+      this.grantedKey(targetId, initiatorId),
+    );
+    return Boolean(raw);
+  }
 }

@@ -46,3 +46,13 @@ cases:
     # никто не читал (C28-85, находка 61).
     test: components/api-tests/src/coopid/key-revocation.test.ts
     status: written
+
+  # 30.12.2026: принудительное восстановление отзывает сессии по UUID пайщика
+  # (subjectId), а запись revoked_keys ведёт по имени аккаунта (targetId).
+  - id: coopid.revoke.side.03
+    level: backend
+    kind: side
+    scenario: отзыв запускается из force-recovery, где известны и UUID, и имя аккаунта
+    expect: запись отзыва привязана к имени аккаунта, а сессии отзываются по UUID пайщика
+    test: components/controller/src/application/auth-v2/key-revocation/key-revocation.service.spec.ts
+    status: written

@@ -20,6 +20,13 @@ export interface RecoveryTokenPayload {
   username: string;
   /** Кооператив-владелец запроса (federation-инвариант). */
   coopname: string;
+  /**
+   * Токен выдан председателем по разрешённому force-recovery (согласие пайщика
+   * или решение общего собрания). Такой confirm не спрашивает TOTP — ради этого
+   * force-recovery и существует (доступ утрачен вместе с телефоном), а финализация
+   * идёт с trigger `force_recovery`.
+   */
+  forceRecovery?: boolean;
 }
 
 export interface IRecoveryTokenStore {

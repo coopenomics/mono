@@ -72,7 +72,7 @@ export class RecoveryConfirmService {
     //    оба входных канала (magic-link 3.1 и offline-код 3.4) сходятся сюда же. У кого
     //    2FA есть — контур прежний, два независимых канала; у кого нет — ссылка из почты
     //    остаётся единственным фактором, как в обычном сбросе пароля.
-    const enabled = await this.twoFactor.isEnabled(payload.subjectId);
+    const enabled = payload.forceRecovery ? false : await this.twoFactor.isEnabled(payload.subjectId);
     if (enabled) {
       const codeOk = await this.twoFactor.verify(payload.subjectId, input.code ?? '');
       if (!codeOk) {
@@ -82,7 +82,7 @@ export class RecoveryConfirmService {
         );
       }
     }
-    // Чем подтверждено — пишем в audit ниже: 'totp' либо 'none' (только magic-link).
+    // Чем подтверждено — пишем в audit ниже: 'totp' либо 'none' (только magic-link/force).
     const secondFactor = enabled ? 'totp' : 'none';
 
     // 3. Claim токена (атомарный single-use) — только после успешной проверки.
@@ -100,6 +100,7 @@ export class RecoveryConfirmService {
         vaultBlob: input.vaultBlob,
         newPassword: input.newPassword,
         ip,
+        trigger: claimed.forceRecovery ? 'force_recovery' : 'recovery',
       });
     } catch (err) {
       // Контекст без секретов: ни пароля, ни ключа, ни кода, ни токена.
@@ -108,7 +109,11 @@ export class RecoveryConfirmService {
         subjectId: claimed.subjectId,
         actor: 'self',
         result: 'failure',
-        context: { strategy: 'email_magic_link', second_factor: secondFactor },
+        context: {
+          strategy: 'email_magic_link',
+          second_factor: secondFactor,
+          ...(claimed.forceRecovery ? { force_recovery: true } : {}),
+        },
         ip,
       });
       throw err;
@@ -119,7 +124,11 @@ export class RecoveryConfirmService {
       subjectId: claimed.subjectId,
       actor: 'self',
       result: 'success',
-      context: { strategy: 'email_magic_link', second_factor: secondFactor },
+      context: {
+        strategy: 'email_magic_link',
+        second_factor: secondFactor,
+        ...(claimed.forceRecovery ? { force_recovery: true } : {}),
+      },
       ip,
     });
 
