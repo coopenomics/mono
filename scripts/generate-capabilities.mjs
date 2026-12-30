@@ -15,7 +15,7 @@
  *  - письма приложений — `REMOTE_NOTIFICATION_WORKFLOWS`,
  *    `PACKAGE_NOTIFICATION_WORKFLOWS` и словарь `@coopenomics/notifications`;
  *  - наследники снятых расширений — `HEIR_EXTENSIONS`;
- *  - порты приложений для ядра — константы `*_APP_PORT_NAME` в innercoop;
+ *  - порты приложений для ядра — константы `*_APP_PORT_NAME` в innercoop и intercoop;
  *  - команды моста — `BRIDGE_METHODS` стола и методы клиента `FrameBridge`
  *    в ui-kit; события — перечень `BridgeEvent`.
  *
@@ -42,6 +42,7 @@ const REMOTE_PORTS_FILE = join(CATALOG_DIR, 'remote-ports.catalog.ts');
 const HEIR_FILE = join(CATALOG_DIR, 'heir-extensions.catalog.ts');
 const CONTROLLER_SRC = at('components/controller/src');
 const INNERCOOP_SRC = at('components/innercoop/src');
+const INTERCOOP_SRC = at('components/intercoop/src');
 const WORKFLOWS_INDEX = at('components/notifications/src/workflows/index.ts');
 const NOTIFICATIONS_RU = at('components/notifications/src/i18n/ru.json');
 const DESK_BRIDGE = at('components/desktop/src/widgets/IsolatedAppFrame/model/bridge.ts');
@@ -326,27 +327,30 @@ function heirExtensions() {
 function appPorts() {
   const controllerFiles = walk(CONTROLLER_SRC).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
   const result = [];
-  for (const file of walk(INNERCOOP_SRC)) {
+  for (const file of [...walk(INNERCOOP_SRC), ...walk(INTERCOOP_SRC)]) {
     const sf = source(file);
     for (const statement of sf.statements) {
       if (!ts.isVariableStatement(statement)) continue;
       for (const decl of statement.declarationList.declarations) {
         const constName = ts.isIdentifier(decl.name) ? decl.name.text : '';
-        if (!constName.endsWith('_APP_PORT_NAME') || !decl.initializer || !ts.isStringLiteralLike(decl.initializer)) continue;
+        if (!constName.endsWith('_APP_PORT_NAME') || !decl.initializer) continue;
+        const initializer = unwrap(decl.initializer);
+        if (!ts.isStringLiteralLike(initializer)) continue;
+        const portName = initializer.text;
         const description = leadingComment(statement);
-        if (!description) problems.push(`порт приложения «${decl.initializer.text}» без описания — комментарий над ${constName} в ${rel(file)}`);
+        if (!description) problems.push(`порт приложения «${portName}» без описания — комментарий над ${constName} в ${rel(file)}`);
         const contract = portInterface(sf);
         const methods = contract ? contract.members.filter((m) => m.name).map((m) => m.name.getText()) : [];
-        if (!methods.length) problems.push(`порт приложения «${decl.initializer.text}»: в ${rel(file)} нет интерфейса I…AppPort / I…Port с методами`);
+        if (!methods.length) problems.push(`порт приложения «${portName}»: в ${rel(file)} нет интерфейса I…AppPort / I…Port с методами`);
         // Адаптер ядра зовёт порт по имени; потребители в ядре берут адаптер
-        // по DI-токену порта (`Symbol.for`) из того же файла innercoop.
+        // по DI-токену порта (`Symbol.for`) из того же файла innercoop/intercoop.
         const adapters = controllerFiles.filter(({ text }) => text.includes(constName)).map(({ file: f }) => rel(f));
         const tokens = diTokens(sf);
         const consumers = controllerFiles
           .filter(({ file: f, text }) => !f.endsWith('innercoop-bridge.module.ts') && !f.endsWith('.ports.ts') && !adapters.includes(rel(f)))
           .filter(({ text }) => tokens.some((token) => new RegExp(`\\b${token}\\b`).test(text)))
           .map(({ file: f }) => rel(f));
-        result.push({ name: decl.initializer.text, constName, description, methods, contract: contract?.name.text ?? '', file: rel(file), adapters, consumers });
+        result.push({ name: portName, constName, description, methods, contract: contract?.name.text ?? '', file: rel(file), adapters, consumers });
       }
     }
   }
@@ -368,7 +372,7 @@ function diTokens(sf) {
 /** Интерфейс порта в файле: сначала `I…AppPort`, затем первый `I…Port`. */
 function portInterface(sf) {
   const interfaces = sf.statements.filter(ts.isInterfaceDeclaration);
-  return interfaces.find((i) => /^I\w+AppPort$/.test(i.name.text)) ?? interfaces.find((i) => /^I\w+(Port|Hook)$/.test(i.name.text)) ?? null;
+  return interfaces.find((i) => /^I\w+AppPort$/.test(i.name.text)) ?? interfaces.find((i) => /^I\w+(Port|Hook)s?(?:Provider)?$/.test(i.name.text)) ?? null;
 }
 
 // ── Мост рамки ───────────────────────────────────────────────────────────
@@ -494,7 +498,7 @@ function render() {
   push(
     '## Порты приложений для ядра',
     '',
-    'Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop`.',
+    'Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop` и `@coopenomics/intercoop`.',
     '',
     '| Порт | Методы | Кто в ядре пользуется | Назначение |',
     '|---|---|---|---|',

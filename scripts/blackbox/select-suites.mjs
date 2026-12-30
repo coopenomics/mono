@@ -32,6 +32,7 @@ export const FRAMEWORK_PATHS = [
   'components/extension-kit/**',
   'components/extension-sdk/**',
   'components/innercoop/**',
+  'components/intercoop/**',
   'components/contracts/cpp/lib/core/ledger2/**',
   'components/controller/src/extensions/apps-catalog-proxy/**',
   'scripts/blackbox/**',

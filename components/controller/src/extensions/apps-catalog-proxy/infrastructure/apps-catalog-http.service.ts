@@ -880,10 +880,7 @@ export class AppsCatalogHttpService implements OnApplicationBootstrap {
       });
       return (res.data?.result ?? null) as T;
     } catch (err) {
-      const data = (err as { response?: { data?: { code?: string; message?: string } } }).response?.data;
-      // enum-literal: код отказа посредника портов оркестратора — внешний протокол узла
-      if (data?.code === 'APP_PORT_NOT_CONNECTED') throw new AppPortNotConnectedError(port);
-      throw new Error(data?.message ?? (err instanceof Error ? err.message : String(err)));
+      throw toAppPortCallError(port, err);
     }
   }
 
@@ -1616,5 +1613,55 @@ export class AppPortNotConnectedError extends Error {
     // i18n-ignore: служебная ошибка для журнала узла, пайщику анкета отвечает пустым ответом
     super(`порт приложений ${port} не подключён`);
     this.name = 'AppPortNotConnectedError';
+  }
+}
+
+function appPortResponseData(err: unknown): { status?: number; data?: Record<string, unknown> } {
+  const response = (err as { response?: { status?: number; data?: unknown } }).response;
+  const data = response?.data && typeof response.data === 'object' ? (response.data as Record<string, unknown>) : undefined;
+  return { status: response?.status, data };
+}
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function toAppPortCallError(port: string, err: unknown): Error {
+  const { status, data } = appPortResponseData(err);
+  const remoteCode = optionalString(data?.code);
+  // enum-literal: код отказа посредника портов оркестратора — внешний протокол узла
+  if (remoteCode === 'APP_PORT_NOT_CONNECTED') return new AppPortNotConnectedError(port);
+  const axiosCode = optionalString((err as { code?: unknown })?.code);
+  const fallbackMessage = err instanceof Error ? err.message : String(err);
+  return new AppPortCallError(optionalString(data?.message) ?? fallbackMessage, {
+    code: remoteCode ?? axiosCode,
+    status,
+    params: data?.params && typeof data.params === 'object' ? (data.params as Record<string, unknown>) : undefined,
+    retryable: typeof data?.retryable === 'boolean' ? data.retryable : undefined,
+  });
+}
+
+/** Отказ вызова порта приложения с сохранением кода, HTTP-статуса и параметров поставщика. */
+export class AppPortCallError extends Error {
+  readonly code?: string;
+  readonly status?: number;
+  readonly params?: Record<string, unknown>;
+  readonly retryable?: boolean;
+
+  constructor(
+    message: string,
+    options?: {
+      code?: string;
+      status?: number;
+      params?: Record<string, unknown>;
+      retryable?: boolean;
+    },
+  ) {
+    super(message);
+    this.name = 'AppPortCallError';
+    this.code = options?.code;
+    this.status = options?.status;
+    this.params = options?.params;
+    this.retryable = options?.retryable;
   }
 }

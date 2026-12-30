@@ -2,6 +2,21 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
 import {
+  FEDERATION_CLEARING_PORT,
+  FEDERATION_CLEARING_REMOTE_PORT,
+  FEDERATION_ROUTE_PORT,
+  FEDERATION_ROUTE_REMOTE_PORT,
+  FEDERATION_SYNC_PORT,
+  FEDERATION_SYNC_REMOTE_PORT,
+  IntercoopError,
+  IntercoopErrorCode,
+  assertNoPersonalData,
+  parseFederationManifest,
+  type IFederationClearingPort,
+  type IFederationRoutePort,
+  type IFederationSyncPort,
+} from '@coopenomics/intercoop';
+import {
   ACCESS_TOKEN_PORT,
   ACCOUNT_PORT,
   APP_BRANCH_CARD_PORT,
@@ -105,6 +120,9 @@ export class RemotePortsService {
     @Optional() private readonly capital?: CapitalRemote,
     @Optional() private readonly legacyData?: LegacyDataService,
     @Optional() private readonly moduleRef?: ModuleRef,
+    @Optional() @Inject(FEDERATION_SYNC_PORT) private readonly federationSync?: IFederationSyncPort,
+    @Optional() @Inject(FEDERATION_ROUTE_PORT) private readonly federationRoute?: IFederationRoutePort,
+    @Optional() @Inject(FEDERATION_CLEARING_PORT) private readonly federationClearing?: IFederationClearingPort,
   ) {
     // Из порта конфига расширений наружу открыт только `isEnabled`: каталог
     // портов не пропустит `get`, а объект-цель отдаёт один метод.
@@ -137,6 +155,13 @@ export class RemotePortsService {
     if (port === 'notification' && method === 'notifyEmail') {
       return this.notifyEmail(grant, coopname, args[0], args[1], args[2]);
     }
+    if (
+      port === FEDERATION_SYNC_REMOTE_PORT ||
+      port === FEDERATION_ROUTE_REMOTE_PORT ||
+      port === FEDERATION_CLEARING_REMOTE_PORT
+    ) {
+      return this.callFederationPort(grant, port, method, args);
+    }
     const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
     // Токен приложения опознаёт только то приложение, которому стол его выдал:
@@ -159,8 +184,33 @@ export class RemotePortsService {
       }
       return verified;
     }
-    const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown>;
-    return target[method](...args);
+    const target = this.targets[port as RemotePortName] as Record<string, (..._a: unknown[]) => unknown> | undefined;
+    const fn = target?.[method];
+    if (typeof fn !== 'function') {
+      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_PORT_METHOD_UNAVAILABLE', { port, method });
+    }
+    return fn.apply(target, args);
+  }
+
+  /**
+   * Вызов исходящего порта Федерации v4.0 (`federation.sync`, `federation.route`,
+   * `federation.clearing`). Проверяет отсутствие анкетных ПДн пайщиков-физлиц
+   * (FR35, NFR10) и принадлежность имени `app` вызывающему пакету (NFR11).
+   */
+  private callFederationPort(grant: AppPortGrantRecord, port: string, method: string, args: unknown[]): unknown {
+    const portMap: Record<string, object | undefined> = {
+      [FEDERATION_SYNC_REMOTE_PORT]: this.federationSync,
+      [FEDERATION_ROUTE_REMOTE_PORT]: this.federationRoute,
+      [FEDERATION_CLEARING_REMOTE_PORT]: this.federationClearing,
+    };
+    const target = portMap[port] as Record<string, (..._a: unknown[]) => unknown> | undefined;
+    const fn = target?.[method];
+    if (typeof fn !== 'function') {
+      throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE', { port, method });
+    }
+    assertNoPersonalData(args[0], `${port}.${method}`);
+    assertFederationAppScope(grant, port, method, args[0]);
+    return fn.apply(target, args);
   }
 
   private async callAiAssistantMention(rawInput: unknown): Promise<{ reply: string }> {
@@ -363,6 +413,41 @@ export class RemotePortsService {
     }));
     return this.chain.transact(signed as InnerChainAction[], broadcast);
   }
+}
+
+/** Методы портов федерации, требующие совпадения `input.app` с декларацией `coopenomics.federation.app` пакета. */
+const FEDERATION_APP_SCOPED_METHODS: ReadonlySet<string> = new Set([
+  `${FEDERATION_SYNC_REMOTE_PORT}.publishChange`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.reserve`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.commit`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.release`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.sendCommand`,
+  `${FEDERATION_CLEARING_REMOTE_PORT}.recordObligation`,
+]);
+
+function declaredFederationApp(grant: AppPortGrantRecord): string | null {
+  if (!grant.registries || typeof grant.registries !== 'object') return null;
+  const registries = grant.registries as Record<string, unknown>;
+  return parseFederationManifest(registries.federation)?.app ?? null;
+}
+
+function requestedFederationApp(arg: unknown): string | null {
+  if (!arg || typeof arg !== 'object') return null;
+  const app = (arg as Record<string, unknown>).app;
+  return typeof app === 'string' ? app : null;
+}
+
+function assertFederationAppScope(grant: AppPortGrantRecord, port: string, method: string, arg: unknown): void {
+  if (!FEDERATION_APP_SCOPED_METHODS.has(`${port}.${method}`)) return;
+  const declaredApp = declaredFederationApp(grant);
+  const requestedApp = requestedFederationApp(arg);
+  if (declaredApp && requestedApp === declaredApp) return;
+  throw new IntercoopError(
+    IntercoopErrorCode.INTERCOOP_APP_INVALID,
+    // i18n-ignore: диагностический ответ межузлового протокола intercoop, клиент разбирает code
+    `Пакет ${grant.packageId} не вправе выполнять ${port}.${method} от имени приложения "${requestedApp ?? ''}"`,
+    { httpStatus: 403, retryable: false, params: { package_id: grant.packageId, app: requestedApp } },
+  );
 }
 
 /** Имя таблицы базы приложения, ключ строки и учётное имя пайщика. */

@@ -17,6 +17,7 @@
  * возвращаем `null` (desktop подхватит install.js своим поллингом).
  */
 import { Logger } from '@nestjs/common';
+import { parseFederationManifest } from '@coopenomics/intercoop';
 import type { FrontendManifestVerifierPort } from '../frontend-cache/ports';
 import { extensionContainerName } from '../orchestrator/install-orchestrator.service';
 import type { ReleaseInstallSpec, ReleaseMetadataPort } from './ports';
@@ -53,6 +54,8 @@ export interface NpmVersionManifest {
     uses?: unknown;
     /** Публичные пути приложения (вебхуки, ленты): `/public/<путь>` контейнера. */
     publicPaths?: unknown;
+    /** Декларация поддержки Федерации v4.0 (`app`, `dtoVersions`, `ports`, `hooks`). */
+    federation?: unknown;
     frontend?: {
       tarball?: string;
       installSha256?: string;
@@ -95,6 +98,11 @@ export function installSpecFromManifest(
   const port = backend.subgraphPort ?? 3001;
   const containerName = extensionContainerName(packageId);
   const healthPath = backend.healthcheck ?? '/_health';
+  const federation = parseFederationManifest(manifest.coopenomics?.federation);
+  const basePorts = strings(manifest.coopenomics?.ports);
+  const mergedPorts = federation ? [...new Set([...basePorts, ...federation.ports])] : basePorts;
+  const baseRegistries = registriesOf(manifest.coopenomics?.coreRegistries);
+  const mergedRegistries = federation ? { ...(baseRegistries ?? {}), federation } : baseRegistries;
   return {
     version,
     url: `http://${containerName}:${port}/v1/graphql`,
@@ -111,10 +119,10 @@ export function installSpecFromManifest(
       TIMEZONE: process.env.TIMEZONE || 'Europe/Moscow',
     },
     corePorts: {
-      ports: strings(manifest.coopenomics?.ports),
+      ports: mergedPorts,
       chainActions: strings(manifest.coopenomics?.chainActions),
-      // Объявления наследника в реестрах ядра (487-46): разбирает и проверяет ядро.
-      registries: registriesOf(manifest.coopenomics?.coreRegistries),
+      // Объявления наследника в реестрах ядра (487-46) и декларация федерации (99D-4): разбирает и проверяет ядро.
+      registries: mergedRegistries,
     },
     // Своя база: поле — объект (будущие параметры базы) или true.
     database: isDatabaseRequested(backend.database),

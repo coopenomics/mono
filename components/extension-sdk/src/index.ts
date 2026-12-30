@@ -25,7 +25,24 @@
 export {
   ExtensionFederationModule,
   type ExtensionFederationOptions,
-} from './federation/federation.module';
+  FEDERATION_REMOTE_PORT_METHODS,
+  FEDERATION_REMOTE_PORT_TOKENS,
+  IntercoopPortsModule,
+  federationClearingPort,
+  federationRoutePort,
+  federationSyncPort,
+  type FederationRemotePortName,
+  type IntercoopPortsModuleOptions,
+  ALL_INTERCOOP_HOOK_METHODS,
+  INTERCOOP_HOOKS_METADATA_KEY,
+  INTERCOOP_HOOKS_PORT_NAME,
+  IntercoopHooks,
+  IntercoopHooksModule,
+  getIntercoopHooksMetadata,
+  intercoopHooksProvision,
+  type IntercoopHooksDecoratorOptions,
+  type IntercoopHooksModuleOptions,
+} from './federation';
 
 export {
   ExtensionAuthModule,

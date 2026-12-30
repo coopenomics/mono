@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 404.
+Всего экспортов: 408.
 
 ## ACCESS_TOKEN_PORT
 
@@ -660,6 +660,8 @@
 - `buildAggregate(signedDocument: ISignedDocument): Promise<InnerDocumentAggregate | null>`
 - `saveData(payload: Record<string, unknown>, registryId: number): Promise<{ hash: string }>`
 - `validateSigned(id: string, signedDocument: ISignedDocument): Promise<InnerDocumentValidation>`
+- `fetchFromPeer?(peer: InnerDocumentPeerRef, docHash: string): Promise<InnerPeerDocumentBundle>`
+- `countersignAsCoop?(docHash: string, options?: InnerCountersignOptions): Promise<InnerCountersignedDocument>`
 
 ## IExpenseChassisPort
 
@@ -1336,6 +1338,25 @@
 - `expired_at?: string`
 - `[key: string]: any`
 
+## InnerCountersignedDocument
+
+`interface` · core-ports
+
+- `doc_hash: string`
+- `signer: string`
+- `public_key: string`
+- `signature: string`
+- `signed_at: string`
+- `signed_hash: string`
+
+## InnerCountersignOptions
+
+`interface` · core-ports
+
+- `permission?: string`
+- `meta?: Record<string, unknown>`
+- `expected_signers?: string[]`
+
 ## InnerCreateWithdrawInput
 
 `interface` · core-ports
@@ -1403,6 +1424,14 @@
 `type` · core-ports
 
 - `'agreement' | 'provision' | 'form' | 'service'`
+
+## InnerDocumentPeerRef
+
+`interface` · core-ports
+
+- `chain_id: string`
+- `account: string`
+- `endpoint_url?: string`
 
 ## InnerDocumentValidation
 
@@ -2405,6 +2434,18 @@
 - `AWAITING = 'awaiting',`
 - `RELEASED = 'released',`
 - `DECLINED = 'declined',`
+
+## InnerPeerDocumentBundle
+
+`interface` · core-ports
+
+- `format_version: string`
+- `doc_hash: string`
+- `meta: Record<string, unknown>`
+- `html_base64?: string`
+- `sig_file_base64?: string`
+- `pdf_base64?: string`
+- `signatures: Array<Record<string, unknown>>`
 
 ## InnerPowerOfAttorneyStatus
 

@@ -19,8 +19,8 @@ import { LEGACY_DATA_METHODS } from './legacy-data.catalog';
  * адресе вызова `POST /v1/internal/ports/:port/:method`.
  */
 export const REMOTE_PORTS = {
-  /** Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат. */
-  document: ['generate', 'getByHash', 'validateSigned', 'buildAggregate'],
+  /** Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат, запросить у партнёра и удостоверить ключом кооператива. */
+  document: ['generate', 'getByHash', 'validateSigned', 'buildAggregate', 'fetchFromPeer', 'countersignAsCoop'],
   /** Реквизиты кооператива узла. */
   cooperativeVars: ['get'],
   /** Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. */
@@ -175,6 +175,23 @@ export const REMOTE_PORTS = {
   'legacyData.capital': LEGACY_DATA_METHODS,
   /** Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only). */
   aiAssistant: ['invokeMention'],
+  /**
+   * Репликация каталогов и список соседей Федерации v4.0 (`FEDERATION_SYNC_PORT`,
+   * 99D-4): публикация обезличенных изменений в `intercoop_changelog` и чтение
+   * активных рёбер без доступа к ключам узла.
+   */
+  'federation.sync': ['publishChange', 'listPeers'],
+  /**
+   * Маршрутизация и двухфазный каскадный резерв Федерации v4.0 (`FEDERATION_ROUTE_PORT`,
+   * 99D-4): `reserve → HoldTicket → commit / release` и адресные команды по
+   * графу без прямого выхода контейнера к чужим узлам.
+   */
+  'federation.route': ['reserve', 'commit', 'release', 'sendCommand'],
+  /**
+   * Он-чейн учёт обязательств и курсы конвертации Федерации v4.0 (`FEDERATION_CLEARING_PORT`,
+   * 99D-4): запись обязательств по ребру, чтение остатков и котировок валют.
+   */
+  'federation.clearing': ['recordObligation', 'getEdgeBalance', 'getConversionRate'],
 } as const;
 
 /** Порт реестра доверенностей. */

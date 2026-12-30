@@ -83,7 +83,7 @@ function methodsOf(source, interfaceName) {
   }
   const body = source.slice(source.indexOf('{', start) + 1, end);
   const withoutComments = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  return [...withoutComments.matchAll(/^\s{2}(\w+)\s*[(<]/gm)].map((m) => m[1]);
+  return [...withoutComments.matchAll(/^\s{2}(\w+)\??\s*[(<]/gm)].map((m) => m[1]);
 }
 
 const bridge = readFileSync(BRIDGE, 'utf8');

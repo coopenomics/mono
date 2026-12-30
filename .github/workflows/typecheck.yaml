@@ -143,6 +143,9 @@ jobs:
 
       - name: tsc --noEmit (innercoop)
         run: pnpm --filter @coopenomics/innercoop run typecheck
+
+      - name: tsc --noEmit (intercoop)
+        run: pnpm --filter @coopenomics/intercoop run typecheck
       - name: tsc --noEmit (api-tests)
         run: pnpm --filter @coopenomics/api-tests run typecheck
 

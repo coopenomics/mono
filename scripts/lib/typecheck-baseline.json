@@ -7,6 +7,7 @@
   "boot": 0,
   "extension-kit": 0,
   "innercoop": 0,
+  "intercoop": 0,
   "_desktop": "голым tsc; разметку .vue проверяет vue-tsc в CI",
   "desktop": 0
 }

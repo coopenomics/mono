@@ -72,6 +72,17 @@ import {
   COOP_CREDENTIAL_PORT,
   PROJECT_COMMUNICATION_ARTIFACTS_PORT,
 } from '@coopenomics/innercoop';
+import {
+  FEDERATION_CLEARING_PORT,
+  FEDERATION_ROUTE_PORT,
+  FEDERATION_SYNC_PORT,
+  INTERCOOP_HOOKS_DISPATCHER,
+  IntercoopError,
+  IntercoopErrorCode,
+  type IFederationClearingPort,
+  type IFederationRoutePort,
+  type IFederationSyncPort,
+} from '@coopenomics/intercoop';
 import { RedisModule } from '~/infrastructure/redis/redis.module';
 import { RedisService } from '~/infrastructure/redis/redis.service';
 import { SystemDomainModule } from '~/domain/system/system-domain.module';
@@ -157,6 +168,7 @@ import { DocumentModule } from '~/application/document/document.module';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.module';
 import { AppsCatalogHttpService } from './apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+import { IntercoopAppHooksDispatcher } from './apps-catalog-proxy/application/services/intercoop-hooks.dispatcher';
 import {
   AppPortMatrixRoomMessaging,
   AppPortProjectCommunicationArtifacts,
@@ -189,6 +201,17 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
  * архитектурное нарушение; если контракта ещё нет — сперва добавить порт
  * в `@coopenomics/innercoop`, потом реализацию/биндинг здесь.
  */
+/** Заглушка метода исходящего порта Федерации до подключения движка ядра (Эпики 4–6). */
+function unavailableFederationMethod(operation: string): () => Promise<never> {
+  return async () => {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_ENGINE_UNAVAILABLE,
+      `Federation engine is not connected (${operation})`,
+      { retryable: false, params: { operation } },
+    );
+  };
+}
+
 @Global()
 @Module({
   imports: [
@@ -616,8 +639,43 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
       provide: INDIVIDUAL_PORT,
       useExisting: IndividualInnercoopAdapter,
     },
+    {
+      // Диспетчер входящих хуков `intercoop-hooks` контейнерных приложений (99D-4).
+      provide: INTERCOOP_HOOKS_DISPATCHER,
+      useExisting: IntercoopAppHooksDispatcher,
+    },
+    {
+      // Исходящие порты Федерации v4.0 (99D-4): временные заглушки до подключения
+      // адаптеров движка ядра в Эпиках 4–6; исключают падение DI и `forwardRef`.
+      provide: FEDERATION_SYNC_PORT,
+      useValue: {
+        publishChange: unavailableFederationMethod('federation.sync.publishChange'),
+        listPeers: unavailableFederationMethod('federation.sync.listPeers'),
+      } satisfies IFederationSyncPort,
+    },
+    {
+      provide: FEDERATION_ROUTE_PORT,
+      useValue: {
+        reserve: unavailableFederationMethod('federation.route.reserve'),
+        commit: unavailableFederationMethod('federation.route.commit'),
+        release: unavailableFederationMethod('federation.route.release'),
+        sendCommand: unavailableFederationMethod('federation.route.sendCommand'),
+      } satisfies IFederationRoutePort,
+    },
+    {
+      provide: FEDERATION_CLEARING_PORT,
+      useValue: {
+        recordObligation: unavailableFederationMethod('federation.clearing.recordObligation'),
+        getEdgeBalance: unavailableFederationMethod('federation.clearing.getEdgeBalance'),
+        getConversionRate: unavailableFederationMethod('federation.clearing.getConversionRate'),
+      } satisfies IFederationClearingPort,
+    },
   ],
   exports: [
+    INTERCOOP_HOOKS_DISPATCHER,
+    FEDERATION_SYNC_PORT,
+    FEDERATION_ROUTE_PORT,
+    FEDERATION_CLEARING_PORT,
     PROJECT_COMMUNICATION_ARTIFACTS_PORT,
     SOVIET_ROBOT_PORT,
     MATRIX_ROOM_MESSAGING_PORT,

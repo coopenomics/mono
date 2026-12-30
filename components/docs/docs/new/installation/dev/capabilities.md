@@ -18,7 +18,7 @@
 
 | Порт | Методы | Назначение |
 |---|---|---|
-| [`document`](#port-document) | `generate`, `getByHash`, `validateSigned`, `buildAggregate` | Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат. |
+| [`document`](#port-document) | `generate`, `getByHash`, `validateSigned`, `buildAggregate`, `fetchFromPeer`, `countersignAsCoop` | Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат, запросить у партнёра и удостоверить ключом кооператива. |
 | [`cooperativeVars`](#port-cooperativevars) | `get` | Реквизиты кооператива узла. |
 | [`accessToken`](#port-accesstoken) | `identify` | Опознание пайщика по токену доступа — вместо секрета ядра в контейнере. |
 | [`account`](#port-account) | `getDisplayName`, `getAccount`, `getAccounts` | Учётные записи пайщиков: отображаемое имя, учётная запись и перечень с личными данными (ФИО, тип, статус членства, дата рождения). |
@@ -80,13 +80,16 @@
 | [`projectCommunicationArtifacts`](#port-projectcommunicationartifacts) | `listCommunicationRoomsForProject`, `listNonProjectCommunicationRooms`, `listUtcDatesWithNewMessages`, `getMessagesForRoomAndUtcDate`, `getMaxOriginServerTsForRoom`, `listCompletedTranscriptionsEndedAfter`, `getMaxCompletedEndedAtForRooms`, `renderCompletedCallTranscriptionMarkdown` | Чтение комнат, переписки и расшифровок звонков проектов («Стол связи»). |
 | [`legacyData.capital`](#port-legacydata-capital) | `describe`, `page` | Перенос данных снятого расширения «Благорост» (487-45): 34 таблицы `capital_*` и конфиг строки `capital` с перешифровкой токена GitHub. |
 | [`aiAssistant`](#port-aiassistant) | `invokeMention` | Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only). |
+| [`federation.sync`](#port-federation-sync) | `publishChange`, `listPeers` | Репликация каталогов и список соседей Федерации v4.0 (`FEDERATION_SYNC_PORT`, 99D-4): публикация обезличенных изменений в `intercoop_changelog` и чтение активных рёбер без доступа к ключам узла. |
+| [`federation.route`](#port-federation-route) | `reserve`, `commit`, `release`, `sendCommand` | Маршрутизация и двухфазный каскадный резерв Федерации v4.0 (`FEDERATION_ROUTE_PORT`, 99D-4): `reserve → HoldTicket → commit / release` и адресные команды по графу без прямого выхода контейнера к чужим узлам. |
+| [`federation.clearing`](#port-federation-clearing) | `recordObligation`, `getEdgeBalance`, `getConversionRate` | Он-чейн учёт обязательств и курсы конвертации Федерации v4.0 (`FEDERATION_CLEARING_PORT`, 99D-4): запись обязательств по ребру, чтение остатков и котировок валют. |
 | `memberTransact` | — (право команды моста [`transact`](#bridge-transact)) | Право, которым председатель разрешает приложению запрашивать подпись пайщика. |
 
 ### `document` { #port-document }
 
-Методы: `generate`, `getByHash`, `validateSigned`, `buildAggregate`.
+Методы: `generate`, `getByHash`, `validateSigned`, `buildAggregate`, `fetchFromPeer`, `countersignAsCoop`.
 
-Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат.
+Документы: сформировать по шаблону, найти, проверить подпись, собрать агрегат, запросить у партнёра и удостоверить ключом кооператива.
 
 ### `cooperativeVars` { #port-cooperativevars }
 
@@ -454,6 +457,24 @@
 
 Вызов @ai по @упоминанию из комментариев изолированных приложений (только read-only).
 
+### `federation.sync` { #port-federation-sync }
+
+Методы: `publishChange`, `listPeers`.
+
+Репликация каталогов и список соседей Федерации v4.0 (`FEDERATION_SYNC_PORT`, 99D-4): публикация обезличенных изменений в `intercoop_changelog` и чтение активных рёбер без доступа к ключам узла.
+
+### `federation.route` { #port-federation-route }
+
+Методы: `reserve`, `commit`, `release`, `sendCommand`.
+
+Маршрутизация и двухфазный каскадный резерв Федерации v4.0 (`FEDERATION_ROUTE_PORT`, 99D-4): `reserve → HoldTicket → commit / release` и адресные команды по графу без прямого выхода контейнера к чужим узлам.
+
+### `federation.clearing` { #port-federation-clearing }
+
+Методы: `recordObligation`, `getEdgeBalance`, `getConversionRate`.
+
+Он-чейн учёт обязательств и курсы конвертации Федерации v4.0 (`FEDERATION_CLEARING_PORT`, 99D-4): запись обязательств по ребру, чтение остатков и котировок валют.
+
 ## Письма приложений
 
 Письмо пайщику приложение отправляет портом `notification` по сценарию из этого перечня. Служебные сценарии ядра (вход, подписи, решения совета) приложению закрыты. Источник: [remote-ports.catalog.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/remote-ports.catalog.ts), ключи `REMOTE_NOTIFICATION_WORKFLOWS` и `PACKAGE_NOTIFICATION_WORKFLOWS`.
@@ -523,7 +544,7 @@
 
 ## Порты приложений для ядра
 
-Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop`.
+Приложение объявляет порт в манифесте (`coopenomics.provides`) с методами из контракта, ядро зовёт его через посредника портов оркестратора. Нет приложения — ядро работает без порта по правилу, описанному у порта. Контракт и имя порта лежат в `@coopenomics/innercoop` и `@coopenomics/intercoop`.
 
 | Порт | Методы | Кто в ядре пользуется | Назначение |
 |---|---|---|---|
@@ -535,6 +556,7 @@
 | [`edubridge-global-search`](#provides-edubridge-global-search) | `extensionName`, `key`, `title`, `icon`, `order`, `search` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования» для единого поиска по ученикам и преподавателям (487-44). |
 | [`edubridge-offer`](#provides-edubridge-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол образования», через который ядро готовит параметры оферт ученика и преподавателя при вступлении (487-44). |
 | [`edubridge-process-content`](#provides-edubridge-process-content) | `content` | — | Имя порта содержания процессов «Стола образования» (487-44). |
+| [`intercoop-hooks`](#provides-intercoop-hooks) | `onSync`, `onRoute`, `onClearingEvent` | [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts) | Имя порта приложения-поставщика в `coopenomics.provides` и посреднике оркестратора. |
 | [`marketplace-desktop-grants`](#provides-marketplace-desktop-grants) | `extensionName`, `resolveGrants` | [ai-assistant-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/ai-assistant/application/access/ai-assistant-rights.ts), [apps-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/apps-rights.ts), [developer-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/access/developer-rights.ts), [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts), [chairman-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/chairman/application/access/chairman-rights.ts), [expenses-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/expenses/application/access/expenses-rights.ts), [powerup-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/powerup/powerup-rights.ts), [reports-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/reports/application/access/reports-rights.ts), [sberpoll-rights.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/sberpoll/application/access/sberpoll-rights.ts) | Имя порта приложения «Стол заказов» с правами страниц его стола (03.12.2026, 487-46). |
 | [`marketplace-offer`](#provides-marketplace-offer) | `generateBlagorostOfferParameters`, `generateGeneratorOfferParameters`, `generateGenerationContractParameters`, `generateStorageAgreementParameters`, `generateBlagorostAgreementParametersIfNotExist` | [app-hooks.registrar.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-hooks.registrar.ts) | Порт приложения «Стол заказов», через который ядро зовёт хук оферты после выноса Стола заказов из монолита (03.12.2026, 487-46). |
 | [`marketplace-process-content`](#provides-marketplace-process-content) | `content` | [app-port-marketplace-process-content.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/app-port-marketplace-process-content.ts) | Содержание процессов «Стола заказов» в отчётах ядра после выноса в приложение каталога (05.12.2026, 487-46). |
@@ -606,6 +628,14 @@
 Имя порта содержания процессов «Стола образования» (487-44).
 
 Адаптер ядра: —. Пользуются в ядре: только адаптер.
+
+### `intercoop-hooks` { #provides-intercoop-hooks }
+
+Контракт: `IIntercoopHooksProvider` в [intercoop-hooks.contract.ts](https://github.com/coopenomics/mono/blob/dev/components/intercoop/src/hooks/intercoop-hooks.contract.ts). Методы: `onSync`, `onRoute`, `onClearingEvent`.
+
+Имя порта приложения-поставщика в `coopenomics.provides` и посреднике оркестратора.
+
+Адаптер ядра: [intercoop-hooks.dispatcher.ts](https://github.com/coopenomics/mono/blob/dev/components/controller/src/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher.ts). Пользуются в ядре: только адаптер.
 
 ### `marketplace-desktop-grants` { #provides-marketplace-desktop-grants }
 

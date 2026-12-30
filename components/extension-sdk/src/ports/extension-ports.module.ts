@@ -49,6 +49,10 @@ export const REMOTE_PORT_TOKENS = {
   payment: Symbol.for('Innercoop.CorePort.Payment'),
   chairmanApprovals: Symbol.for('Innercoop.CrossPlugin.ChairmanApprovals'),
   decisionDeclineReason: Symbol.for('Innercoop.CorePort.DecisionDeclineReason'),
+  // Порты Федерации v4.0 (@coopenomics/intercoop, 99D-4).
+  'federation.sync': Symbol.for('Intercoop.Port.Sync'),
+  'federation.route': Symbol.for('Intercoop.Port.Route'),
+  'federation.clearing': Symbol.for('Intercoop.Port.Clearing'),
 } as const;
 
 /** Изменение строки таблицы приложения для живого обновления экранов — без данных строки. */
@@ -126,7 +130,7 @@ export type RemotePortName = keyof typeof REMOTE_PORT_TOKENS;
  * такое обращение ронял приложение отказом ядра.
  */
 export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
-  document: ['generate', 'getByHash', 'validateSigned', 'buildAggregate'],
+  document: ['generate', 'getByHash', 'validateSigned', 'buildAggregate', 'fetchFromPeer', 'countersignAsCoop'],
   cooperativeVars: ['get'],
   accessToken: ['identify'],
   account: ['getDisplayName', 'getAccount', 'getAccounts'],
@@ -183,6 +187,10 @@ export const REMOTE_PORT_METHODS: Record<RemotePortName, readonly string[]> = {
   payment: ['findByHash', 'findPayoutRequestByHash'],
   chairmanApprovals: ['list'],
   decisionDeclineReason: ['getDeclineReason'],
+  // Порты Федерации v4.0 (99D-4).
+  'federation.sync': ['publishChange', 'listPeers'],
+  'federation.route': ['reserve', 'commit', 'release', 'sendCommand'],
+  'federation.clearing': ['recordObligation', 'getEdgeBalance', 'getConversionRate'],
 };
 
 const PAYMENT_DATES = ['expired_at', 'completed_at', 'failed_at', 'created_at', 'updated_at'] as const;

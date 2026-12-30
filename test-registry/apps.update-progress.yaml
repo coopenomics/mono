@@ -22,6 +22,10 @@ title: Ход обновления приложения каталога на с
 # 10.12.2026 (487-44): в apps-catalog-proxy.module.ts добавлены провайдеры
 # обратных портов @voskhod/edubridge; ход обновления правка не затрагивает.
 #
+# 30.12.2026 (99D-4): в apps-catalog-proxy.module.ts добавлен диспетчер
+# IntercoopAppHooksDispatcher, а в app-ports.controller.ts поддержана секция
+# coopenomics.federation; ход обновления правка не затрагивает.
+#
 # Решение:
 #   - оркестратор ведёт ход установки в памяти (шаг, версия, последняя неудача),
 #     отдаёт его `GET /v1/internal/extensions/progress` и на каждую перемену шлёт

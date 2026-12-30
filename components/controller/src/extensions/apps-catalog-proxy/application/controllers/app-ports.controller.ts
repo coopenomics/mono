@@ -1,7 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Body, Controller, Delete, Headers, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Headers, HttpCode, HttpException, Param, Post, Put } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DomainError, platformSettings } from '@coopenomics/extension-kit';
+import { IntercoopError, parseFederationManifest } from '@coopenomics/intercoop';
 import { AppPortGrantsService } from '../services/app-port-grants.service';
 import { AppRightsConsentService } from '../services/app-rights-consent.service';
 import { AppRegistriesService } from '../services/app-registries.service';
@@ -60,10 +61,40 @@ export class AppPortsController {
     const grant = await this.grants.byToken(token);
     if (!grant) throw DomainError.unauthorized('APPS_CATALOG_PROXY_APP_PORT_TOKEN_INVALID');
     const args = Array.isArray(body?.args) ? body.args : [];
-    const result = await this.ports.call(grant, platformSettings().coopname, port, method, args);
+    let result: unknown;
+    try {
+      result = await this.ports.call(grant, platformSettings().coopname, port, method, args);
+    } catch (err) {
+      // Ошибки протокола федерации (`INTERCOOP_*`) несут собственный HTTP-статус
+      // и тело `{ code, message, params?, retryable }` (ARCH §Formats).
+      if (err instanceof IntercoopError) throw new HttpException(err.toPayload(), err.httpStatus);
+      throw err;
+    }
     // undefined в JSON пропадает вместе с ключом — клиенту отдаём явный null.
     return { result: result === undefined ? null : result };
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
+}
+
+function extractGrantRequest(body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown; federation?: unknown } | undefined) {
+  const rawRegistries = asRecord(body?.registries);
+  const federation = parseFederationManifest(body?.federation ?? rawRegistries?.federation);
+  const basePorts = stringList(body?.ports);
+  return {
+    declared: {
+      ports: federation ? [...basePorts, ...federation.ports] : basePorts,
+      chainActions: stringList(body?.chain_actions),
+    },
+    version: typeof body?.version === 'string' ? body.version : '',
+    registriesPayload: federation ? { ...(rawRegistries ?? {}), federation } : body?.registries,
+  };
 }
 
 /**
@@ -101,13 +132,11 @@ export class AppPortGrantsController {
     @Headers('server-secret') secret: string | undefined,
     @Param('scope') scope: string,
     @Param('name') name: string,
-    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown } | undefined,
+    @Body() body: { ports?: unknown; chain_actions?: unknown; version?: unknown; registries?: unknown; federation?: unknown } | undefined,
   ): Promise<{ token: string; ports: string[]; chain_actions: string[] }> {
     this.assertService(secret);
-    const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
     const packageId = packageIdOf(scope, name);
-    const declared = { ports: strings(body?.ports), chainActions: strings(body?.chain_actions) };
-    const version = typeof body?.version === 'string' ? body.version : '';
+    const { declared, version, registriesPayload } = extractGrantRequest(body);
     // Режим разработки (`app-kit dev`): права из исходников разработчика на
     // стенде разработки выдаются без согласия председателя — только пока
     // подключение открыто; выпуск после выключения снова проходит согласие.
@@ -115,8 +144,9 @@ export class AppPortGrantsController {
     if (!devSession && !(await this.consents.admit(packageId, declared, version))) {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
+    this.registries.assertFederationAvailable?.(packageId, registriesPayload);
     const issued = await this.grants.issue(packageId, declared);
-    await this.registries.declare(packageId, body?.registries);
+    await this.registries.declare(packageId, registriesPayload);
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };
   }
 

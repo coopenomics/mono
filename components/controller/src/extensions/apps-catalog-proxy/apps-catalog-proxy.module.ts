@@ -29,6 +29,7 @@ import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, heirExtensionsProvider } from './application/services/app-package-grants.service';
 import { AppFrameCapabilitiesService } from './application/services/app-frame-capabilities.service';
 import { AppRegistriesService } from './application/services/app-registries.service';
+import { IntercoopAppHooksDispatcher } from './application/services/intercoop-hooks.dispatcher';
 import { AppSilentSignService } from './application/services/app-silent-sign.service';
 import { MemberIdentityRemote } from './application/services/member-identity.remote';
 import { AppsCatalogProxyResolver } from './application/resolvers/apps-catalog-proxy.resolver';
@@ -69,6 +70,7 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     AppFrameCapabilitiesService,
     heirExtensionsProvider,
     AppRegistriesService,
+    IntercoopAppHooksDispatcher,
     AppSilentSignService,
     AppDevSessionService,
     AppDevUpgradeProxy,
@@ -79,7 +81,14 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     { provide: APP_RIGHTS, useExisting: DeveloperRights },
     RightsGuard,
   ],
-  exports: [AppsCatalogHttpService, CatalogAppsStateService, AppRightsConsentService, AppRegistriesService, DeveloperExtension],
+  exports: [
+    AppsCatalogHttpService,
+    CatalogAppsStateService,
+    AppRightsConsentService,
+    AppRegistriesService,
+    IntercoopAppHooksDispatcher,
+    DeveloperExtension,
+  ],
 })
 export class AppsCatalogProxyModule {
   constructor(private readonly developerExtension: DeveloperExtension) {}

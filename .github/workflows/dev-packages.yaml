@@ -25,6 +25,7 @@ on:
       - 'components/extension-sdk/**'
       - 'components/i18n/**'
       - 'components/innercoop/**'
+      - 'components/intercoop/**'
       - 'components/jurisdictions/**'
       - 'components/notifications/**'
       - 'components/sdk/**'

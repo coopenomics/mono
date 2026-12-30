@@ -616,3 +616,15 @@ cases:
     status: written
     external: unreachable
     external_reason: "оркестратор с режимом разработки есть только на стенде с APPS_DEV_MODE=true; внешний слой его не включает"
+
+  - id: apps.dev-mode.federation.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Манифест приложения в режиме разработки объявляет секцию coopenomics.federation с портами federation.*.
+    expect: >
+      AppDevSessionService объединяет порты из coopenomics.federation.ports с coopenomics.ports без дублей
+    test: components/controller/tests/unit/apps-catalog-proxy/intercoop-gateway.test.ts
+    status: written
+    external: unreachable
+    external_reason: "режим разработки проверяется модульно; внешний слой APPS_DEV_MODE не включает"
