@@ -137,6 +137,10 @@ export class MeetsExporter {
   }
 }
 
+function orEmpty(value: unknown): unknown {
+  return value ?? '';
+}
+
 function buildMeetRow(
   pre: {
     hash: string;
@@ -153,20 +157,22 @@ function buildMeetRow(
   ctx: DataExportExecutionContext,
 ) {
   const decisionObj = (proc?.decision ?? null) as Record<string, unknown> | null;
+  const fallbackStatus = proc ? 'processed' : 'pre';
+  const decisionHash = String(orEmpty(decisionObj?.hash ?? decisionObj?.doc_hash));
   return {
     hash: pre.hash,
     openAt: formatIsoMoscow(pre.open_at),
     closeAt: formatIsoMoscow(pre.close_at),
-    chainStatus: String(chain?.status ?? (proc ? 'processed' : 'pre')),
+    chainStatus: String(chain?.status ?? fallbackStatus),
     initiator: formatPerson(pre.initiator, ctx.nameCache.get(pre.initiator)),
     presider: formatPerson(pre.presider, ctx.nameCache.get(pre.presider)),
     secretary: formatPerson(pre.secretary, ctx.nameCache.get(pre.secretary)),
-    quorumPassed: proc ? proc.quorum_passed : '',
-    quorumPercent: proc ? proc.quorum_percent : '',
-    signedBallots: proc ? proc.signed_ballots : '',
-    replacedBy: pre.replaced_by ?? '',
-    details: pre.details ?? '',
-    decisionHash: String(decisionObj?.hash ?? decisionObj?.doc_hash ?? ''),
+    quorumPassed: orEmpty(proc?.quorum_passed),
+    quorumPercent: orEmpty(proc?.quorum_percent),
+    signedBallots: orEmpty(proc?.signed_ballots),
+    replacedBy: orEmpty(pre.replaced_by),
+    details: orEmpty(pre.details),
+    decisionHash,
   };
 }
 

@@ -46,7 +46,7 @@ function sanitizeNumericString(str: string): string | number {
  * Числовые колонки (суммы, идентификаторы, счётчики) передаются без искажения.
  */
 export function sanitizeSpreadsheetCell(value: unknown, isNumeric = false): string | number | boolean {
-  if (value === null || value === undefined) return '';
+  if (value == null) return '';
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : '';
   if (value instanceof Date) return formatIsoMoscow(value);

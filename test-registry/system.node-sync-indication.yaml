@@ -221,3 +221,7 @@ cases:
       пайщик не должен искать причину у себя; вид совпадает с плановым
       обслуживанием
     status: missing
+
+# 2026-12-30 (FF5-6): в RedisPort и RedisService добавлены общие KV-методы
+# (get/set/setKeepTtl/ttl/del/incrWithTtl) для step-up 2FA экспорта данных;
+# чтение hgetall и логика индикации синхронизации узла не менялись.

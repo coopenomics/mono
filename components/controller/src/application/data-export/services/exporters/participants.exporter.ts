@@ -274,7 +274,7 @@ interface ExportUserLike {
   username: string;
   type: string;
   role: string;
-  status: string;
+  status: unknown;
   email: string | null;
   is_email_verified: boolean;
   joined_at: Date | string | null;
@@ -300,7 +300,7 @@ function appendUserToSheets(
   const payload = priv?.payload ?? {};
   const collection = priv?.collection ?? '';
   const joinedAt = formatIsoMoscow(user.joined_at ?? (chain?.created_at as string | undefined) ?? null);
-  const status = str(chain?.status) || user.status;
+  const status = str(chain?.status) || str(user.status);
   const email = user.email ?? str(payload.email);
 
   sheets.summary.addRow(buildSummaryRow(user, collection, payload, chain, email, joinedAt));

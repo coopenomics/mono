@@ -270,7 +270,7 @@ function buildProposalRow(
     updated_at: Date | string;
     username: string;
     source_wallet: string;
-    status: string;
+    status: unknown;
     total_planned: string;
     total_actual: string;
     items: unknown;

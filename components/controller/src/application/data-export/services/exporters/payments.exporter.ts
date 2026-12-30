@@ -182,7 +182,7 @@ function buildPaymentRow(
     expired_at: Date | string | null;
     direction: string;
     type: string;
-    status: string;
+    status: unknown;
     quantity: string | number;
     symbol: string;
     username: string;
