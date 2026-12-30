@@ -9,6 +9,31 @@ import type { DataExportExecutionContext, DataExportSectionResult } from './expo
 const BATCH_SIZE = 500;
 const FOLDER = '07_Доверенности_и_участки';
 
+const POA_COLUMNS = [
+  { key: 'id', header: 'ID', width: 12, isNumeric: true },
+  { key: 'number', header: 'Номер', width: 12, isNumeric: true },
+  { key: 'type', header: 'Тип доверенности', width: 22 },
+  { key: 'status', header: 'Статус', width: 16 },
+  { key: 'holder', header: 'Держатель (username)', width: 18 },
+  { key: 'holderName', header: 'ФИО держателя', width: 32 },
+  { key: 'braname', header: 'Участок', width: 18 },
+  { key: 'subjectTitle', header: 'Наименование / предмет', width: 38 },
+  { key: 'issuedAt', header: 'Дата выдачи', width: 22 },
+  { key: 'validUntil', header: 'Действует до', width: 22 },
+  { key: 'signedAt', header: 'Дата подписи', width: 22 },
+  { key: 'protocolNumber', header: 'Номер протокола', width: 16 },
+  { key: 'protocolDate', header: 'Дата протокола', width: 16 },
+  { key: 'documentHash', header: 'Хэш документа', width: 40 },
+];
+
+const BRANCHES_COLUMNS = [
+  { key: 'braname', header: 'Код участка (braname)', width: 20 },
+  { key: 'trustee', header: 'Председатель участка (username)', width: 22 },
+  { key: 'trusteeName', header: 'ФИО председателя участка', width: 32 },
+  { key: 'trusted', header: 'Доверенные лица', width: 44 },
+  { key: 'status', header: 'Статус', width: 16 },
+];
+
 /**
  * Экспортёр раздела `07_Доверенности_и_участки/` (`POWERS_OF_ATTORNEY_AND_BRANCHES`).
  *
@@ -28,41 +53,33 @@ export class PowersAndBranchesExporter {
       workDir: ctx.workDir,
       xlsxFileName: 'Доверенности_и_участки.xlsx',
     });
-
     const poaSheet = builder.createSheet({
       sheetTitle: 'Доверенности',
       csvFileName: 'powers_of_attorney.csv',
-      columns: [
-        { key: 'id', header: 'ID', width: 12, isNumeric: true },
-        { key: 'number', header: 'Номер', width: 12, isNumeric: true },
-        { key: 'type', header: 'Тип доверенности', width: 22 },
-        { key: 'status', header: 'Статус', width: 16 },
-        { key: 'holder', header: 'Держатель (username)', width: 18 },
-        { key: 'holderName', header: 'ФИО держателя', width: 32 },
-        { key: 'braname', header: 'Участок', width: 18 },
-        { key: 'subjectTitle', header: 'Наименование / предмет', width: 38 },
-        { key: 'issuedAt', header: 'Дата выдачи', width: 22 },
-        { key: 'validUntil', header: 'Действует до', width: 22 },
-        { key: 'signedAt', header: 'Дата подписи', width: 22 },
-        { key: 'protocolNumber', header: 'Номер протокола', width: 16 },
-        { key: 'protocolDate', header: 'Дата протокола', width: 16 },
-        { key: 'documentHash', header: 'Хэш документа', width: 40 },
-      ],
+      columns: POA_COLUMNS,
     });
-
     const branchesSheet = builder.createSheet({
       sheetTitle: 'Кооперативные участки',
       csvFileName: 'branches.csv',
-      columns: [
-        { key: 'braname', header: 'Код участка (braname)', width: 20 },
-        { key: 'trustee', header: 'Председатель участка (username)', width: 22 },
-        { key: 'trusteeName', header: 'ФИО председателя участка', width: 32 },
-        { key: 'trusted', header: 'Доверенные лица', width: 44 },
-        { key: 'status', header: 'Статус', width: 16 },
-      ],
+      columns: BRANCHES_COLUMNS,
     });
 
-    // 1. Доверенности
+    await this.exportPowersOfAttorney(ctx, poaSheet);
+    await this.exportBranches(ctx, branchesSheet);
+
+    await poaSheet.commit();
+    await branchesSheet.commit();
+    const { files, totalRows } = await builder.finalize();
+    for (const file of files) {
+      ctx.appendTempFile(file.tempAbsPath, `${FOLDER}/${file.fileName}`);
+    }
+    return { rowCount: totalRows, pdfCount: 0, attachmentCount: 0 };
+  }
+
+  private async exportPowersOfAttorney(
+    ctx: DataExportExecutionContext,
+    sheet: ReturnType<SectionTableBuilder['createSheet']>,
+  ): Promise<void> {
     let offset = 0;
     while (true) {
       let query = this.db
@@ -73,7 +90,6 @@ export class PowersAndBranchesExporter {
         .orderBy('id', 'asc')
         .offset(offset)
         .limit(BATCH_SIZE);
-
       if (ctx.dateFrom) query = query.where('issued_at', '>=', ctx.dateFrom);
       if (ctx.dateTo) query = query.where('issued_at', '<=', ctx.dateTo);
 
@@ -82,7 +98,7 @@ export class PowersAndBranchesExporter {
 
       await ctx.nameCache.preload(rows.map((r) => r.holder));
       for (const row of rows) {
-        poaSheet.addRow({
+        sheet.addRow({
           id: row.id,
           number: row.number,
           type: row.type,
@@ -102,8 +118,12 @@ export class PowersAndBranchesExporter {
       offset += rows.length;
       if (rows.length < BATCH_SIZE) break;
     }
+  }
 
-    // 2. Кооперативные участки из зеркала цепи
+  private async exportBranches(
+    ctx: DataExportExecutionContext,
+    sheet: ReturnType<SectionTableBuilder['createSheet']>,
+  ): Promise<void> {
     const deltaRows = await this.db
       .selectFrom('blockchain_deltas')
       .select(['primary_key', 'value', 'present'])
@@ -113,49 +133,48 @@ export class PowersAndBranchesExporter {
       .orderBy('block_num', 'desc')
       .execute();
 
-    const seenBranches = new Set<string>();
-    const activeBranches: Array<Record<string, unknown>> = [];
-    for (const row of deltaRows) {
-      if (seenBranches.has(row.primary_key)) continue;
-      seenBranches.add(row.primary_key);
-      if (row.present && row.value && typeof row.value === 'object') {
-        activeBranches.push(row.value as Record<string, unknown>);
-      }
-    }
-
-    const branchPeople = activeBranches.flatMap((b) => [
+    const activeBranches = extractActiveBranches(deltaRows);
+    const people = activeBranches.flatMap((b) => [
       String(b.trustee ?? ''),
       ...(Array.isArray(b.trusted) ? b.trusted.map(String) : []),
     ]);
-    await ctx.nameCache.preload(branchPeople);
+    await ctx.nameCache.preload(people);
 
     for (const b of activeBranches) {
       const trustee = String(b.trustee ?? '');
-      const trustedList = Array.isArray(b.trusted)
-        ? b.trusted
-            .map((u) => {
-              const uname = String(u);
-              const name = ctx.nameCache.get(uname);
-              return name ? `${name} (${uname})` : uname;
-            })
-            .join(', ')
-        : '';
-      branchesSheet.addRow({
+      sheet.addRow({
         braname: String(b.braname ?? ''),
         trustee,
         trusteeName: ctx.nameCache.get(trustee),
-        trusted: trustedList,
+        trusted: formatTrustedList(b.trusted, ctx),
         status: String(b.status ?? 'active'),
       });
     }
-
-    await poaSheet.commit();
-    await branchesSheet.commit();
-    const { files, totalRows } = await builder.finalize();
-    for (const file of files) {
-      ctx.appendTempFile(file.tempAbsPath, `${FOLDER}/${file.fileName}`);
-    }
-
-    return { rowCount: totalRows, pdfCount: 0, attachmentCount: 0 };
   }
+}
+
+function extractActiveBranches(
+  deltaRows: Array<{ primary_key: string; value: unknown; present: boolean }>,
+): Array<Record<string, unknown>> {
+  const seen = new Set<string>();
+  const active: Array<Record<string, unknown>> = [];
+  for (const row of deltaRows) {
+    if (seen.has(row.primary_key)) continue;
+    seen.add(row.primary_key);
+    if (row.present && row.value && typeof row.value === 'object') {
+      active.push(row.value as Record<string, unknown>);
+    }
+  }
+  return active;
+}
+
+function formatTrustedList(trusted: unknown, ctx: DataExportExecutionContext): string {
+  if (!Array.isArray(trusted)) return '';
+  return trusted
+    .map((u) => {
+      const uname = String(u);
+      const name = ctx.nameCache.get(uname);
+      return name ? `${name} (${uname})` : uname;
+    })
+    .join(', ');
 }

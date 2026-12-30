@@ -24,6 +24,8 @@ cases:
     scenario: Подключённый TOTP выбирается приоритетно и не отправляет email-код; challenge одноразовый
     expect: method=TOTP, уведомление на почту не вызывается, повторное подтверждение того же challenge отклоняется
     test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: у тестового председателя стенда TOTP не подключён и переключение 2FA на живом стенде ломает вход параллельных тестов
     status: passing
 
   - id: data-export.2fa.email.01
@@ -32,6 +34,8 @@ cases:
     scenario: Без TOTP используется EMAIL OTP; чужой пользователь и 5 неверных кодов блокируются
     expect: DATA_EXPORT_CHALLENGE_FORBIDDEN чужому, после 5 ошибок DATA_EXPORT_CHALLENGE_TOO_MANY_ATTEMPTS и сжигание challenge
     test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: проверка блокировки чужого challenge и сжигания после 5 попыток изолирует внутренний Redis-счётчик challenge без рассылки писем на стенде
     status: passing
 
   - id: data-export.2fa.fail-closed.01
@@ -40,6 +44,8 @@ cases:
     scenario: Нет TOTP и почта не подтверждена
     expect: DATA_EXPORT_VERIFICATION_UNAVAILABLE, запуск выгрузки заблокирован
     test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: у настроенного председателя на стенде почта всегда подтверждена; снять верификацию email через API нельзя
     status: passing
 
   - id: data-export.spreadsheet.01
@@ -48,6 +54,8 @@ cases:
     scenario: Потоковая запись XLSX и UTF-8 BOM CSV с экранированием Formula Injection
     expect: опасные префиксы экранируются апострофом, числовые колонки сохраняют тип, файлы валидны
     test: components/controller/tests/unit/data-export/spreadsheet-writer.util.spec.ts
+    external: unreachable
+    external_reason: чистая файловая утилита сериализации XLSX/CSV и экранирования формул без сетевого контракта
     status: passing
 
   - id: data-export.coopsig.01
@@ -56,6 +64,8 @@ cases:
     scenario: Сборка канонического файла подписи .coopsig (SigFile v2.0) и санитизация имён
     expect: canonicalSignedAt без миллисекунд и Z, регистр хэшей сохранён байт-в-байт, безопасные сегменты пути
     test: components/controller/tests/unit/data-export/sig-file-builder.util.spec.ts
+    external: unreachable
+    external_reason: чистая утилита сборки канонического JSON-конверта подписи и санитизации файловых путей
     status: passing
 
   - id: data-export.download.01
@@ -64,4 +74,5 @@ cases:
     scenario: Потоковое скачивание по одноразовому токену со строгими заголовками и защитой path traversal
     expect: 200 OK с Content-Disposition attachment, no-store и X-Accel-Buffering no; повторный токен возвращает 410 Gone
     test: components/controller/tests/unit/data-export/data-export-download.controller.spec.ts
+    api: components/api-tests/src/chairman/data-export.test.ts
     status: passing

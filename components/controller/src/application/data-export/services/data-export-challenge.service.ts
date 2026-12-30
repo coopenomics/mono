@@ -1,10 +1,9 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type Redis from 'ioredis';
 import { DomainError } from '@coopenomics/extension-kit';
 import { Workflows } from '@coopenomics/notifications';
 import config from '~/config/config';
-import { REDIS_PROVIDER } from '~/infrastructure/redis/redis.provider';
+import { REDIS_PORT, type RedisPort } from '~/domain/common/ports/redis.port';
 import { TWO_FACTOR_VERIFIER, type ITwoFactorVerifier } from '~/domain/auth-v2/ports/two-factor.port';
 import { USER_DOMAIN_SERVICE, type UserDomainService } from '~/domain/user/services/user-domain.service';
 import { NotificationService } from '~/application/notification-center/notification.service';
@@ -88,7 +87,7 @@ export class DataExportChallengeService {
   private readonly logger = new Logger(DataExportChallengeService.name);
 
   constructor(
-    @Inject(REDIS_PROVIDER) private readonly redis: { publisher: Redis },
+    @Inject(REDIS_PORT) private readonly redis: RedisPort,
     @Inject(TWO_FACTOR_VERIFIER) private readonly twoFactor: ITwoFactorVerifier,
     @Inject(USER_DOMAIN_SERVICE) private readonly users: UserDomainService,
     private readonly notifications: NotificationService,
@@ -121,6 +120,17 @@ export class DataExportChallengeService {
     return { available: false, method: null, maskedEmail: maskEmail(user?.email) };
   }
 
+  private validateChallengeInput(input: RequestDataExportChallengeInputDTO): DataExportSection[] {
+    const uniqueSections = [...new Set(input.sections)];
+    if (uniqueSections.length === 0) {
+      throw DomainError.badRequest('DATA_EXPORT_SECTIONS_REQUIRED');
+    }
+    if (input.dateFrom && input.dateTo && input.dateFrom.getTime() > input.dateTo.getTime()) {
+      throw DomainError.badRequest('DATA_EXPORT_INVALID_DATE_RANGE');
+    }
+    return uniqueSections;
+  }
+
   /** Создать challenge под конкретные параметры выгрузки. */
   async createChallenge(
     userId: string,
@@ -132,14 +142,8 @@ export class DataExportChallengeService {
       throw DomainError.badRequest('DATA_EXPORT_VERIFICATION_UNAVAILABLE');
     }
 
-    const uniqueSections = [...new Set(input.sections)];
-    if (uniqueSections.length === 0) {
-      throw DomainError.badRequest('DATA_EXPORT_SECTIONS_REQUIRED');
-    }
-    if (input.dateFrom && input.dateTo && input.dateFrom.getTime() > input.dateTo.getTime()) {
-      throw DomainError.badRequest('DATA_EXPORT_INVALID_DATE_RANGE');
-    }
-
+    const uniqueSections = this.validateChallengeInput(input);
+    const isEmail = availability.method === DataExportChallengeMethod.EMAIL;
     const state: DataExportChallengeState = {
       userId,
       username,
@@ -156,14 +160,14 @@ export class DataExportChallengeService {
       emailSendCount: 0,
     };
 
-    if (availability.method === DataExportChallengeMethod.EMAIL) {
+    if (isEmail) {
       await this.attachFreshEmailCode(state);
     }
 
     const token = randomBytes(32).toString('hex');
-    await this.redis.publisher.set(this.challengeKey(token), JSON.stringify(state), 'EX', CHALLENGE_TTL_SEC);
-    if (availability.method === DataExportChallengeMethod.EMAIL) {
-      await this.redis.publisher.set(`${this.challengeKey(token)}:resend`, '1', 'EX', EMAIL_RESEND_COOLDOWN_SEC, 'NX');
+    await this.redis.set(this.challengeKey(token), JSON.stringify(state), CHALLENGE_TTL_SEC);
+    if (isEmail) {
+      await this.redis.setSingleUse(`${this.challengeKey(token)}:resend`, '1', EMAIL_RESEND_COOLDOWN_SEC);
     }
 
     return {
@@ -171,7 +175,7 @@ export class DataExportChallengeService {
       method: availability.method,
       maskedEmail: availability.maskedEmail,
       expiresSeconds: CHALLENGE_TTL_SEC,
-      cooldownSeconds: availability.method === DataExportChallengeMethod.EMAIL ? EMAIL_RESEND_COOLDOWN_SEC : 0,
+      cooldownSeconds: isEmail ? EMAIL_RESEND_COOLDOWN_SEC : 0,
     };
   }
 
@@ -184,20 +188,18 @@ export class DataExportChallengeService {
     if (state.emailSendCount >= MAX_EMAIL_SENDS) {
       throw DomainError.tooManyRequests('DATA_EXPORT_CHALLENGE_RESEND_LIMIT');
     }
-    const acquired = await this.redis.publisher.set(
+    const acquired = await this.redis.setSingleUse(
       `${this.challengeKey(challengeToken)}:resend`,
       '1',
-      'EX',
       EMAIL_RESEND_COOLDOWN_SEC,
-      'NX',
     );
-    if (acquired !== 'OK') {
+    if (!acquired) {
       throw DomainError.tooManyRequests('DATA_EXPORT_CHALLENGE_RESEND_COOLDOWN');
     }
 
     await this.attachFreshEmailCode(state);
-    await this.redis.publisher.set(this.challengeKey(challengeToken), JSON.stringify(state), 'KEEPTTL');
-    const ttl = await this.redis.publisher.ttl(this.challengeKey(challengeToken));
+    await this.redis.setKeepTtl(this.challengeKey(challengeToken), JSON.stringify(state));
+    const ttl = await this.redis.ttl(this.challengeKey(challengeToken));
 
     return {
       challengeToken,
@@ -224,21 +226,20 @@ export class DataExportChallengeService {
 
     if (!valid) {
       const attKey = `${this.challengeKey(challengeToken)}:att`;
-      const attempts = await this.redis.publisher.incr(attKey);
-      if (attempts === 1) await this.redis.publisher.expire(attKey, CHALLENGE_TTL_SEC);
+      const attempts = await this.redis.incrWithTtl(attKey, CHALLENGE_TTL_SEC);
       if (attempts >= MAX_CODE_ATTEMPTS) {
-        await this.redis.publisher.del(this.challengeKey(challengeToken), attKey);
+        await this.redis.del(this.challengeKey(challengeToken), attKey);
         throw DomainError.tooManyRequests('DATA_EXPORT_CHALLENGE_TOO_MANY_ATTEMPTS');
       }
       throw DomainError.badRequest('DATA_EXPORT_CHALLENGE_INVALID_CODE');
     }
 
     // Атомарное удаление гарантирует, что параллельный запрос с тем же токеном не создаст второе задание.
-    const consumedRaw = await this.redis.publisher.getdel(this.challengeKey(challengeToken));
+    const consumedRaw = await this.redis.consumeSingleUse(this.challengeKey(challengeToken));
     if (!consumedRaw) {
       throw DomainError.badRequest('DATA_EXPORT_CHALLENGE_EXPIRED');
     }
-    await this.redis.publisher.del(`${this.challengeKey(challengeToken)}:att`, `${this.challengeKey(challengeToken)}:resend`);
+    await this.redis.del(`${this.challengeKey(challengeToken)}:att`, `${this.challengeKey(challengeToken)}:resend`);
 
     return JSON.parse(consumedRaw) as DataExportChallengeState;
   }
@@ -247,7 +248,7 @@ export class DataExportChallengeService {
     if (!challengeToken || !/^[a-f0-9]{64}$/.test(challengeToken)) {
       throw DomainError.badRequest('DATA_EXPORT_CHALLENGE_EXPIRED');
     }
-    const raw = await this.redis.publisher.get(this.challengeKey(challengeToken));
+    const raw = await this.redis.get(this.challengeKey(challengeToken));
     if (!raw) {
       throw DomainError.badRequest('DATA_EXPORT_CHALLENGE_EXPIRED');
     }

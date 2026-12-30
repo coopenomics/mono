@@ -48,14 +48,40 @@ export class DataExportArchiveBuilderService {
     const { job, partAbsPath, workDir, onProgress } = params;
     const tempFilesToDelete: string[] = [];
     const warnings: DataExportWarning[] = [];
-    const rowCounts: Record<string, number> = {};
-    let totalRows = 0;
-    let pdfCount = 0;
-    let attachmentCount = 0;
+    const state = this.openArchiveStream(partAbsPath);
 
+    try {
+      const summary = await this.runAllSections({
+        job,
+        workDir,
+        onProgress,
+        state,
+        tempFilesToDelete,
+        warnings,
+      });
+
+      const manifest = buildManifestObject(job, summary, warnings);
+      await state.appendAndWait(JSON.stringify(manifest, null, 2), 'export-manifest.json', false);
+      await state.appendAndWait(buildReadmeText(job, summary, warnings.length), 'README.txt', false);
+
+      await state.archive.finalize();
+      await state.closePromise;
+      if (state.getMaxExceededError()) throw state.getMaxExceededError();
+      return summary;
+    } catch (e) {
+      state.archive.abort();
+      state.output.destroy();
+      throw state.getMaxExceededError() ?? e;
+    } finally {
+      for (const tempPath of tempFilesToDelete) {
+        await unlink(tempPath).catch(() => undefined);
+      }
+    }
+  }
+
+  private openArchiveStream(partAbsPath: string) {
     const output = createWriteStream(partAbsPath);
     const archive = archiver('zip', { zlib: { level: 6 } });
-
     let maxExceededError: Error | null = null;
     let bytesWritten = 0;
 
@@ -72,7 +98,6 @@ export class DataExportArchiveBuilderService {
         archive.abort();
       }
     });
-
     archive.pipe(output);
 
     const appendAndWait = (
@@ -81,15 +106,11 @@ export class DataExportArchiveBuilderService {
       store: boolean,
     ): Promise<void> =>
       new Promise<void>((resolve, reject) => {
-        if (maxExceededError) {
-          reject(maxExceededError);
-          return;
-        }
+        if (maxExceededError) return reject(maxExceededError);
         const onEntry = (entry: { name: string }) => {
-          if (entry.name === zipEntryPath) {
-            cleanup();
-            resolve();
-          }
+          if (entry.name !== zipEntryPath) return;
+          cleanup();
+          resolve();
         };
         const onErr = (err: Error) => {
           cleanup();
@@ -101,100 +122,62 @@ export class DataExportArchiveBuilderService {
         };
         archive.on('entry', onEntry);
         archive.on('error', onErr);
-        const normalizedSource: Buffer | string | Readable =
-          typeof source === 'string' || Buffer.isBuffer(source)
-            ? source
-            : source instanceof Readable
-              ? source
-              : Readable.from(source as AsyncIterable<unknown>);
-        archive.append(normalizedSource, { name: zipEntryPath, store });
+        archive.append(normalizeArchiveSource(source), { name: zipEntryPath, store });
       });
 
+    return { output, archive, closePromise, appendAndWait, getMaxExceededError: () => maxExceededError };
+  }
+
+  private async runAllSections(params: {
+    job: DataExportJobRecord;
+    workDir: string;
+    onProgress: (percent: number, message: string) => Promise<void>;
+    state: ReturnType<DataExportArchiveBuilderService['openArchiveStream']>;
+    tempFilesToDelete: string[];
+    warnings: DataExportWarning[];
+  }): Promise<DataExportJobSummaryData> {
+    const { job, workDir, onProgress, state, tempFilesToDelete, warnings } = params;
     const nameCache = new SubjectNameCache(this.db);
-    const sections = job.sections;
+    const rowCounts: Record<string, number> = {};
+    let totalRows = 0;
+    let pdfCount = 0;
+    let attachmentCount = 0;
 
-    try {
-      for (let idx = 0; idx < sections.length; idx++) {
-        if (maxExceededError) throw maxExceededError;
-
-        const section = sections[idx];
-        const basePercent = 5 + (idx / Math.max(1, sections.length)) * 85;
-        const sectionSpan = 85 / Math.max(1, sections.length);
-
-        const ctx: DataExportExecutionContext = {
-          coopname: job.coopname,
-          tableFormat: job.tableFormat,
-          includeDocumentFiles: job.includeDocumentFiles,
-          includeAttachments: job.includeAttachments,
-          dateFrom: job.dateFrom,
-          dateTo: job.dateTo,
-          workDir,
-          nameCache,
-          appendTempFile: (tempAbsPath, zipEntryPath) => {
-            tempFilesToDelete.push(tempAbsPath);
-            archive.file(tempAbsPath, { name: zipEntryPath });
-          },
-          appendBuffer: (data, zipEntryPath, options) =>
-            appendAndWait(data, zipEntryPath, Boolean(options?.store)),
-          appendStream: (stream, zipEntryPath, options) =>
-            appendAndWait(stream, zipEntryPath, Boolean(options?.store)),
-          addWarning: (warning) => warnings.push(warning),
-          reportSectionProgress: async (message, fraction) => {
-            const clamped = Math.max(0, Math.min(1, fraction));
-            await onProgress(basePercent + sectionSpan * clamped, message);
-          },
-        };
-
-        const result = await this.runSection(section, ctx);
-        rowCounts[section] = result.rowCount;
-        totalRows += result.rowCount;
-        pdfCount += result.pdfCount;
-        attachmentCount += result.attachmentCount;
-      }
-
-      if (maxExceededError) throw maxExceededError;
-
-      const summary: DataExportJobSummaryData = {
-        totalRows,
-        pdfCount,
-        attachmentCount,
-        warningCount: warnings.length,
-        rowCounts,
-      };
-
-      const manifest = {
-        v: '1.0',
+    for (let idx = 0; idx < job.sections.length; idx++) {
+      if (state.getMaxExceededError()) throw state.getMaxExceededError();
+      const section = job.sections[idx];
+      const basePercent = 5 + (idx / Math.max(1, job.sections.length)) * 85;
+      const sectionSpan = 85 / Math.max(1, job.sections.length);
+      const ctx: DataExportExecutionContext = {
         coopname: job.coopname,
-        jobId: job.id,
-        createdAt: new Date().toISOString(),
-        createdBy: job.createdByUsername,
         tableFormat: job.tableFormat,
-        sections: job.sections,
         includeDocumentFiles: job.includeDocumentFiles,
         includeAttachments: job.includeAttachments,
-        dateFrom: job.dateFrom ? job.dateFrom.toISOString() : null,
-        dateTo: job.dateTo ? job.dateTo.toISOString() : null,
-        summary,
-        warnings,
+        dateFrom: job.dateFrom,
+        dateTo: job.dateTo,
+        workDir,
+        nameCache,
+        appendTempFile: (tempAbsPath, zipEntryPath) => {
+          tempFilesToDelete.push(tempAbsPath);
+          state.archive.file(tempAbsPath, { name: zipEntryPath });
+        },
+        appendBuffer: (data, zipEntryPath, options) => state.appendAndWait(data, zipEntryPath, Boolean(options?.store)),
+        appendStream: (stream, zipEntryPath, options) => state.appendAndWait(stream, zipEntryPath, Boolean(options?.store)),
+        addWarning: (warning) => warnings.push(warning),
+        reportSectionProgress: async (message, fraction) => {
+          await onProgress(basePercent + sectionSpan * Math.max(0, Math.min(1, fraction)), message);
+        },
       };
 
-      await appendAndWait(JSON.stringify(manifest, null, 2), 'export-manifest.json', false);
-      await appendAndWait(buildReadmeText(job, summary, warnings.length), 'README.txt', false);
-
-      await archive.finalize();
-      await closePromise;
-
-      if (maxExceededError) throw maxExceededError;
-      return summary;
-    } catch (e) {
-      archive.abort();
-      output.destroy();
-      throw maxExceededError ?? e;
-    } finally {
-      for (const tempPath of tempFilesToDelete) {
-        await unlink(tempPath).catch(() => undefined);
-      }
+      const result = await this.runSection(section, ctx);
+      rowCounts[section] = result.rowCount;
+      totalRows += result.rowCount;
+      pdfCount += result.pdfCount;
+      attachmentCount += result.attachmentCount;
     }
+
+    if (state.getMaxExceededError()) throw state.getMaxExceededError();
+    return { totalRows, pdfCount, attachmentCount, warningCount: warnings.length, rowCounts };
   }
 
   private async runSection(
@@ -220,6 +203,33 @@ export class DataExportArchiveBuilderService {
         return this.powersAndBranchesExporter.export(ctx);
     }
   }
+}
+
+function normalizeArchiveSource(source: Buffer | string | NodeJS.ReadableStream): Buffer | string | Readable {
+  if (typeof source === 'string' || Buffer.isBuffer(source)) return source;
+  return source instanceof Readable ? source : Readable.from(source as AsyncIterable<unknown>);
+}
+
+function buildManifestObject(
+  job: DataExportJobRecord,
+  summary: DataExportJobSummaryData,
+  warnings: DataExportWarning[],
+) {
+  return {
+    v: '1.0',
+    coopname: job.coopname,
+    jobId: job.id,
+    createdAt: new Date().toISOString(),
+    createdBy: job.createdByUsername,
+    tableFormat: job.tableFormat,
+    sections: job.sections,
+    includeDocumentFiles: job.includeDocumentFiles,
+    includeAttachments: job.includeAttachments,
+    dateFrom: job.dateFrom ? job.dateFrom.toISOString() : null,
+    dateTo: job.dateTo ? job.dateTo.toISOString() : null,
+    summary,
+    warnings,
+  };
 }
 
 function buildReadmeText(

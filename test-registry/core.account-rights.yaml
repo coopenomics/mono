@@ -281,4 +281,5 @@ cases:
       coreRightsTable выдаёт DataExport:manage только chairman, маршрут
       chairman-data-export защищён requires='DataExport:manage'
     test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
-    status: written
+    api: components/api-tests/src/chairman/data-export.test.ts
+    status: passing

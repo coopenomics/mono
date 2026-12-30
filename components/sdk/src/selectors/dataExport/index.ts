@@ -52,7 +52,7 @@ export const dataExportJobSelector = Selector('DataExportJob')({
   createdAt: true,
 })
 
-export const paginatedDataExportJobsSelector = Selector('PaginatedDataExportJobs')({
+export const paginatedDataExportJobsSelector = Selector('PaginatedDataExportJobsPaginationResult')({
   items: dataExportJobSelector,
   totalCount: true,
   totalPages: true,

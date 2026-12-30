@@ -11,34 +11,38 @@ import {
 
 function createMemoryRedis() {
   const store = new Map<string, string>();
-  const publisher = {
-    set: jest.fn(async (key: string, val: string, ...args: unknown[]) => {
-      if (args.includes('NX') && store.has(key)) return null;
+  const redis = {
+    publish: jest.fn(),
+    subscribe: jest.fn(),
+    hgetall: jest.fn(async () => null),
+    setSingleUse: jest.fn(async (key: string, val: string) => {
+      if (store.has(key)) return false;
       store.set(key, val);
-      return 'OK';
+      return true;
     }),
-    get: jest.fn(async (key: string) => store.get(key) ?? null),
-    getdel: jest.fn(async (key: string) => {
+    consumeSingleUse: jest.fn(async (key: string) => {
       const val = store.get(key) ?? null;
       store.delete(key);
       return val;
     }),
-    del: jest.fn(async (...keys: string[]) => {
-      let n = 0;
-      for (const k of keys) {
-        if (store.delete(k)) n += 1;
-      }
-      return n;
+    get: jest.fn(async (key: string) => store.get(key) ?? null),
+    set: jest.fn(async (key: string, val: string) => {
+      store.set(key, val);
     }),
-    incr: jest.fn(async (key: string) => {
+    setKeepTtl: jest.fn(async (key: string, val: string) => {
+      store.set(key, val);
+    }),
+    ttl: jest.fn(async () => 500),
+    del: jest.fn(async (...keys: string[]) => {
+      for (const k of keys) store.delete(k);
+    }),
+    incrWithTtl: jest.fn(async (key: string) => {
       const next = Number(store.get(key) ?? '0') + 1;
       store.set(key, String(next));
       return next;
     }),
-    expire: jest.fn(async () => 1),
-    ttl: jest.fn(async () => 500),
   };
-  return { publisher, store };
+  return Object.assign(redis, { store });
 }
 
 describe('DataExportChallengeService', () => {

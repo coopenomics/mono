@@ -16,6 +16,7 @@ export function useResendCountdown() {
     stop();
     seconds.value = Math.max(0, initialSeconds);
     if (seconds.value <= 0) return;
+    // timing: ui — локальный обратный отсчёт 60 с для кнопки повторной отправки кода
     timer = setInterval(() => {
       if (seconds.value <= 1) {
         seconds.value = 0;

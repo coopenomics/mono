@@ -17,6 +17,98 @@ const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   organization: 'Организация',
 };
 
+const SUMMARY_COLUMNS = [
+  { key: 'username', header: 'Учётное имя (username)', width: 18 },
+  { key: 'type', header: 'Тип субъекта', width: 24 },
+  { key: 'displayName', header: 'ФИО / наименование', width: 34 },
+  { key: 'role', header: 'Роль в узле', width: 14 },
+  { key: 'nodeStatus', header: 'Статус в узле', width: 16 },
+  { key: 'chainStatus', header: 'Статус в цепи', width: 16 },
+  { key: 'braname', header: 'Кооперативный участок', width: 20 },
+  { key: 'email', header: 'Электронная почта', width: 26 },
+  { key: 'emailVerified', header: 'Почта подтверждена', width: 14 },
+  { key: 'phone', header: 'Телефон', width: 18 },
+  { key: 'inn', header: 'ИНН', width: 16 },
+  { key: 'ogrn', header: 'ОГРН / ОГРНИП', width: 18 },
+  { key: 'address', header: 'Адрес', width: 42 },
+  { key: 'joinedAt', header: 'Дата вступления', width: 22 },
+  { key: 'createdAt', header: 'Создан в узле', width: 22 },
+  { key: 'publicKey', header: 'Публичный ключ', width: 36 },
+  { key: 'referer', header: 'Реферер', width: 16 },
+];
+
+const INDIVIDUALS_COLUMNS = [
+  { key: 'username', header: 'Учётное имя', width: 18 },
+  { key: 'lastName', header: 'Фамилия', width: 20 },
+  { key: 'firstName', header: 'Имя', width: 18 },
+  { key: 'middleName', header: 'Отчество', width: 20 },
+  { key: 'birthdate', header: 'Дата рождения', width: 16 },
+  { key: 'phone', header: 'Телефон', width: 18 },
+  { key: 'email', header: 'Электронная почта', width: 26 },
+  { key: 'fullAddress', header: 'Адрес регистрации', width: 42 },
+  { key: 'passportSeries', header: 'Паспорт: серия', width: 14 },
+  { key: 'passportNumber', header: 'Паспорт: номер', width: 14 },
+  { key: 'passportIssuedBy', header: 'Паспорт: кем выдан', width: 38 },
+  { key: 'passportIssuedAt', header: 'Паспорт: дата выдачи', width: 16 },
+  { key: 'passportCode', header: 'Паспорт: код подразделения', width: 18 },
+  { key: 'status', header: 'Статус', width: 16 },
+  { key: 'joinedAt', header: 'Дата вступления', width: 22 },
+];
+
+const ENTREPRENEURS_COLUMNS = [
+  { key: 'username', header: 'Учётное имя', width: 18 },
+  { key: 'lastName', header: 'Фамилия', width: 20 },
+  { key: 'firstName', header: 'Имя', width: 18 },
+  { key: 'middleName', header: 'Отчество', width: 20 },
+  { key: 'birthdate', header: 'Дата рождения', width: 16 },
+  { key: 'inn', header: 'ИНН', width: 16 },
+  { key: 'ogrn', header: 'ОГРНИП', width: 18 },
+  { key: 'country', header: 'Страна', width: 16 },
+  { key: 'city', header: 'Город', width: 18 },
+  { key: 'fullAddress', header: 'Адрес', width: 42 },
+  { key: 'phone', header: 'Телефон', width: 18 },
+  { key: 'email', header: 'Электронная почта', width: 26 },
+  { key: 'status', header: 'Статус', width: 16 },
+  { key: 'joinedAt', header: 'Дата вступления', width: 22 },
+];
+
+const ORGANIZATIONS_COLUMNS = [
+  { key: 'username', header: 'Учётное имя', width: 18 },
+  { key: 'orgType', header: 'Вид организации', width: 18 },
+  { key: 'shortName', header: 'Краткое наименование', width: 30 },
+  { key: 'fullName', header: 'Полное наименование', width: 42 },
+  { key: 'inn', header: 'ИНН', width: 16 },
+  { key: 'ogrn', header: 'ОГРН', width: 18 },
+  { key: 'kpp', header: 'КПП', width: 14 },
+  { key: 'repName', header: 'Представитель (ФИО)', width: 30 },
+  { key: 'repPosition', header: 'Должность представителя', width: 24 },
+  { key: 'repBasedOn', header: 'Основание полномочий', width: 24 },
+  { key: 'country', header: 'Страна', width: 16 },
+  { key: 'city', header: 'Город', width: 18 },
+  { key: 'fullAddress', header: 'Юридический адрес', width: 42 },
+  { key: 'factAddress', header: 'Фактический адрес', width: 42 },
+  { key: 'phone', header: 'Телефон', width: 18 },
+  { key: 'email', header: 'Электронная почта', width: 26 },
+  { key: 'status', header: 'Статус', width: 16 },
+  { key: 'joinedAt', header: 'Дата вступления', width: 22 },
+];
+
+const PAYMENT_METHODS_COLUMNS = [
+  { key: 'username', header: 'Учётное имя', width: 18 },
+  { key: 'methodId', header: 'ID реквизита', width: 26 },
+  { key: 'methodType', header: 'Тип способа оплаты', width: 20 },
+  { key: 'isDefault', header: 'Основной', width: 12 },
+  { key: 'details', header: 'Реквизиты', width: 60 },
+];
+
+interface ParticipantSheets {
+  summary: ReturnType<SectionTableBuilder['createSheet']>;
+  individuals: ReturnType<SectionTableBuilder['createSheet']>;
+  entrepreneurs: ReturnType<SectionTableBuilder['createSheet']>;
+  organizations: ReturnType<SectionTableBuilder['createSheet']>;
+  paymentMethods: ReturnType<SectionTableBuilder['createSheet']>;
+}
+
 /**
  * Экспортёр раздела `01_Пайщики/` (`PARTICIPANTS`).
  *
@@ -39,258 +131,66 @@ export class ParticipantsExporter {
       workDir: ctx.workDir,
       xlsxFileName: 'Реестр_пайщиков.xlsx',
     });
+    const sheets: ParticipantSheets = {
+      summary: builder.createSheet({ sheetTitle: 'Все пайщики', csvFileName: 'participants_summary.csv', columns: SUMMARY_COLUMNS }),
+      individuals: builder.createSheet({ sheetTitle: 'Физические лица', csvFileName: 'individuals.csv', columns: INDIVIDUALS_COLUMNS }),
+      entrepreneurs: builder.createSheet({ sheetTitle: 'ИП', csvFileName: 'entrepreneurs.csv', columns: ENTREPRENEURS_COLUMNS }),
+      organizations: builder.createSheet({ sheetTitle: 'Организации', csvFileName: 'organizations.csv', columns: ORGANIZATIONS_COLUMNS }),
+      paymentMethods: builder.createSheet({ sheetTitle: 'Платёжные реквизиты', csvFileName: 'payment_methods.csv', columns: PAYMENT_METHODS_COLUMNS }),
+    };
 
-    const summarySheet = builder.createSheet({
-      sheetTitle: 'Все пайщики',
-      csvFileName: 'participants_summary.csv',
-      columns: [
-        { key: 'username', header: 'Учётное имя (username)', width: 18 },
-        { key: 'type', header: 'Тип субъекта', width: 24 },
-        { key: 'displayName', header: 'ФИО / наименование', width: 34 },
-        { key: 'role', header: 'Роль в узле', width: 14 },
-        { key: 'nodeStatus', header: 'Статус в узле', width: 16 },
-        { key: 'chainStatus', header: 'Статус в цепи', width: 16 },
-        { key: 'braname', header: 'Кооперативный участок', width: 20 },
-        { key: 'email', header: 'Электронная почта', width: 26 },
-        { key: 'emailVerified', header: 'Почта подтверждена', width: 14 },
-        { key: 'phone', header: 'Телефон', width: 18 },
-        { key: 'inn', header: 'ИНН', width: 16 },
-        { key: 'ogrn', header: 'ОГРН / ОГРНИП', width: 18 },
-        { key: 'address', header: 'Адрес', width: 42 },
-        { key: 'joinedAt', header: 'Дата вступления', width: 22 },
-        { key: 'createdAt', header: 'Создан в узле', width: 22 },
-        { key: 'publicKey', header: 'Публичный ключ', width: 36 },
-        { key: 'referer', header: 'Реферер', width: 16 },
-      ],
-    });
-
-    const individualsSheet = builder.createSheet({
-      sheetTitle: 'Физические лица',
-      csvFileName: 'individuals.csv',
-      columns: [
-        { key: 'username', header: 'Учётное имя', width: 18 },
-        { key: 'lastName', header: 'Фамилия', width: 20 },
-        { key: 'firstName', header: 'Имя', width: 18 },
-        { key: 'middleName', header: 'Отчество', width: 20 },
-        { key: 'birthdate', header: 'Дата рождения', width: 16 },
-        { key: 'phone', header: 'Телефон', width: 18 },
-        { key: 'email', header: 'Электронная почта', width: 26 },
-        { key: 'fullAddress', header: 'Адрес регистрации', width: 42 },
-        { key: 'passportSeries', header: 'Паспорт: серия', width: 14 },
-        { key: 'passportNumber', header: 'Паспорт: номер', width: 14 },
-        { key: 'passportIssuedBy', header: 'Паспорт: кем выдан', width: 38 },
-        { key: 'passportIssuedAt', header: 'Паспорт: дата выдачи', width: 16 },
-        { key: 'passportCode', header: 'Паспорт: код подразделения', width: 18 },
-        { key: 'status', header: 'Статус', width: 16 },
-        { key: 'joinedAt', header: 'Дата вступления', width: 22 },
-      ],
-    });
-
-    const entrepreneursSheet = builder.createSheet({
-      sheetTitle: 'ИП',
-      csvFileName: 'entrepreneurs.csv',
-      columns: [
-        { key: 'username', header: 'Учётное имя', width: 18 },
-        { key: 'lastName', header: 'Фамилия', width: 20 },
-        { key: 'firstName', header: 'Имя', width: 18 },
-        { key: 'middleName', header: 'Отчество', width: 20 },
-        { key: 'birthdate', header: 'Дата рождения', width: 16 },
-        { key: 'inn', header: 'ИНН', width: 16 },
-        { key: 'ogrn', header: 'ОГРНИП', width: 18 },
-        { key: 'country', header: 'Страна', width: 16 },
-        { key: 'city', header: 'Город', width: 18 },
-        { key: 'fullAddress', header: 'Адрес', width: 42 },
-        { key: 'phone', header: 'Телефон', width: 18 },
-        { key: 'email', header: 'Электронная почта', width: 26 },
-        { key: 'status', header: 'Статус', width: 16 },
-        { key: 'joinedAt', header: 'Дата вступления', width: 22 },
-      ],
-    });
-
-    const organizationsSheet = builder.createSheet({
-      sheetTitle: 'Организации',
-      csvFileName: 'organizations.csv',
-      columns: [
-        { key: 'username', header: 'Учётное имя', width: 18 },
-        { key: 'orgType', header: 'Вид организации', width: 18 },
-        { key: 'shortName', header: 'Краткое наименование', width: 30 },
-        { key: 'fullName', header: 'Полное наименование', width: 42 },
-        { key: 'inn', header: 'ИНН', width: 16 },
-        { key: 'ogrn', header: 'ОГРН', width: 18 },
-        { key: 'kpp', header: 'КПП', width: 14 },
-        { key: 'repName', header: 'Представитель (ФИО)', width: 30 },
-        { key: 'repPosition', header: 'Должность представителя', width: 24 },
-        { key: 'repBasedOn', header: 'Основание полномочий', width: 24 },
-        { key: 'country', header: 'Страна', width: 16 },
-        { key: 'city', header: 'Город', width: 18 },
-        { key: 'fullAddress', header: 'Юридический адрес', width: 42 },
-        { key: 'factAddress', header: 'Фактический адрес', width: 42 },
-        { key: 'phone', header: 'Телефон', width: 18 },
-        { key: 'email', header: 'Электронная почта', width: 26 },
-        { key: 'status', header: 'Статус', width: 16 },
-        { key: 'joinedAt', header: 'Дата вступления', width: 22 },
-      ],
-    });
-
-    const paymentMethodsSheet = builder.createSheet({
-      sheetTitle: 'Платёжные реквизиты',
-      csvFileName: 'payment_methods.csv',
-      columns: [
-        { key: 'username', header: 'Учётное имя', width: 18 },
-        { key: 'methodId', header: 'ID реквизита', width: 26 },
-        { key: 'methodType', header: 'Тип способа оплаты', width: 20 },
-        { key: 'isDefault', header: 'Основной', width: 12 },
-        { key: 'details', header: 'Реквизиты', width: 60 },
-      ],
-    });
-
-    let offset = 0;
-    while (true) {
-      let query = this.db
-        .selectFrom('users')
-        .selectAll()
-        .orderBy('created_at', 'asc')
-        .orderBy('id', 'asc')
-        .offset(offset)
-        .limit(BATCH_SIZE);
-
-      if (ctx.dateFrom) {
-        query = query.where(sql<boolean>`COALESCE(joined_at, created_at) >= ${ctx.dateFrom}`);
-      }
-      if (ctx.dateTo) {
-        query = query.where(sql<boolean>`COALESCE(joined_at, created_at) <= ${ctx.dateTo}`);
-      }
-
-      const users = await query.execute();
-      if (users.length === 0) break;
-
-      const usernames = users.map((u) => u.username);
-      const [recordsMap, paymentMethodsList, chainMap] = await Promise.all([
-        this.loadLatestPrivateRecords(usernames),
-        this.loadPaymentMethods(usernames),
-        this.loadChainParticipants(ctx.coopname, usernames),
-      ]);
-
-      for (const user of users) {
-        const priv = recordsMap.get(user.username);
-        const payload = priv?.payload ?? {};
-        const collection = priv?.collection ?? '';
-        const chain = chainMap.get(user.username);
-        const details = (payload.details ?? {}) as Record<string, unknown>;
-        const passport = (payload.passport ?? {}) as Record<string, unknown>;
-        const rep = (payload.represented_by ?? {}) as Record<string, unknown>;
-        const displayName = collection ? formatSubjectName(collection, payload) : '';
-        const joinedAt = formatIsoMoscow(user.joined_at ?? (chain?.created_at as string | undefined) ?? null);
-
-        summarySheet.addRow({
-          username: user.username,
-          type: ACCOUNT_TYPE_LABELS[user.type] ?? user.type,
-          displayName,
-          role: user.role,
-          nodeStatus: user.status,
-          chainStatus: String(chain?.status ?? ''),
-          braname: String(chain?.braname ?? ''),
-          email: user.email ?? String(payload.email ?? ''),
-          emailVerified: user.is_email_verified,
-          phone: String(payload.phone ?? ''),
-          inn: String(details.inn ?? ''),
-          ogrn: String(details.ogrn ?? ''),
-          address: String(payload.full_address ?? ''),
-          joinedAt,
-          createdAt: formatIsoMoscow(user.created_at),
-          publicKey: user.public_key,
-          referer: user.referer,
-        });
-
-        if (collection === 'individuals') {
-          individualsSheet.addRow({
-            username: user.username,
-            lastName: String(payload.last_name ?? ''),
-            firstName: String(payload.first_name ?? ''),
-            middleName: String(payload.middle_name ?? ''),
-            birthdate: String(payload.birthdate ?? ''),
-            phone: String(payload.phone ?? ''),
-            email: user.email ?? String(payload.email ?? ''),
-            fullAddress: String(payload.full_address ?? ''),
-            passportSeries: String(passport.series ?? ''),
-            passportNumber: String(passport.number ?? ''),
-            passportIssuedBy: String(passport.issued_by ?? ''),
-            passportIssuedAt: String(passport.issued_at ?? ''),
-            passportCode: String(passport.code ?? ''),
-            status: String(chain?.status ?? user.status),
-            joinedAt,
-          });
-        } else if (collection === 'entrepreneurs') {
-          entrepreneursSheet.addRow({
-            username: user.username,
-            lastName: String(payload.last_name ?? ''),
-            firstName: String(payload.first_name ?? ''),
-            middleName: String(payload.middle_name ?? ''),
-            birthdate: String(payload.birthdate ?? ''),
-            inn: String(details.inn ?? ''),
-            ogrn: String(details.ogrn ?? ''),
-            country: String(payload.country ?? ''),
-            city: String(payload.city ?? ''),
-            fullAddress: String(payload.full_address ?? ''),
-            phone: String(payload.phone ?? ''),
-            email: user.email ?? String(payload.email ?? ''),
-            status: String(chain?.status ?? user.status),
-            joinedAt,
-          });
-        } else if (collection === 'organizations') {
-          const repName = [rep.last_name, rep.first_name, rep.middle_name]
-            .map((v) => (typeof v === 'string' ? v.trim() : ''))
-            .filter(Boolean)
-            .join(' ');
-          organizationsSheet.addRow({
-            username: user.username,
-            orgType: String(payload.type ?? ''),
-            shortName: String(payload.short_name ?? ''),
-            fullName: String(payload.full_name ?? ''),
-            inn: String(details.inn ?? ''),
-            ogrn: String(details.ogrn ?? ''),
-            kpp: String(details.kpp ?? ''),
-            repName,
-            repPosition: String(rep.position ?? ''),
-            repBasedOn: String(rep.based_on ?? ''),
-            country: String(payload.country ?? ''),
-            city: String(payload.city ?? ''),
-            fullAddress: String(payload.full_address ?? ''),
-            factAddress: String(payload.fact_address ?? ''),
-            phone: String(payload.phone ?? ''),
-            email: user.email ?? String(payload.email ?? ''),
-            status: String(chain?.status ?? user.status),
-            joinedAt,
-          });
-        }
-      }
-
-      for (const pm of paymentMethodsList) {
-        paymentMethodsSheet.addRow({
-          username: String(pm.username ?? ''),
-          methodId: String(pm.method_id ?? ''),
-          methodType: String(pm.method_type ?? ''),
-          isDefault: Boolean(pm.is_default),
-          details: pm.data ? JSON.stringify(pm.data) : '',
-        });
-      }
-
-      offset += users.length;
-      if (users.length < BATCH_SIZE) break;
-    }
-
-    await summarySheet.commit();
-    await individualsSheet.commit();
-    await entrepreneursSheet.commit();
-    await organizationsSheet.commit();
-    await paymentMethodsSheet.commit();
+    await this.streamAllUsers(ctx, sheets);
+    await Promise.all([
+      sheets.summary.commit(),
+      sheets.individuals.commit(),
+      sheets.entrepreneurs.commit(),
+      sheets.organizations.commit(),
+      sheets.paymentMethods.commit(),
+    ]);
 
     const { files, totalRows } = await builder.finalize();
     for (const file of files) {
       ctx.appendTempFile(file.tempAbsPath, `${FOLDER}/${file.fileName}`);
     }
-
     return { rowCount: totalRows, pdfCount: 0, attachmentCount: 0 };
+  }
+
+  private async streamAllUsers(ctx: DataExportExecutionContext, sheets: ParticipantSheets): Promise<void> {
+    let offset = 0;
+    while (true) {
+      const users = await this.loadUsersBatch(ctx, offset);
+      if (users.length === 0) break;
+      await this.writeUsersBatch(ctx, users, sheets);
+      offset += users.length;
+      if (users.length < BATCH_SIZE) break;
+    }
+  }
+
+  private loadUsersBatch(ctx: DataExportExecutionContext, offset: number) {
+    let query = this.db.selectFrom('users').selectAll().orderBy('created_at', 'asc').orderBy('id', 'asc').offset(offset).limit(BATCH_SIZE);
+    if (ctx.dateFrom) query = query.where(sql<boolean>`COALESCE(joined_at, created_at) >= ${ctx.dateFrom}`);
+    if (ctx.dateTo) query = query.where(sql<boolean>`COALESCE(joined_at, created_at) <= ${ctx.dateTo}`);
+    return query.execute();
+  }
+
+  private async writeUsersBatch(
+    ctx: DataExportExecutionContext,
+    users: Awaited<ReturnType<ParticipantsExporter['loadUsersBatch']>>,
+    sheets: ParticipantSheets,
+  ): Promise<void> {
+    const usernames = users.map((u) => u.username);
+    const [recordsMap, paymentMethodsList, chainMap] = await Promise.all([
+      this.loadLatestPrivateRecords(usernames),
+      this.loadPaymentMethods(usernames),
+      this.loadChainParticipants(ctx.coopname, usernames),
+    ]);
+
+    for (const user of users) {
+      appendUserToSheets(user, recordsMap.get(user.username), chainMap.get(user.username), sheets);
+    }
+    for (const pm of paymentMethodsList) {
+      sheets.paymentMethods.addRow(buildPaymentMethodRow(pm));
+    }
   }
 
   private async loadLatestPrivateRecords(
@@ -368,4 +268,175 @@ export class ParticipantsExporter {
     }
     return map;
   }
+}
+
+interface ExportUserLike {
+  username: string;
+  type: string;
+  role: string;
+  status: string;
+  email: string | null;
+  is_email_verified: boolean;
+  joined_at: Date | string | null;
+  created_at: Date | string;
+  public_key: string;
+  referer: string;
+}
+
+function str(val: unknown): string {
+  return val == null ? '' : String(val);
+}
+
+function rec(val: unknown): Record<string, unknown> {
+  return (val && typeof val === 'object' ? val : {}) as Record<string, unknown>;
+}
+
+function appendUserToSheets(
+  user: ExportUserLike,
+  priv: { collection: string; payload: Record<string, unknown> } | undefined,
+  chain: Record<string, unknown> | undefined,
+  sheets: ParticipantSheets,
+): void {
+  const payload = priv?.payload ?? {};
+  const collection = priv?.collection ?? '';
+  const joinedAt = formatIsoMoscow(user.joined_at ?? (chain?.created_at as string | undefined) ?? null);
+  const status = str(chain?.status) || user.status;
+  const email = user.email ?? str(payload.email);
+
+  sheets.summary.addRow(buildSummaryRow(user, collection, payload, chain, email, joinedAt));
+  if (collection === 'individuals') {
+    sheets.individuals.addRow(buildIndividualRow(user.username, payload, email, status, joinedAt));
+  } else if (collection === 'entrepreneurs') {
+    sheets.entrepreneurs.addRow(buildEntrepreneurRow(user.username, payload, email, status, joinedAt));
+  } else if (collection === 'organizations') {
+    sheets.organizations.addRow(buildOrganizationRow(user.username, payload, email, status, joinedAt));
+  }
+}
+
+function buildSummaryRow(
+  user: ExportUserLike,
+  collection: string,
+  payload: Record<string, unknown>,
+  chain: Record<string, unknown> | undefined,
+  email: string,
+  joinedAt: string,
+) {
+  const details = rec(payload.details);
+  return {
+    username: user.username,
+    type: ACCOUNT_TYPE_LABELS[user.type] ?? user.type,
+    displayName: collection ? formatSubjectName(collection, payload) : '',
+    role: user.role,
+    nodeStatus: user.status,
+    chainStatus: str(chain?.status),
+    braname: str(chain?.braname),
+    email,
+    emailVerified: user.is_email_verified,
+    phone: str(payload.phone),
+    inn: str(details.inn),
+    ogrn: str(details.ogrn),
+    address: str(payload.full_address),
+    joinedAt,
+    createdAt: formatIsoMoscow(user.created_at),
+    publicKey: user.public_key,
+    referer: user.referer,
+  };
+}
+
+function buildIndividualRow(
+  username: string,
+  payload: Record<string, unknown>,
+  email: string,
+  status: string,
+  joinedAt: string,
+) {
+  const passport = rec(payload.passport);
+  return {
+    username,
+    lastName: str(payload.last_name),
+    firstName: str(payload.first_name),
+    middleName: str(payload.middle_name),
+    birthdate: str(payload.birthdate),
+    phone: str(payload.phone),
+    email,
+    fullAddress: str(payload.full_address),
+    passportSeries: str(passport.series),
+    passportNumber: str(passport.number),
+    passportIssuedBy: str(passport.issued_by),
+    passportIssuedAt: str(passport.issued_at),
+    passportCode: str(passport.code),
+    status,
+    joinedAt,
+  };
+}
+
+function buildEntrepreneurRow(
+  username: string,
+  payload: Record<string, unknown>,
+  email: string,
+  status: string,
+  joinedAt: string,
+) {
+  const details = rec(payload.details);
+  return {
+    username,
+    lastName: str(payload.last_name),
+    firstName: str(payload.first_name),
+    middleName: str(payload.middle_name),
+    birthdate: str(payload.birthdate),
+    inn: str(details.inn),
+    ogrn: str(details.ogrn),
+    country: str(payload.country),
+    city: str(payload.city),
+    fullAddress: str(payload.full_address),
+    phone: str(payload.phone),
+    email,
+    status,
+    joinedAt,
+  };
+}
+
+function buildOrganizationRow(
+  username: string,
+  payload: Record<string, unknown>,
+  email: string,
+  status: string,
+  joinedAt: string,
+) {
+  const details = rec(payload.details);
+  const rep = rec(payload.represented_by);
+  const repName = [rep.last_name, rep.first_name, rep.middle_name]
+    .map((v) => (typeof v === 'string' ? v.trim() : ''))
+    .filter(Boolean)
+    .join(' ');
+  return {
+    username,
+    orgType: str(payload.type),
+    shortName: str(payload.short_name),
+    fullName: str(payload.full_name),
+    inn: str(details.inn),
+    ogrn: str(details.ogrn),
+    kpp: str(details.kpp),
+    repName,
+    repPosition: str(rep.position),
+    repBasedOn: str(rep.based_on),
+    country: str(payload.country),
+    city: str(payload.city),
+    fullAddress: str(payload.full_address),
+    factAddress: str(payload.fact_address),
+    phone: str(payload.phone),
+    email,
+    status,
+    joinedAt,
+  };
+}
+
+function buildPaymentMethodRow(pm: Record<string, unknown>) {
+  return {
+    username: str(pm.username),
+    methodId: str(pm.method_id),
+    methodType: str(pm.method_type),
+    isDefault: Boolean(pm.is_default),
+    details: pm.data ? JSON.stringify(pm.data) : '',
+  };
 }

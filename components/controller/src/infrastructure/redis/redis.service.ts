@@ -41,6 +41,35 @@ export class RedisService implements OnModuleDestroy, RedisPort {
     return this.redisClient.publisher.getdel(key);
   }
 
+  async get(key: string): Promise<string | null> {
+    return this.redisClient.publisher.get(key);
+  }
+
+  async set(key: string, value: string, ttlSec: number): Promise<void> {
+    await this.redisClient.publisher.set(key, value, 'EX', ttlSec);
+  }
+
+  async setKeepTtl(key: string, value: string): Promise<void> {
+    await this.redisClient.publisher.set(key, value, 'KEEPTTL');
+  }
+
+  async ttl(key: string): Promise<number> {
+    return this.redisClient.publisher.ttl(key);
+  }
+
+  async del(...keys: string[]): Promise<void> {
+    if (keys.length === 0) return;
+    await this.redisClient.publisher.del(...keys);
+  }
+
+  async incrWithTtl(key: string, ttlSec: number): Promise<number> {
+    const count = await this.redisClient.publisher.incr(key);
+    if (count === 1) {
+      await this.redisClient.publisher.expire(key, ttlSec);
+    }
+    return count;
+  }
+
   async hgetall(key: string): Promise<Record<string, string> | null> {
     if (this.redisClient.streamManager.status !== 'ready') {
       this.logger.error('Клиент StreamManager Redis не готов');

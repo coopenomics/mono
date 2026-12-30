@@ -239,6 +239,22 @@ export class DataExportService {
     };
   }
 
+  private async resolveReadyDownloadJob(payload: DataExportDownloadPayload): Promise<{ job: DataExportJobRecord; fileRelPath: string }> {
+    const job = await this.jobsRepo.findById(payload.jobId);
+    if (!job || job.coopname !== payload.coopname || job.status !== DataExportJobStatus.READY) {
+      throw DomainError.badRequest('DATA_EXPORT_DOWNLOAD_TOKEN_INVALID');
+    }
+    if (job.expiresAt && job.expiresAt.getTime() <= Date.now()) {
+      await this.artifactStore.deleteIfExists(job.fileRelPath);
+      await this.jobsRepo.markExpired(job.id);
+      throw DomainError.badRequest('DATA_EXPORT_JOB_EXPIRED');
+    }
+    if (!job.fileRelPath || !(await this.artifactStore.exists(job.fileRelPath))) {
+      throw DomainError.notFound('DATA_EXPORT_ARTIFACT_MISSING');
+    }
+    return { job, fileRelPath: job.fileRelPath };
+  }
+
   /** Атомарно погасить одноразовый токен скачивания и проверить готовность файла. */
   async consumeDownloadToken(
     rawToken: string,
@@ -253,20 +269,8 @@ export class DataExportService {
     }
 
     const payload = JSON.parse(raw) as DataExportDownloadPayload;
-    const job = await this.jobsRepo.findById(payload.jobId);
-    if (!job || job.coopname !== payload.coopname || job.status !== DataExportJobStatus.READY) {
-      throw DomainError.badRequest('DATA_EXPORT_DOWNLOAD_TOKEN_INVALID');
-    }
-    if (job.expiresAt && job.expiresAt.getTime() <= Date.now()) {
-      await this.artifactStore.deleteIfExists(job.fileRelPath);
-      await this.jobsRepo.markExpired(job.id);
-      throw DomainError.badRequest('DATA_EXPORT_JOB_EXPIRED');
-    }
-    if (!job.fileRelPath || !(await this.artifactStore.exists(job.fileRelPath))) {
-      throw DomainError.notFound('DATA_EXPORT_ARTIFACT_MISSING');
-    }
-
-    const sizeBytes = await this.artifactStore.fileSize(job.fileRelPath);
+    const { job, fileRelPath } = await this.resolveReadyDownloadJob(payload);
+    const sizeBytes = await this.artifactStore.fileSize(fileRelPath);
     await this.jobsRepo.recordDownload(job.id);
     await this.safeAudit({
       event: 'data_export.downloaded',
@@ -279,7 +283,7 @@ export class DataExportService {
 
     return {
       job,
-      fileRelPath: job.fileRelPath,
+      fileRelPath,
       fileName: job.fileName ?? `${job.coopname}-export.zip`,
       mimeType: job.mimeType ?? 'application/zip',
       sizeBytes,

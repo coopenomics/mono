@@ -31,6 +31,15 @@ const FORMULA_DANGEROUS_PREFIX = /^[=+\-@\t\r]/;
 const UTF8_BOM = '\uFEFF';
 const CSV_DELIMITER = ';';
 
+function sanitizeNumericString(str: string): string | number {
+  const trimmed = str.trim();
+  const numeric = Number(trimmed);
+  if (trimmed !== '' && Number.isFinite(numeric) && !/^0\d+/.test(trimmed)) {
+    return numeric;
+  }
+  return trimmed;
+}
+
 /**
  * Защита от CSV/Formula Injection (OWASP): текстовые значения, начинающиеся с
  * `=`, `+`, `-`, `@`, `\t`, `\r`, предваряются апострофом `'`.
@@ -40,20 +49,11 @@ export function sanitizeSpreadsheetCell(value: unknown, isNumeric = false): stri
   if (value === null || value === undefined) return '';
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : '';
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? '' : formatIsoMoscow(value);
-  }
+  if (value instanceof Date) return formatIsoMoscow(value);
 
   const str = typeof value === 'string' ? value : JSON.stringify(value);
   if (!str) return '';
-  if (isNumeric) {
-    const trimmed = str.trim();
-    const numeric = Number(trimmed);
-    if (trimmed !== '' && Number.isFinite(numeric) && !/^0\d+/.test(trimmed)) {
-      return numeric;
-    }
-    return trimmed;
-  }
+  if (isNumeric) return sanitizeNumericString(str);
   return FORMULA_DANGEROUS_PREFIX.test(str) ? `'${str}` : str;
 }
 
@@ -97,57 +97,60 @@ export class SectionTableBuilder {
 
   /** Открыть новый лист (в XLSX) или отдельный файл (в CSV). */
   createSheet(params: { sheetTitle: string; csvFileName: string; columns: TableColumnDef[] }): TableSheetWriter {
-    if (this.format === DataExportTableFormat.XLSX) {
-      if (!this.xlsxWriter) {
-        this.xlsxAbsPath = path.join(this.workDir, `tmp-sheet-${randomUUID()}.xlsx`);
-        this.xlsxWriter = new ExcelJS.stream.xlsx.WorkbookWriter({
-          filename: this.xlsxAbsPath,
-          useStyles: true,
-          useSharedStrings: false,
-        });
-      }
-      // Excel ограничивает имя листа 31 символом и запрещает : \ / ? * [ ]
-      const safeTitle = params.sheetTitle.replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Sheet';
-      const sheet = this.xlsxWriter.addWorksheet(safeTitle, {
-        views: [{ state: 'frozen', ySplit: 1 }],
+    return this.format === DataExportTableFormat.XLSX
+      ? this.createXlsxSheet(params.sheetTitle, params.columns)
+      : this.createCsvSheet(params.csvFileName, params.columns);
+  }
+
+  private createXlsxSheet(sheetTitle: string, columns: TableColumnDef[]): TableSheetWriter {
+    if (!this.xlsxWriter) {
+      this.xlsxAbsPath = path.join(this.workDir, `tmp-sheet-${randomUUID()}.xlsx`);
+      this.xlsxWriter = new ExcelJS.stream.xlsx.WorkbookWriter({
+        filename: this.xlsxAbsPath,
+        useStyles: true,
+        useSharedStrings: false,
       });
-      sheet.columns = params.columns.map((c) => ({
-        header: c.header,
-        key: c.key,
-        width: c.width ?? Math.min(48, Math.max(14, c.header.length + 4)),
-      }));
-      const headerRow = sheet.getRow(1);
-      headerRow.font = { bold: true };
-      headerRow.commit();
-
-      let count = 0;
-      return {
-        addRow: (row) => {
-          const sanitized: Record<string, unknown> = {};
-          for (const col of params.columns) {
-            const val = sanitizeSpreadsheetCell(row[col.key], col.isNumeric);
-            sanitized[col.key] = typeof val === 'boolean' ? (val ? 'Да' : 'Нет') : val;
-          }
-          sheet.addRow(sanitized).commit();
-          count += 1;
-          this.totalRows += 1;
-        },
-        getRowCount: () => count,
-        commit: async () => {
-          sheet.commit();
-        },
-      };
     }
-
-    // CSV-поток (UTF-8 с BOM, разделитель `;`)
-    const tempAbsPath = path.join(this.workDir, `tmp-sheet-${randomUUID()}.csv`);
-    const stream = createWriteStream(tempAbsPath, { encoding: 'utf8' });
-    stream.write(UTF8_BOM + params.columns.map((c) => formatCsvCell(c.header)).join(CSV_DELIMITER) + '\r\n');
+    // Excel ограничивает имя листа 31 символом и запрещает : \ / ? * [ ]
+    const safeTitle = sheetTitle.replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Sheet';
+    const sheet = this.xlsxWriter.addWorksheet(safeTitle, { views: [{ state: 'frozen', ySplit: 1 }] });
+    sheet.columns = columns.map((c) => ({
+      header: c.header,
+      key: c.key,
+      width: c.width ?? Math.min(48, Math.max(14, c.header.length + 4)),
+    }));
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true };
+    headerRow.commit();
 
     let count = 0;
     return {
       addRow: (row) => {
-        const line = params.columns.map((c) => formatCsvCell(row[c.key], c.isNumeric)).join(CSV_DELIMITER);
+        const sanitized: Record<string, unknown> = {};
+        for (const col of columns) {
+          const val = sanitizeSpreadsheetCell(row[col.key], col.isNumeric);
+          sanitized[col.key] = typeof val === 'boolean' ? (val ? 'Да' : 'Нет') : val;
+        }
+        sheet.addRow(sanitized).commit();
+        count += 1;
+        this.totalRows += 1;
+      },
+      getRowCount: () => count,
+      commit: async () => {
+        sheet.commit();
+      },
+    };
+  }
+
+  private createCsvSheet(csvFileName: string, columns: TableColumnDef[]): TableSheetWriter {
+    const tempAbsPath = path.join(this.workDir, `tmp-sheet-${randomUUID()}.csv`);
+    const stream = createWriteStream(tempAbsPath, { encoding: 'utf8' });
+    stream.write(UTF8_BOM + columns.map((c) => formatCsvCell(c.header)).join(CSV_DELIMITER) + '\r\n');
+
+    let count = 0;
+    return {
+      addRow: (row) => {
+        const line = columns.map((c) => formatCsvCell(row[c.key], c.isNumeric)).join(CSV_DELIMITER);
         stream.write(line + '\r\n');
         count += 1;
         this.totalRows += 1;
@@ -157,7 +160,7 @@ export class SectionTableBuilder {
         new Promise<void>((resolve, reject) => {
           stream.on('error', reject);
           stream.end(() => {
-            this.csvFiles.push({ fileName: params.csvFileName, tempAbsPath, rowCount: count });
+            this.csvFiles.push({ fileName: csvFileName, tempAbsPath, rowCount: count });
             resolve();
           });
         }),

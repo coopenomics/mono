@@ -17,16 +17,20 @@ export class SubjectNameCache {
     return this.names.get(username) ?? '';
   }
 
-  /** Догружает имена для ещё не кэшированных `username` одним батчевым запросом. */
-  async preload(usernames: Iterable<string | null | undefined>): Promise<void> {
+  private collectMissing(usernames: Iterable<string | null | undefined>): string[] {
     const missing: string[] = [];
     const seen = new Set<string>();
     for (const raw of usernames) {
-      if (!raw) continue;
-      if (this.names.has(raw) || seen.has(raw)) continue;
+      if (!raw || this.names.has(raw) || seen.has(raw)) continue;
       seen.add(raw);
       missing.push(raw);
     }
+    return missing;
+  }
+
+  /** Догружает имена для ещё не кэшированных `username` одним батчевым запросом. */
+  async preload(usernames: Iterable<string | null | undefined>): Promise<void> {
+    const missing = this.collectMissing(usernames);
     if (missing.length === 0) return;
 
     // Читаем последнюю неудалённую версию для каждого username из factory_records.
@@ -45,11 +49,9 @@ export class SubjectNameCache {
       .execute();
 
     for (const row of rows) {
-      const uname = row.username;
-      if (!uname || this.names.has(uname)) continue;
-      const payload = (row.payload ?? {}) as Record<string, unknown>;
-      const formatted = formatSubjectName(row.collection, payload);
-      if (formatted) this.names.set(uname, formatted);
+      if (!row.username || this.names.has(row.username)) continue;
+      const formatted = formatSubjectName(row.collection, (row.payload ?? {}) as Record<string, unknown>);
+      if (formatted) this.names.set(row.username, formatted);
     }
 
     // Отмечаем ненайденные пустой строкой, чтобы не запрашивать их повторно.

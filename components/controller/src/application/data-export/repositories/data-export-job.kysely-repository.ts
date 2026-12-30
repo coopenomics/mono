@@ -71,6 +71,14 @@ export interface CreateDataExportJobInput {
 
 const ACTIVE_STATUSES: DataExportJobStatus[] = [DataExportJobStatus.QUEUED, DataExportJobStatus.RUNNING];
 
+function optionalDate(value: Date | string | null | undefined): Date | null {
+  return value ? new Date(value) : null;
+}
+
+function optionalStr(value: string | null | undefined): string | null {
+  return value ?? null;
+}
+
 function toRecord(row: Selectable<DataExportJobs>): DataExportJobRecord {
   return {
     id: row.id,
@@ -81,25 +89,25 @@ function toRecord(row: Selectable<DataExportJobs>): DataExportJobRecord {
     tableFormat: row.table_format as DataExportTableFormat,
     includeDocumentFiles: Boolean(row.include_document_files),
     includeAttachments: Boolean(row.include_attachments),
-    dateFrom: row.date_from ? new Date(row.date_from) : null,
-    dateTo: row.date_to ? new Date(row.date_to) : null,
+    dateFrom: optionalDate(row.date_from),
+    dateTo: optionalDate(row.date_to),
     verificationMethod: row.verification_method as DataExportChallengeMethod,
     status: row.status as DataExportJobStatus,
     progressPercent: Number(row.progress_percent ?? 0),
-    progressMessage: row.progress_message ?? null,
-    fileName: row.file_name ?? null,
-    fileRelPath: row.file_rel_path ?? null,
-    mimeType: row.mime_type ?? null,
+    progressMessage: optionalStr(row.progress_message),
+    fileName: optionalStr(row.file_name),
+    fileRelPath: optionalStr(row.file_rel_path),
+    mimeType: optionalStr(row.mime_type),
     sizeBytes: row.size_bytes != null ? String(row.size_bytes) : null,
-    checksumSha256: row.checksum_sha256 ?? null,
+    checksumSha256: optionalStr(row.checksum_sha256),
     summary: (row.summary as unknown as DataExportJobSummaryData | null) ?? null,
-    errorCode: row.error_code ?? null,
-    errorMessage: row.error_message ?? null,
+    errorCode: optionalStr(row.error_code),
+    errorMessage: optionalStr(row.error_message),
     downloadCount: Number(row.download_count ?? 0),
-    lastDownloadedAt: row.last_downloaded_at ? new Date(row.last_downloaded_at) : null,
-    startedAt: row.started_at ? new Date(row.started_at) : null,
-    completedAt: row.completed_at ? new Date(row.completed_at) : null,
-    expiresAt: row.expires_at ? new Date(row.expires_at) : null,
+    lastDownloadedAt: optionalDate(row.last_downloaded_at),
+    startedAt: optionalDate(row.started_at),
+    completedAt: optionalDate(row.completed_at),
+    expiresAt: optionalDate(row.expires_at),
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
