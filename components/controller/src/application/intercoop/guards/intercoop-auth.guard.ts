@@ -19,7 +19,7 @@ import {
   INTERCOOP_HEADER_COOP,
   INTERCOOP_HEADER_SIGNATURE,
   INTERCOOP_HEADER_TIMESTAMP,
-  verifyIntercoopDigestSignature,
+  verifyIntercoopMessageSignature,
 } from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
 import {
   IntercoopReplayStore,
@@ -96,7 +96,7 @@ export class IntercoopAuthGuard implements CanActivate {
     const parsed = this.parseAndValidateHeaders(request.headers, nowMs);
     const pathWithQuery = request.originalUrl || request.url || '/';
     const rawBody = this.resolveRawBody(request);
-    const { digestHex, bodyHashHex } = buildIntercoopRequestDigest({
+    const { canonical, bodyHashHex } = buildIntercoopRequestDigest({
       method: request.method || 'GET',
       pathWithQuery,
       rawBody,
@@ -106,7 +106,7 @@ export class IntercoopAuthGuard implements CanActivate {
     const matchedKey = await this.verifyWithKeyRotation(
       parsed.chainId,
       parsed.account,
-      digestHex,
+      canonical,
       parsed.signature,
       request.body,
     );
@@ -192,20 +192,20 @@ export class IntercoopAuthGuard implements CanActivate {
   private async verifyWithKeyRotation(
     chainId: string,
     account: string,
-    digestHex: string,
+    canonicalMessage: string,
     signature: string,
     body: unknown,
   ): Promise<string | null> {
     const cachedKeys = await this.keyCache.get(chainId, account);
     if (cachedKeys && cachedKeys.length > 0) {
-      const matched = verifyIntercoopDigestSignature(digestHex, signature, cachedKeys);
+      const matched = verifyIntercoopMessageSignature(canonicalMessage, signature, cachedKeys);
       if (matched) return matched;
     }
 
     // Кэш пуст либо ключ сменился (ротация): выполняем ровно один принудительный
     // запрос разрешения из read-only RPC чужой цепи и обновляем кэш (TTL 5 мин).
     const freshKeys = await this.fetchAndCachePermissionKeys(chainId, account, body);
-    return verifyIntercoopDigestSignature(digestHex, signature, freshKeys);
+    return verifyIntercoopMessageSignature(canonicalMessage, signature, freshKeys);
   }
 
   private async fetchAndCachePermissionKeys(

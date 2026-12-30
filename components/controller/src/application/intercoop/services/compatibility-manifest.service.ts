@@ -26,7 +26,7 @@ import {
 import {
   fastSha256Hex,
   normalizeAntelopePublicKey,
-  verifyIntercoopDigestSignature,
+  verifyIntercoopMessageSignature,
 } from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
 
 export interface AttestationContractCheckResult {
@@ -88,9 +88,9 @@ export class CompatibilityManifestService {
     }
 
     const envelope = parsed.data;
-    const expectedHash = this.assertManifestDigest(envelope);
+    const { jcs, expectedHash } = this.assertManifestDigest(envelope);
     const anoPubKey = this.resolveAnoPublicKey(options?.anoPubKey);
-    const matchedKey = this.assertAnoSignature(envelope, expectedHash, anoPubKey);
+    const matchedKey = this.assertAnoSignature(envelope, jcs, anoPubKey);
     this.assertMonotonicVersion(envelope.manifest.version, options?.minVersion);
 
     return {
@@ -100,8 +100,9 @@ export class CompatibilityManifestService {
     };
   }
 
-  private assertManifestDigest(envelope: SignedCompatibilityManifest): string {
-    const expectedHash = this.computeManifestHash(envelope.manifest);
+  private assertManifestDigest(envelope: SignedCompatibilityManifest): { jcs: string; expectedHash: string } {
+    const jcs = canonicalJcs(envelope.manifest);
+    const expectedHash = fastSha256Hex(jcs);
     if (envelope.manifest_hash.toLowerCase() !== expectedHash) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
@@ -109,7 +110,7 @@ export class CompatibilityManifestService {
         { retryable: false, params: { expected: expectedHash, actual: envelope.manifest_hash } },
       );
     }
-    return expectedHash;
+    return { jcs, expectedHash };
   }
 
   private resolveAnoPublicKey(override?: string): string {
@@ -126,7 +127,7 @@ export class CompatibilityManifestService {
 
   private assertAnoSignature(
     envelope: SignedCompatibilityManifest,
-    expectedHash: string,
+    canonicalManifestJson: string,
     anoPubKey: string,
   ): string {
     if (!envelope.signature) {
@@ -139,7 +140,7 @@ export class CompatibilityManifestService {
     if (envelope.signer_public_key) {
       this.assertMatchingSignerKey(envelope.signer_public_key, anoPubKey);
     }
-    const matchedKey = verifyIntercoopDigestSignature(expectedHash, envelope.signature, [anoPubKey]);
+    const matchedKey = verifyIntercoopMessageSignature(canonicalManifestJson, envelope.signature, [anoPubKey]);
     if (!matchedKey) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,

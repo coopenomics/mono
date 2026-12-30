@@ -1,6 +1,62 @@
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify as cryptoVerify, type KeyObject } from 'node:crypto';
 import { Checksum256, PrivateKey, PublicKey, Signature } from '@wharfkit/antelope';
 import { IntercoopError, IntercoopErrorCode } from '@coopenomics/intercoop';
+
+/** DER SPKI-префикс для сжатого 33-байтного публичного ключа secp256k1 (OID 1.3.132.0.10). */
+const SECP256K1_COMPRESSED_SPKI_PREFIX = Buffer.from(
+  '3036301006072a8648ce3d020106052b8104000a032200',
+  'hex',
+);
+const ANTELOPE_K1_TYPES: ReadonlySet<string> = new Set(['K1']);
+
+const publicKeyObjectCache = new Map<string, KeyObject>();
+
+function getSecp256k1KeyObject(pub: PublicKey): KeyObject | null {
+  const canonical = pub.toString();
+  const cached = publicKeyObjectCache.get(canonical);
+  if (cached) return cached;
+  if (!ANTELOPE_K1_TYPES.has(String(pub.type)) || pub.data.array.length !== 33) return null;
+  const der = Buffer.concat([SECP256K1_COMPRESSED_SPKI_PREFIX, Buffer.from(pub.data.array)]);
+  const keyObj = createPublicKey({ key: der, format: 'der', type: 'spki' });
+  if (publicKeyObjectCache.size > 1024) publicKeyObjectCache.clear();
+  publicKeyObjectCache.set(canonical, keyObj);
+  return keyObj;
+}
+
+function parseAntelopeSignature(signatureStr: string): Signature {
+  try {
+    return Signature.from(signatureStr.trim());
+  } catch {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+      'Invalid cryptographic signature format',
+      { retryable: false },
+    );
+  }
+}
+
+function parsePublicKeySafe(candidate: string): PublicKey | null {
+  try {
+    return PublicKey.from(candidate.trim());
+  } catch {
+    return null;
+  }
+}
+
+function verifySingleKeyOverMessage(
+  pub: PublicKey,
+  msgBuf: Buffer,
+  signature: Signature,
+  rawRs: Buffer | null,
+): boolean {
+  if (rawRs) {
+    const keyObj = getSecp256k1KeyObject(pub);
+    if (keyObj) {
+      return cryptoVerify('sha256', msgBuf, { key: keyObj, dsaEncoding: 'ieee-p1363' }, rawRs);
+    }
+  }
+  return signature.verifyDigest(Checksum256.from(fastSha256Hex(msgBuf)), pub);
+}
 
 /** Четыре обязательных заголовка аутентификации протокола `intercoop` v1 (FR9, NFR9). */
 export const INTERCOOP_HEADER_COOP = 'x-coop';
@@ -42,11 +98,11 @@ export function buildIntercoopRequestDigest(params: {
   pathWithQuery: string;
   rawBody: Buffer | Uint8Array | string;
   timestamp: string;
-}): { digestHex: string; bodyHashHex: string } {
+}): { canonical: string; digestHex: string; bodyHashHex: string } {
   const bodyHashHex = fastSha256Hex(params.rawBody);
   const canonical = `${params.method.toUpperCase()}\n${params.pathWithQuery}\n${bodyHashHex}\n${params.timestamp}`;
   const digestHex = fastSha256Hex(canonical);
-  return { digestHex, bodyHashHex };
+  return { canonical, digestHex, bodyHashHex };
 }
 
 /** Подписывает 32-байтный hex-дайджест приватным WIF-ключом COOPOS (`SIG_K1_…`). */
@@ -78,6 +134,34 @@ export function recoverPublicKeyFromDigest(digestHex: string, signatureStr: stri
 }
 
 /**
+ * Быстрая нативная проверка подписи `SIG_K1_…` над исходным сообщением (чьим
+ * SHA-256 дайджестом является подписываемый хэш) через OpenSSL C++ (`node:crypto`).
+ *
+ * Эквивалентна `signDigest(sha256(message))`, но работает за ~0.3–1 мс вместо
+ * ~20–100 мс у чисто-JS `elliptic` (`@wharfkit/antelope`), гарантируя `NFR3 < 50 мс`.
+ * Для не-K1 ключей автоматически падает на `Signature.verifyDigest`.
+ */
+export function verifyIntercoopMessageSignature(
+  message: string | Buffer | Uint8Array,
+  signatureStr: string,
+  allowedPublicKeys: readonly string[],
+): string | null {
+  if (allowedPublicKeys.length === 0) return null;
+  const signature = parseAntelopeSignature(signatureStr);
+  const msgBuf = typeof message === 'string' ? Buffer.from(message, 'utf-8') : Buffer.from(message);
+  const isK1Sig = ANTELOPE_K1_TYPES.has(String(signature.type)) && signature.data.array.length === 65;
+  const rawRs = isK1Sig ? Buffer.from(signature.data.array.subarray(1, 65)) : null;
+
+  for (const candidate of allowedPublicKeys) {
+    const pub = parsePublicKeySafe(candidate);
+    if (pub && verifySingleKeyOverMessage(pub, msgBuf, signature, rawRs)) {
+      return pub.toString();
+    }
+  }
+  return null;
+}
+
+/**
  * Проверяет подпись `signatureStr` по 32-байтному hex-дайджесту против списка
  * разрешённых публичных ключей (поддерживает как `PUB_K1_…`, так и legacy `EOS…`).
  * Возвращает совпавший нормализованный ключ либо `null`.
@@ -88,14 +172,12 @@ export function verifyIntercoopDigestSignature(
   allowedPublicKeys: readonly string[],
 ): string | null {
   if (allowedPublicKeys.length === 0) return null;
-  const recovered = recoverPublicKeyFromDigest(digestHex, signatureStr);
+  const signature = parseAntelopeSignature(signatureStr);
+  const digest = Checksum256.from(digestHex.toLowerCase());
   for (const candidate of allowedPublicKeys) {
-    try {
-      if (normalizeAntelopePublicKey(candidate) === recovered) {
-        return recovered;
-      }
-    } catch {
-      // Некорректный ключ в списке пропускаем, продолжая проверку остальных.
+    const pub = parsePublicKeySafe(candidate);
+    if (pub && signature.verifyDigest(digest, pub)) {
+      return pub.toString();
     }
   }
   return null;
