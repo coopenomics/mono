@@ -22,9 +22,14 @@ function makeRedisMock() {
       delete store[key];
       return v;
     }),
-    // Привязке сессий hash-чтение не нужно, но порт обязывает: заглушка
-    // отвечает «ключа нет».
+    // Привязке сессий hash-чтение и KV-операции не требуются, но порт обязывает.
     hgetall: jest.fn(async () => null),
+    get: jest.fn(async () => null),
+    set: jest.fn(async () => undefined),
+    setKeepTtl: jest.fn(async () => true),
+    ttl: jest.fn(async () => -1),
+    del: jest.fn(async () => undefined),
+    incrWithTtl: jest.fn(async () => 1),
   };
   return { redis, store };
 }

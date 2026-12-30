@@ -18,6 +18,7 @@ const FROZEN_IDS = [
   'golosovanie-sobraniya-uchastka-nachalos',
   'informatsionnaya-rassylka',
   'kassir-otkazal-v-vyplate-postavschiku',
+  'kod-podtverzhdeniya-eksporta-dannykh',
   'kod-podtverzhdeniya-vkhoda',
   'kvota-paketov-dokumentooborota-ischerpana',
   'materialnaya-pomosch-vyplachena',

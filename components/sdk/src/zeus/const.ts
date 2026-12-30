@@ -1,6 +1,22 @@
 /* eslint-disable */
 
 export const AllTypesProps: Record<string,any> = {
+	ConfirmDataExportInput:{
+
+	},
+	DataExportChallengeMethod: "enum" as const,
+	DataExportJobStatus: "enum" as const,
+	DataExportSection: "enum" as const,
+	DataExportTableFormat: "enum" as const,
+	RequestDataExportChallengeInput:{
+		dateFrom:"DateTime",
+		dateTo:"DateTime",
+		sections:"DataExportSection",
+		tableFormat:"DataExportTableFormat"
+	},
+	ResendDataExportChallengeInput:{
+
+	},
 	AccountKind: "enum" as const,
 	AccountType: "enum" as const,
 	AccountVerificationFilter: "enum" as const,
@@ -1076,6 +1092,21 @@ export const AllTypesProps: Record<string,any> = {
 
 	},
 	Mutation:{
+		confirmDataExport:{
+			data:"ConfirmDataExportInput"
+		},
+		deleteDataExportJob:{
+
+		},
+		issueDataExportDownloadToken:{
+
+		},
+		requestDataExportChallenge:{
+			data:"RequestDataExportChallengeInput"
+		},
+		resendDataExportChallengeCode:{
+			data:"ResendDataExportChallengeInput"
+		},
 		activateTwoFactor:{
 			data:"TwoFactorCodeInput"
 		},
@@ -2240,6 +2271,9 @@ export const AllTypesProps: Record<string,any> = {
 		statement:"SignedDigitalDocumentInput"
 	},
 	Query:{
+		dataExportJobs:{
+			options:"PaginationInput"
+		},
 		agreementTemplates:{
 
 		},
@@ -3357,6 +3391,65 @@ export const AllTypesProps: Record<string,any> = {
 }
 
 export const ReturnTypes: Record<string,any> = {
+	DataExportChallenge:{
+		challengeToken:"String",
+		cooldownSeconds:"Int",
+		expiresSeconds:"Int",
+		maskedEmail:"String",
+		method:"DataExportChallengeMethod"
+	},
+	DataExportConfig:{
+		attachmentsAvailable:"Boolean",
+		availableSections:"DataExportSection",
+		downloadTokenTtlSeconds:"Int",
+		fileTtlSeconds:"Int",
+		maskedEmail:"String",
+		verificationAvailable:"Boolean",
+		verificationMethod:"DataExportChallengeMethod"
+	},
+	DataExportDownloadToken:{
+		downloadPath:"String",
+		downloadUrl:"String",
+		expiresSeconds:"Int"
+	},
+	DataExportJob:{
+		checksumSha256:"String",
+		completedAt:"DateTime",
+		createdAt:"DateTime",
+		createdByUsername:"String",
+		dateFrom:"DateTime",
+		dateTo:"DateTime",
+		downloadCount:"Int",
+		errorCode:"String",
+		errorMessage:"String",
+		expiresAt:"DateTime",
+		fileName:"String",
+		id:"String",
+		includeAttachments:"Boolean",
+		includeDocumentFiles:"Boolean",
+		lastDownloadedAt:"DateTime",
+		progressMessage:"String",
+		progressPercent:"Int",
+		sections:"DataExportSection",
+		sizeBytes:"String",
+		startedAt:"DateTime",
+		status:"DataExportJobStatus",
+		summary:"DataExportSummary",
+		tableFormat:"DataExportTableFormat",
+		verificationMethod:"DataExportChallengeMethod"
+	},
+	DataExportSummary:{
+		attachmentCount:"Int",
+		pdfCount:"Int",
+		totalRows:"Int",
+		warningCount:"Int"
+	},
+	PaginatedDataExportJobsPaginationResult:{
+		currentPage:"Int",
+		items:"DataExportJob",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
 	AccessGrant:{
 		action:"String",
 		resource:"String"
@@ -6357,6 +6450,11 @@ export const ReturnTypes: Record<string,any> = {
 		username:"String"
 	},
 	Mutation:{
+		confirmDataExport:"DataExportJob",
+		deleteDataExportJob:"DataExportJob",
+		issueDataExportDownloadToken:"DataExportDownloadToken",
+		requestDataExportChallenge:"DataExportChallenge",
+		resendDataExportChallengeCode:"DataExportChallenge",
 		activateTwoFactor:"Boolean",
 		addAppsPublisher:"AppsPublisher",
 		addBranchWhitelist:"Branch",
@@ -7454,6 +7552,8 @@ export const ReturnTypes: Record<string,any> = {
 		transactionId:"String"
 	},
 	Query:{
+		dataExportConfig:"DataExportConfig",
+		dataExportJobs:"PaginatedDataExportJobsPaginationResult",
 		agreementTemplates:"AgreementTemplate",
 		agreements:"PaginatedAgreementsPaginationResult",
 		appsCatalogPackageAbout:"CatalogAppAbout",

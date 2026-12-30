@@ -358,6 +358,38 @@ export interface CooperativeCharters {
   username: string;
 }
 
+export interface DataExportJobs {
+  checksum_sha256: string | null;
+  completed_at: Timestamp | null;
+  coopname: string;
+  created_at: Generated<Timestamp>;
+  created_by_user_id: string;
+  created_by_username: string;
+  date_from: Timestamp | null;
+  date_to: Timestamp | null;
+  download_count: Generated<number>;
+  error_code: string | null;
+  error_message: string | null;
+  expires_at: Timestamp | null;
+  file_name: string | null;
+  file_rel_path: string | null;
+  id: Generated<string>;
+  include_attachments: Generated<boolean>;
+  include_document_files: Generated<boolean>;
+  last_downloaded_at: Timestamp | null;
+  mime_type: string | null;
+  progress_message: string | null;
+  progress_percent: Generated<number>;
+  sections: Generated<Json>;
+  size_bytes: Int8 | null;
+  started_at: Timestamp | null;
+  status: string;
+  summary: Json | null;
+  table_format: string;
+  updated_at: Generated<Timestamp>;
+  verification_method: string;
+}
+
 export interface DecisionDeclineReasons {
   coopname: string;
   created_at: Generated<Timestamp>;
@@ -1248,6 +1280,7 @@ export interface DB {
   chairman_approvals: ChairmanApprovals;
   consumer_dedup: ConsumerDedup;
   cooperative_charters: CooperativeCharters;
+  data_export_jobs: DataExportJobs;
   decision_decline_reasons: DecisionDeclineReasons;
   draft_templates: DraftTemplates;
   draft_translations: DraftTranslations;
