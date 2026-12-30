@@ -173,7 +173,10 @@ export class AuthInteractor {
         throw DomainError.unauthorized('AUTH_USER_NOT_FOUND');
       }
 
-      await this.tokenApplicationService.findOneAndDelete(data.refresh_token, tokenTypes.REFRESH);
+      const deleted = await this.tokenApplicationService.findOneAndDelete(data.refresh_token, tokenTypes.REFRESH);
+      if (!deleted) {
+        throw DomainError.unauthorized('AUTH_UPDATE_UNKNOWN_ERROR');
+      }
       const tokens = await this.tokenApplicationService.generateAuthTokens(user.id);
 
       const account = await this.accountDomainService.getAccount(user.username);
