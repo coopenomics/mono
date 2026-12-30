@@ -65,7 +65,14 @@ export class AccessRolesService {
     const platform = this.registry
       .platformRoles()
       .map((role) => this.platformView(role, installed))
-      .filter((role) => role.permissions.length > 0);
+      // Общая роль остаётся в перечне, пока у неё есть полномочия или держатели:
+      // назначение переживает выключение приложения, и председатель должен
+      // видеть его и мочь снять, даже когда вклад приложений временно пуст.
+      .filter(
+        (role) =>
+          role.permissions.length > 0 ||
+          active.some((row) => row.role === role.key && row.extension_name === null)
+      );
     const own = this.registry
       .list()
       .filter((role) => this.isActive(role.extensionName, installed))

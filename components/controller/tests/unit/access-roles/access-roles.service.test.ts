@@ -232,6 +232,21 @@ describe('перечень ролей', () => {
     expect(roles[0].assignments.map((row) => row.username)).toEqual(['ivan', 'petr']);
   });
 
+  // access.roles.side.12
+  it('общая роль с держателем остаётся в перечне, даже когда приложения забрали вклад', async () => {
+    const { service, rows } = makeService({ installed: [] });
+    rows.push({
+      username: 'ivan',
+      role: 'accountant',
+      extension_name: null,
+      assigned_by: 'ant',
+      assigned_at: new Date(0),
+    });
+    const role = (await service.list()).find((item) => item.key === 'accountant');
+    expect(role).toMatchObject({ key: 'accountant', extension_name: 'platform', permissions: [] });
+    expect(role?.assignments.map((row) => row.username)).toEqual(['ivan']);
+  });
+
   // access.roles.side.09
   it('роль приложения, которое не установлено, не показывается и не назначается', async () => {
     const { service, repository } = makeService({ installed: [] });
