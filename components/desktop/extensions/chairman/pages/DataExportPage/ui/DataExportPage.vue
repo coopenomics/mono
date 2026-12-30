@@ -255,6 +255,7 @@ import {
 import { WalletCard } from 'src/shared/ui/domain';
 import { Zeus } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
+import { extractErrorCodes, extractGraphQLErrorMessages } from 'src/shared/api/errors';
 import { env } from 'src/shared/config';
 import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
@@ -512,7 +513,7 @@ onMounted(async () => {
 function goToProfileSecurity(): void {
   const coopname = systemStore.info?.coopname;
   if (!coopname) return;
-  void router.push(`/${coopname}/user/settings`);
+  void router.push({ name: 'user-settings', params: { coopname } });
 }
 
 function openDrawer(job: IDataExportJob): void {
@@ -553,6 +554,14 @@ async function onResendCode(): Promise<void> {
     });
     SuccessAlert(t('chairman.dataExportPage.confirmDialog.resendSuccess'));
   } catch (e) {
+    const codes = extractErrorCodes(e);
+    if (
+      codes.includes('DATA_EXPORT_CHALLENGE_EXPIRED') ||
+      codes.includes('DATA_EXPORT_CHALLENGE_RESEND_LIMIT')
+    ) {
+      confirmDialogOpen.value = false;
+      activeChallenge.value = null;
+    }
     FailAlert(e);
   } finally {
     resendingCode.value = false;
@@ -573,7 +582,18 @@ async function onConfirmCode(verificationCode: string): Promise<void> {
     SuccessAlert(t('chairman.dataExportPage.confirmDialog.startedSuccess'));
     await loadJobs(true);
   } catch (e: unknown) {
-    confirmError.value = e instanceof Error ? e.message : t('chairman.dataExportPage.confirmDialog.invalidCode');
+    const codes = extractErrorCodes(e);
+    if (
+      codes.includes('DATA_EXPORT_CHALLENGE_TOO_MANY_ATTEMPTS') ||
+      codes.includes('DATA_EXPORT_CHALLENGE_EXPIRED')
+    ) {
+      confirmDialogOpen.value = false;
+      activeChallenge.value = null;
+      FailAlert(e);
+      return;
+    }
+    confirmError.value =
+      extractGraphQLErrorMessages(e) || t('chairman.dataExportPage.confirmDialog.invalidCode');
   } finally {
     confirmingExport.value = false;
   }

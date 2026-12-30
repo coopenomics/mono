@@ -122,6 +122,15 @@ watch(
   },
 );
 
+watch(
+  () => props.errorText,
+  (next) => {
+    if (next) {
+      code.value = '';
+    }
+  },
+);
+
 function onVisibleChange(value: boolean): void {
   emit('update:modelValue', value);
 }

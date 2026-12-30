@@ -62,6 +62,9 @@ export class DataExportArtifactStoreService {
   /** Формирует относительные пути временного (.part) и финального файла для задания. */
   buildJobPaths(jobId: string): { partRelPath: string; finalRelPath: string; partAbsPath: string; finalAbsPath: string } {
     const safeId = jobId.replace(/[^a-zA-Z0-9-]/g, '');
+    if (!safeId) {
+      throw DomainError.badRequest('DATA_EXPORT_ARTIFACT_MISSING');
+    }
     const finalRelPath = `${safeId}.zip`;
     const partRelPath = `${safeId}.zip.part`;
     return {

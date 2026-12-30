@@ -141,10 +141,12 @@ export class DataExportWorkerService implements OnModuleInit {
     } catch (e) {
       await this.artifactStore.deleteIfExists(paths.partRelPath);
       await this.artifactStore.deleteIfExists(paths.finalRelPath);
-      const errorCode = e instanceof DomainError ? e.code : 'DATA_EXPORT_BUILD_FAILED';
-      const errorMessage = e instanceof Error ? e.message : String(e);
-      this.logger.error(`Ошибка сборки архива выгрузки ${job.id}: ${errorCode} — ${errorMessage}`);
-      await this.jobsRepo.markFailed(job.id, errorCode, errorMessage);
+      const isDomain = e instanceof DomainError;
+      const errorCode = isDomain ? e.code : 'DATA_EXPORT_BUILD_FAILED';
+      const rawMessage = e instanceof Error ? e.message : String(e);
+      const userMessage = isDomain ? rawMessage : t('errors.DATA_EXPORT_BUILD_FAILED');
+      this.logger.error(`Ошибка сборки архива экспорта ${job.id}: ${errorCode} — ${rawMessage}`);
+      await this.jobsRepo.markFailed(job.id, errorCode, userMessage);
     }
   }
 }
