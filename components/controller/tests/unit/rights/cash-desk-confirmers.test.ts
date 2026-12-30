@@ -24,7 +24,7 @@ describe('кто подтверждает платежи', () => {
   it('председатель и держатели роли «Кассир» стола кассира; председатель с ролью — один раз', async () => {
     const roles = holders(['kassa', 'ant']);
     expect(await cashDeskConfirmers(accounts(['ant']), roles)).toEqual(['ant', 'kassa']);
-    expect(roles.holdersOf).toHaveBeenCalledWith('cashier', 'cashier');
+    expect(roles.holdersOf).toHaveBeenCalledWith('core', 'cashier');
   });
 
   it('кооператив без кассиров — задача председателю; без председателя и кассиров — никому', async () => {

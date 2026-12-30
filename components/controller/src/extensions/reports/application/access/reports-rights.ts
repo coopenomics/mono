@@ -3,7 +3,6 @@ import {
   councilRolesOf,
   desktopGrantsOf,
   type AppRights,
-  type AssignableRole,
   type AttachedRole,
   type CouncilRole,
   type RightsCaller,
@@ -66,7 +65,7 @@ export const reportsRightsTable: RightsTable<ReportsRole, never> = {
 };
 
 /** Чтение стола словами — общее для бухгалтера и ревизора. */
-const READ_PERMISSIONS: AssignableRole['permissions'] = [
+const READ_PERMISSIONS: AttachedRole['permissions'] = [
   { title: t('reports.roles.accountant.permissions.reports'), access: 'read', rights: ['Report:read'] },
   { title: t('reports.roles.accountant.permissions.requisites'), access: 'read', rights: ['ReportRequisites:read'] },
   { title: t('reports.roles.accountant.permissions.calendar'), access: 'read', rights: ['ReportCalendar:read'] },
@@ -74,12 +73,10 @@ const READ_PERMISSIONS: AssignableRole['permissions'] = [
   { title: t('reports.roles.accountant.permissions.registries'), access: 'read', rights: ['Registry:read'] },
 ];
 
-/** Роли стола, которые председатель назначает пайщикам. */
-export const reportsAssignableRoles: readonly AssignableRole<'accountant'>[] = [
+/** Вклад стола бухгалтера в общие роли: бухгалтер ведёт стол, ревизор его читает. */
+export const reportsAttachedRoles: readonly AttachedRole<'accountant' | 'auditor'>[] = [
   {
     key: 'accountant',
-    title: t('reports.roles.accountant.title'),
-    description: t('reports.roles.accountant.description'),
     permissions: [
       ...READ_PERMISSIONS,
       { title: t('reports.roles.accountant.permissions.drafts'), access: 'write', rights: ['Report:draft', 'Report:generate'] },
@@ -91,10 +88,8 @@ export const reportsAssignableRoles: readonly AssignableRole<'accountant'>[] = [
       { title: t('reports.roles.accountant.permissions.fundSettings'), access: 'write', rights: ['FundSettings:manage'] },
     ],
   },
+  { key: 'auditor', permissions: READ_PERMISSIONS },
 ];
-
-/** Роли других приложений, которым стол даёт права: ревизор читает стол целиком. */
-export const reportsAttachedRoles: readonly AttachedRole<'auditor'>[] = [{ key: 'auditor', permissions: READ_PERMISSIONS }];
 
 /**
  * Описание прав Стола бухгалтера: по нему работают общий гард операций
@@ -104,7 +99,6 @@ export const reportsAttachedRoles: readonly AttachedRole<'auditor'>[] = [{ key: 
 export class ReportsRights implements AppRights<ReportsRole, never>, OnModuleInit {
   readonly extensionName = REPORTS_DESKTOP_NAME;
   readonly table = reportsRightsTable;
-  readonly assignableRoles = reportsAssignableRoles;
   readonly attachedRoles = reportsAttachedRoles;
 
   constructor(
@@ -113,7 +107,6 @@ export class ReportsRights implements AppRights<ReportsRole, never>, OnModuleIni
   ) {}
 
   onModuleInit(): void {
-    this.roleAssignments.declare(REPORTS_DESKTOP_NAME, this.assignableRoles);
     this.roleAssignments.attach(REPORTS_DESKTOP_NAME, this.attachedRoles);
     this.grantsRegistry.register(desktopGrantsOf(this));
   }

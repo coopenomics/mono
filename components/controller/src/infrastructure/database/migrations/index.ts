@@ -26,6 +26,7 @@ import { CoreBillingBalanceAlerts1798196570002 } from './1798196570002-billing-b
 import { CoreBlockchainActionsJsonbIndexes1798300000000 } from './1798300000000-blockchain-actions-jsonb-indexes';
 import { CorePermissionHistory1798476464007 } from './1798476464007-permission-history';
 import { CoreAgendaComments1798561400851 } from './1798561400851-agenda-comments';
+import { CoreRoleAssignmentsScope1798610000000 } from './1798610000000-role-assignments-scope';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -52,4 +53,4 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CoreBillingPaymentLogCreatedAt1795893595065, CoreAppsBusOutbox1796053525145,
   CorePowersOfAttorneyRegistry1796281216691, CoreDropRemovedExtensionTables1796558150049,
   CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985, CoreBillingBalanceAlerts1798196570002,
-  CoreBlockchainActionsJsonbIndexes1798300000000, CorePermissionHistory1798476464007, CoreAgendaComments1798561400851];
+  CoreBlockchainActionsJsonbIndexes1798300000000, CorePermissionHistory1798476464007, CoreAgendaComments1798561400851, CoreRoleAssignmentsScope1798610000000];

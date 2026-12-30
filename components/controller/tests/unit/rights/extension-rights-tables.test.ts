@@ -157,7 +157,7 @@ describe('права страниц столов расширений', () => {
     const rights = new ReportsRights(registry, roleAssignments);
     expect(await grantsOf(rights, accountant)).toEqual(expect.arrayContaining(await grantsOf(rights, chairman)));
     rights.onModuleInit();
-    expect(roleAssignments.declare).toHaveBeenCalledWith('reports', [expect.objectContaining({ key: 'accountant' })]);
+    expect(roleAssignments.attach).toHaveBeenCalledWith('reports', expect.arrayContaining([expect.objectContaining({ key: 'accountant' })]));
   });
 
   // access.roles.happy.13
@@ -167,7 +167,7 @@ describe('права страниц столов расширений', () => {
     const rights = new ReportsRights(registry, assignments);
     expect((await grantsOf(rights, auditor)).sort()).toEqual(['Registry:read', 'Report:read', 'ReportCalendar:read', 'ReportRequisites:read', 'WithheldTax:read']);
     rights.onModuleInit();
-    expect(assignments.attach).toHaveBeenCalledWith('reports', [expect.objectContaining({ key: 'auditor' })]);
+    expect(assignments.attach).toHaveBeenCalledWith('reports', expect.arrayContaining([expect.objectContaining({ key: 'auditor' })]));
   });
 
   // access.roles.side.08

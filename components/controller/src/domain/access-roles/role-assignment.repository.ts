@@ -3,7 +3,8 @@ export interface RoleAssignmentData {
   id: number;
   coopname: string;
   username: string;
-  extension_name: string;
+  /** Приложение собственной роли; `null` — общая роль платформы. */
+  extension_name: string | null;
   role: string;
   assigned_by: string;
   assigned_at: Date;
@@ -20,8 +21,8 @@ export interface RoleAssignmentRepository {
   findActive(coopname: string): Promise<RoleAssignmentData[]>;
   /** Назначить роль. `false` — у пайщика эта роль уже есть. */
   assign(data: Omit<RoleAssignmentData, 'id' | 'assigned_at'>): Promise<boolean>;
-  /** Снять роль. `false` — действующего назначения нет. */
-  revoke(coopname: string, username: string, role: string, revokedBy: string): Promise<boolean>;
+  /** Снять роль в её области: `extensionName` — приложение собственной роли, `null` — общая роль. `false` — действующего назначения нет. */
+  revoke(coopname: string, username: string, role: string, extensionName: string | null, revokedBy: string): Promise<boolean>;
 }
 
 export const ROLE_ASSIGNMENT_REPOSITORY = Symbol('RoleAssignmentRepository');

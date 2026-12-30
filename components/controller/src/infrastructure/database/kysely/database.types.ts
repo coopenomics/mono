@@ -992,7 +992,7 @@ export interface RoleAssignments {
   assigned_at: Generated<Timestamp>;
   assigned_by: string;
   coopname: string;
-  extension_name: string;
+  extension_name: string | null;
   id: Generated<number>;
   revoked_at: Timestamp | null;
   revoked_by: string | null;

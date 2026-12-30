@@ -278,19 +278,21 @@ describe('назначаемая роль «кассир» (C28-90)', () => {
     expect(await grantsFor(candidate)).not.toContain('Payment:read:all');
   });
 
-  // access.roles.happy.08 — правка 16.10.2026: роль кассира числится за столом кассира.
-  it('ядро объявляет роль кассира под столом кассира, ревизора — под столом совета', () => {
+  // access.roles.happy.08 — роль кассира и ревизора ядро дополняет как общие роли платформы.
+  it('ядро привязывает полномочия кассира и ревизора к общим ролям платформы', () => {
     const { rights, roleAssignments } = makeGuard();
     rights.onModuleInit();
-    expect(roleAssignments.declare).toHaveBeenCalledTimes(2);
-    expect(roleAssignments.declare).toHaveBeenCalledWith('cashier', [expect.objectContaining({ key: 'cashier' })]);
-    expect(roleAssignments.declare).toHaveBeenCalledWith('soviet', [expect.objectContaining({ key: 'auditor' })]);
+    expect(roleAssignments.attach).toHaveBeenCalledTimes(1);
+    expect(roleAssignments.attach).toHaveBeenCalledWith('core', [
+      expect.objectContaining({ key: 'cashier' }),
+      expect.objectContaining({ key: 'auditor' }),
+    ]);
   });
 
-  it('назначенные роли ядра читаются с обоих столов, повтор ключа роль не удваивает', async () => {
+  it('назначенные общие роли ядра читаются одним запросом, повтор ключа роль не удваивает', async () => {
     const { rights, roleAssignments } = makeGuard(CASHIER);
     expect(await rights.roles(participant)).toEqual(['account', 'participant', 'cashier']);
-    expect(roleAssignments.rolesOf.mock.calls.map(([app]) => app).sort()).toEqual(['cashier', 'soviet']);
+    expect(roleAssignments.rolesOf.mock.calls.map(([app]) => app)).toEqual(['core']);
   });
 
   // access.roles.happy.10

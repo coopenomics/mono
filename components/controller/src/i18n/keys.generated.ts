@@ -4,6 +4,10 @@
 
 /* eslint-disable */
 export type MessageKey =
+  | 'accessRoles.contributors.expenses'
+  | 'accessRoles.platformTitle'
+  | 'accessRoles.roles.accountant.description'
+  | 'accessRoles.roles.accountant.title'
   | 'accessRoles.roles.auditor.description'
   | 'accessRoles.roles.auditor.permissions.documents'
   | 'accessRoles.roles.auditor.permissions.expenses'
@@ -1512,6 +1516,10 @@ export type MessageKey =
   | 'reports.zeroReportEdits.sfrRegNumberFormat'
   | 'sberpoll.payment.defaultDescription'
   | 'sberpoll.payment.purposeWithMarker'
+  | 'sberpoll.roles.accountant.permissions.read'
+  | 'sberpoll.roles.cashier.permissions.read'
+  | 'sberpoll.roles.cashier.permissions.resolve'
+  | 'sberpoll.roles.cashier.permissions.sync'
   | 'sberpoll.settings.envLabel'
   | 'sberpoll.settings.envNote'
   | 'sberpoll.settings.placeholderAccountNumber'
@@ -1594,7 +1602,9 @@ export type MessageKey =
 
 export type MessageBranch =
   | 'accessRoles'
+  | 'accessRoles.contributors'
   | 'accessRoles.roles'
+  | 'accessRoles.roles.accountant'
   | 'accessRoles.roles.auditor'
   | 'accessRoles.roles.auditor.permissions'
   | 'accessRoles.roles.cashier'
@@ -1876,6 +1886,11 @@ export type MessageBranch =
   | 'reports.zeroReportEdits'
   | 'sberpoll'
   | 'sberpoll.payment'
+  | 'sberpoll.roles'
+  | 'sberpoll.roles.accountant'
+  | 'sberpoll.roles.accountant.permissions'
+  | 'sberpoll.roles.cashier'
+  | 'sberpoll.roles.cashier.permissions'
   | 'sberpoll.settings'
   | 'sdkClient'
   | 'sdkClient.error'
