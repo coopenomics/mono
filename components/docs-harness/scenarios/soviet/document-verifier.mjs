@@ -42,7 +42,7 @@ export default async ({ page, context, shot, expect }) => {
   await download.saveAs(archivePath);
 
   await openPage(page, SOVIET('documents/verifier'), 'Верификатор документов');
-  await page.waitForSelector('.doc-verifier .file-uploader__native', { timeout: 30000 });
+  await page.waitForSelector('.doc-verifier .file-uploader__drop', { timeout: 30000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await shot(

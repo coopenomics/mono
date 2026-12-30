@@ -145,6 +145,9 @@ export default async ({ page, context, shot, expect }) => {
   await page.locator('button:has-text("Далее: СберБизнес и Redirect URI")').click();
   await page.waitForSelector('text=Redirect URI для карточки Sber API', { timeout: 20000 });
   await page.waitForTimeout(500);
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(300);
   await shot(
     page,
     '02-sber-api',
@@ -154,6 +157,9 @@ export default async ({ page, context, shot, expect }) => {
   await page.locator('button:has-text("Далее: ключи приложения")').click();
   await page.waitForSelector('text=Client ID', { timeout: 20000 });
   await page.waitForTimeout(500);
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, 160);
+  await page.waitForTimeout(300);
   await shot(
     page,
     '03-keys',
@@ -175,7 +181,7 @@ export default async ({ page, context, shot, expect }) => {
   try {
     const p12 = generateP12(tmpDir);
     await page.locator('input.sberpoll-hidden-file').setInputFiles(p12);
-    await page.locator('.sberpoll-step .q-field:has-text("Пароль сертификата") input').first().fill('DocTest2026!');
+    await page.locator('.sberpoll-row').filter({ hasText: 'Пароль сертификата' }).locator('input').first().fill('DocTest2026!');
     await page.waitForTimeout(500);
     const saveCert = page.locator('button:has-text("Сохранить сертификат и перейти ко входу")');
     await expect(saveCert, 'кнопка сохранения сертификата не появилась').toBeVisible({ timeout: 15000 });
