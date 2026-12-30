@@ -141,25 +141,7 @@ export class ForceRecoveryService {
   async authorize(input: ForceRecoveryAuthorizeInput): Promise<ForceRecoveryAuthorization> {
     const { targetId, initiatorId } = input;
     const user = await this.users.getUserByUsername(targetId);
-
-    let consentVia: ForceRecoveryConsentVia | null = null;
-    if (await this.consent.consumeGranted(targetId, initiatorId)) {
-      consentVia = ForceRecoveryConsentVia.ParticipantMagicLink;
-    } else if (input.assemblyDecisionTxId && TX_ID_RE.test(input.assemblyDecisionTxId)) {
-      const decision = await this.assembly.findByTransactionId(input.assemblyDecisionTxId).catch((e) => {
-        this.logger.warn(`force-recovery: решение собрания не прочитано (${input.assemblyDecisionTxId}): ${e instanceof Error ? e.message : String(e)}`);
-        return null;
-      });
-      const valid =
-        !!decision &&
-        decision.coopname === config.coopname &&
-        decision.quorumPassed &&
-        decisionMentionsUser(decision, user);
-      if (valid) consentVia = ForceRecoveryConsentVia.AssemblyDecision;
-      else if (input.assemblyDecisionTxId) throw await this.deny(ForceRecoveryDenialReason.AssemblyDecisionInvalid, input);
-    }
-
-    if (!consentVia) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
+    const consentVia = await this.resolveConsentVia(input, user);
 
     // Стратегия «решение совета»: доступ такому пайщику восстанавливает совет своим
     // порядком — единолично, пусть и с согласием пайщика, председатель его не сбрасывает.
@@ -171,25 +153,7 @@ export class ForceRecoveryService {
     // Сброс доводим до конца сразу: ссылка восстановления уходит пайщику, старый ключ и
     // сессии гасятся. Саму смену ключа/пароля/vault завершит confirm по этой ссылке
     // (вариант forceRecovery в токене не спрашивает TOTP и передаёт trigger force_recovery).
-    let revocation: { sessionsRevoked: number };
-    try {
-      await this.recovery.issueForceRecoveryLink({
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        subscriber_id: user.subscriber_id,
-      });
-      revocation = await this.keyRevocation.revoke({
-        targetId: user.username,
-        subjectId: user.id,
-        reason: 'force_recovery',
-        chairmanId: initiatorId,
-        ip: input.ip ?? null,
-      });
-    } catch (error) {
-      this.logger.error(`force-recovery: сброс не доведён (target=${targetId}): ${error instanceof Error ? error.message : String(error)}`);
-      throw error;
-    }
+    const revocation = await this.completeReset(user, input);
 
     await this.audit.record({
       event: 'ForceRecoveryAuthorized',
@@ -211,6 +175,67 @@ export class ForceRecoveryService {
       `force-recovery авторизован и сброшен: target=${targetId} via=${consentVia} sessions=${revocation.sessionsRevoked}`,
     );
     return { authorized: true, consentVia, triggeredBy: 'chairman' };
+  }
+
+  /** Канал согласия: одноразовая отметка пайщика либо проверенное решение собрания. */
+  private async resolveConsentVia(
+    input: ForceRecoveryAuthorizeInput,
+    user: { username: string; email: string },
+  ): Promise<ForceRecoveryConsentVia> {
+    if (await this.consent.consumeGranted(input.targetId, input.initiatorId)) {
+      return ForceRecoveryConsentVia.ParticipantMagicLink;
+    }
+    if (!input.assemblyDecisionTxId) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
+    if (!TX_ID_RE.test(input.assemblyDecisionTxId)) throw await this.deny(ForceRecoveryDenialReason.NoConsent, input);
+
+    const decision = await this.loadAssemblyDecision(input.assemblyDecisionTxId);
+    if (decision && this.isDecisionValid(decision, user)) return ForceRecoveryConsentVia.AssemblyDecision;
+    throw await this.deny(ForceRecoveryDenialReason.AssemblyDecisionInvalid, input);
+  }
+
+  private async loadAssemblyDecision(txId: string): Promise<ForceRecoveryAssemblyDecision | null> {
+    try {
+      return await this.assembly.findByTransactionId(txId);
+    } catch (e) {
+      this.logger.warn(`force-recovery: решение собрания не прочитано (${txId}): ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
+  }
+
+  private isDecisionValid(
+    decision: ForceRecoveryAssemblyDecision,
+    user: { username: string; email: string },
+  ): boolean {
+    return (
+      decision.coopname === config.coopname &&
+      decision.quorumPassed &&
+      decisionMentionsUser(decision, user)
+    );
+  }
+
+  /** Выпустить ссылку восстановления и погасить старый ключ и сессии пайщика. */
+  private async completeReset(
+    user: { id: string; username: string; email: string; subscriber_id: string },
+    input: ForceRecoveryAuthorizeInput,
+  ): Promise<{ sessionsRevoked: number }> {
+    try {
+      await this.recovery.issueForceRecoveryLink({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        subscriber_id: user.subscriber_id,
+      });
+      return await this.keyRevocation.revoke({
+        targetId: user.username,
+        subjectId: user.id,
+        reason: 'force_recovery',
+        chairmanId: input.initiatorId,
+        ip: input.ip ?? null,
+      });
+    } catch (error) {
+      this.logger.error(`force-recovery: сброс не доведён (target=${input.targetId}): ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
+    }
   }
 
   private async deny(reason: ForceRecoveryDenialReason, input: ForceRecoveryAuthorizeInput): Promise<ForbiddenException> {

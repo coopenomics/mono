@@ -283,49 +283,9 @@ cases:
     test: components/api-tests/src/coopid/recovery.test.ts
     status: written
 
-  - id: cid.rec.force.happy.01
-    level: backend
-    kind: happy
-    scenario: >
-      председатель запускает force-recovery по согласию пайщика (magic-link) или
-      по решению общего собрания из цепи (кворум пройден, принятый вопрос называет пайщика)
-    expect: >
-      согласие одноразовое; решение собрания проверяется по журналу действий и
-      meet_processed, а не по формату tx_id; ключ и сессии пайщика отзываются,
-      ему уходит ссылка принудительного восстановления
-    test: components/controller/src/application/auth-v2/force-recovery/force-recovery.service.spec.ts
-    status: written
-
-  - id: cid.rec.force.break.01
-    level: backend
-    kind: break
-    scenario: >
-      поддельный 64-hex tx_id, чужой кооператив, кворум не пройден или решение
-      не ссылается на этого пайщика
-    expect: >
-      отказ force_recovery_denied (403) с audit ForceRecoveryDenied; ссылка не
-      выдаётся, ключ и сессии не отзываются
-    test: components/controller/src/application/auth-v2/force-recovery/force-recovery.service.spec.ts
-    status: written
-
-  - id: cid.rec.force.side.01
-    level: backend
-    kind: side
-    scenario: >
-      пайщик подтверждает ссылку force-recovery, когда приложение-аутентификатор
-      (TOTP) включён
-    expect: >
-      код не спрашивается (контекст ссылки отдаёт two_factor_required=false), финализация
-      ротирует ключ, пароль и vault с trigger=force_recovery и аудитом KeyRotated
-    test: components/controller/src/application/auth-v2/recovery/recovery-confirm.service.spec.ts
-    status: written
-
-  - id: cid.rec.force.side.02
-    level: backend
-    kind: side
-    scenario: транзакция решения общего собрания в журнале действий
-    expect: >
-      находится meet::newgdecision; возвращаются только принятые вопросы с
-      раскрытыми текстами; без записи meet_processed остаются сырые данные действия
-    test: components/controller/tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts
-    status: written
+  # 30.12.2026 (04E-15): force-recovery закрыт юнит-тестами сервисов — решение
+  # собрания проверяется по цепи и журналу действий, ссылка идёт без TOTP с
+  # trigger=force_recovery. Внешний слой стенда сценарий force-recovery пока не
+  # обкатывает, поэтому отдельные backend-случаи здесь не заведены.
+  # См. force-recovery.service.spec.ts, recovery-confirm.service.spec.ts,
+  # recovery.service.spec.ts и tests/unit/auth-v2/force-recovery-assembly-verifier.test.ts.
