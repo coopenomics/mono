@@ -148,6 +148,8 @@ import { Avatar, BaseButton, BaseInput } from '@coopenomics/ui-kit';
 import { api as agendaApi } from 'src/entities/Agenda';
 import type { IAgendaComment, ICouncilMember } from 'src/entities/Agenda/model';
 import {
+  decodeUsernamesToDisplayMentions,
+  encodeDisplayMentionsToUsernames,
   findActiveMentionQuery,
   insertMentionAtQuery,
   parseMentionSegments,
@@ -180,6 +182,7 @@ const loadingEarlier = ref(false);
 const councilMembers = ref<ICouncilMember[]>([]);
 const draft = ref('');
 const sending = ref(false);
+const selectedMentionsByDisplayName = new Map<string, string>();
 
 const editingId = ref<string | null>(null);
 const editDraft = ref('');
@@ -225,7 +228,8 @@ function isChairmanRole(role: unknown): boolean {
 }
 
 function formatRelativeDate(value: unknown): string {
-  return formatToFromNow(String(value ?? ''));
+  const iso = value instanceof Date ? value.toISOString() : String(value ?? '');
+  return formatToFromNow(iso);
 }
 
 function bodySegmentsOf(body: string) {
@@ -272,7 +276,9 @@ function onDraftChanged(): void {
 
 function selectMention(member: ICouncilMember): void {
   if (!activeMention.value) return;
-  const { text, cursorPosition } = insertMentionAtQuery(draft.value, activeMention.value, member.username);
+  const label = member.display_name.trim() || member.username;
+  selectedMentionsByDisplayName.set(label.toLowerCase(), member.username);
+  const { text, cursorPosition } = insertMentionAtQuery(draft.value, activeMention.value, label);
   draft.value = text;
   activeMention.value = null;
   mentionIndex.value = 0;
@@ -416,11 +422,13 @@ async function sendMessage(): Promise<void> {
   if (!text || sending.value) return;
   sending.value = true;
   try {
+    const encodedBody = encodeDisplayMentionsToUsernames(text, councilMembers.value, selectedMentionsByDisplayName);
     const created = await agendaApi.createAgendaComment({
       decision_id: props.decisionId,
-      body: text,
+      body: encodedBody,
     });
     draft.value = '';
+    selectedMentionsByDisplayName.clear();
     activeMention.value = null;
     if (!comments.value.some((c) => c.id === created.id)) {
       comments.value = [...comments.value, created];
@@ -438,7 +446,7 @@ async function sendMessage(): Promise<void> {
 
 function startEdit(comment: IAgendaComment): void {
   editingId.value = comment.id;
-  editDraft.value = comment.body;
+  editDraft.value = decodeUsernamesToDisplayMentions(comment.body, memberNamesByUsername.value);
 }
 
 function cancelEdit(): void {
@@ -452,7 +460,8 @@ async function saveEdit(): Promise<void> {
   if (!id || !text || savingEdit.value) return;
   savingEdit.value = true;
   try {
-    const updated = await agendaApi.updateAgendaComment({ id, body: text });
+    const encodedBody = encodeDisplayMentionsToUsernames(text, councilMembers.value);
+    const updated = await agendaApi.updateAgendaComment({ id, body: encodedBody });
     comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c));
     cancelEdit();
     SuccessAlert(t('questions.discussion.updateSuccess'));

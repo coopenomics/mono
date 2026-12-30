@@ -5,7 +5,16 @@ export interface MentionSegment {
   displayName?: string;
 }
 
+export interface MentionMember {
+  username: string;
+  display_name: string;
+}
+
 const MENTION_TOKEN_REGEX = /(^|[\s(«"'[.,;:!?])(@([a-z1-5.]{1,13}))\b/g;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
  * Разбивает текст сообщения на безопасные сегменты (обычный текст и упоминания
@@ -81,19 +90,72 @@ export function findActiveMentionQuery(text: string, cursorPosition: number): Ac
 }
 
 /**
- * Подставляет выбранное `@username ` вместо текущего фрагмента ввода после `@`.
+ * Подставляет выбранное `@ФИО ` (или метку) вместо текущего фрагмента ввода после `@`.
  */
 export function insertMentionAtQuery(
   text: string,
   active: ActiveMentionQuery,
-  username: string,
+  label: string,
 ): { text: string; cursorPosition: number } {
   const before = text.slice(0, active.startIndex);
   const after = text.slice(active.endIndex);
-  const inserted = `@${username} `;
+  const inserted = `@${label} `;
   const nextText = `${before}${inserted}${after}`;
   return {
     text: nextText,
     cursorPosition: before.length + inserted.length,
   };
+}
+
+/**
+ * Переводит человекочитаемые `@ФИО` из редактора в канонические `@username`
+ * перед отправкой сообщения на сервер.
+ */
+export function encodeDisplayMentionsToUsernames(
+  text: string,
+  members: readonly MentionMember[],
+  preferredByDisplayName?: ReadonlyMap<string, string>,
+): string {
+  if (!text || members.length === 0) return text;
+
+  const usernameByKey = new Map<string, string>();
+  const uniqueNames: string[] = [];
+
+  for (const member of members) {
+    const cleanName = member.display_name.trim();
+    if (!cleanName) continue;
+    const key = cleanName.toLowerCase();
+    if (!usernameByKey.has(key)) {
+      usernameByKey.set(key, preferredByDisplayName?.get(key) ?? member.username);
+      uniqueNames.push(cleanName);
+    }
+  }
+
+  if (uniqueNames.length === 0) return text;
+
+  // Сначала проверяем более длинные ФИО, чтобы короткое имя не перекрыло полное.
+  const sortedNames = [...uniqueNames].sort((a, b) => b.length - a.length);
+  const pattern = sortedNames.map(escapeRegExp).join('|');
+  const regex = new RegExp(`(^|[\\s(«"'[.,;:!?])@(${pattern})(?=$|[^a-zA-Zа-яА-ЯёЁ0-9_])`, 'gi');
+
+  return text.replace(regex, (full, prefix: string, matchedName: string) => {
+    const username = usernameByKey.get(matchedName.toLowerCase());
+    if (!username) return full;
+    return `${prefix}@${username}`;
+  });
+}
+
+/**
+ * Переводит сохранённые на сервере `@username` обратно в человекочитаемые `@ФИО`
+ * при открытии сообщения на редактирование.
+ */
+export function decodeUsernamesToDisplayMentions(
+  body: string,
+  memberNamesByUsername: ReadonlyMap<string, string>,
+): string {
+  if (!body || memberNamesByUsername.size === 0) return body;
+
+  return parseMentionSegments(body, memberNamesByUsername)
+    .map((segment) => (segment.type === 'mention' && segment.displayName ? `@${segment.displayName}` : segment.value))
+    .join('');
 }
