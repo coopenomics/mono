@@ -35,9 +35,10 @@ const infoComponent = computed(() => {
 
 <style scoped>
 .question-details__title {
-  font-size: var(--p-fs-h3, 15px);
+  font-size: var(--p-fs-h2, 18px);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--p-lh-h2, 1.3);
+  letter-spacing: var(--p-ls-h2, -0.012em);
   color: var(--p-ink);
   overflow-wrap: anywhere;
 }

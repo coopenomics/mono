@@ -1,4 +1,4 @@
-import { ObjectType, Field } from '@nestjs/graphql';
+import { ObjectType, Field, Int } from '@nestjs/graphql';
 import type { AgendaWithDocumentsDomainInterface } from '~/domain/agenda/interfaces/agenda-with-documents-domain.interface';
 import { BlockchainActionDTO } from '../../common/dto/blockchain-action.dto';
 import { BlockchainDecisionDTO } from './blockchain-decision.dto';
@@ -22,12 +22,24 @@ export class AgendaWithDocumentsDTO implements AgendaWithDocumentsDomainInterfac
   })
   documents!: DocumentPackageAggregateDTO;
 
+  @Field(() => Int, {
+    description: 'Количество сообщений в обсуждении вопроса',
+  })
+  comments_count!: number;
+
+  @Field(() => Int, {
+    description: 'Количество непрочитанных сообщений в обсуждении вопроса',
+  })
+  unread_comments_count!: number;
+
   constructor(
     data: AgendaWithDocumentsDomainInterface,
     usernameCertificate?: UserCertificateDomainInterface | null,
     votesForCertificates?: UserCertificateDomainInterface[],
     votesAgainstCertificates?: UserCertificateDomainInterface[],
-    councilMembersCount = 0
+    councilMembersCount = 0,
+    commentsCount = 0,
+    unreadCommentsCount = 0
   ) {
     this.table = new BlockchainDecisionDTO(
       data.table,
@@ -38,5 +50,7 @@ export class AgendaWithDocumentsDTO implements AgendaWithDocumentsDomainInterfac
     );
     this.action = new BlockchainActionDTO(data.action);
     this.documents = new DocumentPackageAggregateDTO(data.documents);
+    this.comments_count = commentsCount;
+    this.unread_comments_count = unreadCommentsCount;
   }
 }

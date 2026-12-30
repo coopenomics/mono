@@ -152,6 +152,9 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   { code: 'core', table: 'permission_history' },
   // Вопросы повестки, которые узел отслеживает (утверждение редакций и т. п.) — совету.
   { code: 'core', table: 'tracking_rules', staff_only: true },
+  // Обсуждения вопросов повестки совета и личные отметки прочтения (FF5-4).
+  { code: 'core', table: 'agenda_comments', staff_only: true },
+  { code: 'core', table: 'agenda_comment_reads', owner_field: 'username' },
   // Заявление о выходе из кооператива — пайщику и совету.
   { code: 'core', table: 'membership_exit_requests', owner_field: 'username' },
   // Входящие уведомления пайщика — ему (и совету).

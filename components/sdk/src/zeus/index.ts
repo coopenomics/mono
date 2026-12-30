@@ -1292,6 +1292,29 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on AddressSuggestion']?: Omit<ValueTypes["AddressSuggestion"], "...on AddressSuggestion">
 }>;
+	/** Сообщение в обсуждении вопроса повестки совета */
+["AgendaComment"]: AliasType<{
+	/** Отображаемое имя автора сообщения */
+	author_name?:boolean | `@${string}`,
+	/** Роль автора в совете кооператива */
+	author_role?:boolean | `@${string}`,
+	/** Имя аккаунта автора сообщения */
+	author_username?:boolean | `@${string}`,
+	/** Текст сообщения */
+	body?:boolean | `@${string}`,
+	/** Дата и время отправки сообщения */
+	created_at?:boolean | `@${string}`,
+	/** Номер решения совета */
+	decision_id?:boolean | `@${string}`,
+	/** Дата и время последнего редактирования сообщения */
+	edited_at?:boolean | `@${string}`,
+	/** Идентификатор сообщения */
+	id?:boolean | `@${string}`,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on AgendaComment']?: Omit<ValueTypes["AgendaComment"], "...on AgendaComment">
+}>;
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 	/** Контекст или дополнительная информация по пункту повестки */
@@ -1335,10 +1358,14 @@ export type ValueTypes = {
 	["AgendaWithDocuments"]: AliasType<{
 	/** Действие, которое привело к появлению вопроса на голосовании */
 	action?:ValueTypes["BlockchainAction"],
+	/** Количество сообщений в обсуждении вопроса */
+	comments_count?:boolean | `@${string}`,
 	/** Пакет документов, включающий разные подсекции */
 	documents?:ValueTypes["DocumentPackageAggregate"],
 	/** Запись в таблице блокчейна о вопросе на голосовании */
 	table?:ValueTypes["BlockchainDecision"],
+	/** Количество непрочитанных сообщений в обсуждении вопроса */
+	unread_comments_count?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on AgendaWithDocuments']?: Omit<ValueTypes["AgendaWithDocuments"], "...on AgendaWithDocuments">
 }>;
@@ -5713,8 +5740,30 @@ export type ValueTypes = {
 		__typename?: boolean | `@${string}`,
 	['...on CooperativeRegistryItem']?: Omit<ValueTypes["CooperativeRegistryItem"], "...on CooperativeRegistryItem">
 }>;
+	/** Член совета кооператива */
+["CouncilMember"]: AliasType<{
+	/** Отображаемое имя члена совета */
+	display_name?:boolean | `@${string}`,
+	/** Роль в совете кооператива */
+	role?:boolean | `@${string}`,
+	/** Имя аккаунта члена совета */
+	username?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on CouncilMember']?: Omit<ValueTypes["CouncilMember"], "...on CouncilMember">
+}>;
+	/** Роль члена совета кооператива */
+["CouncilMemberRole"]:CouncilMemberRole;
 	/** Страна регистрации пользователя */
 ["Country"]:Country;
+	/** Данные для добавления сообщения в обсуждение вопроса повестки */
+["CreateAgendaCommentInput"]: {
+	/** Текст сообщения */
+	body: string | Variable<any, string>,
+	/** Номер решения совета */
+	decision_id: number | Variable<any, string>,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null | Variable<any, string>
+};
 	["CreateAnnualGeneralMeetInput"]: {
 	/** Повестка собрания */
 	agenda: Array<ValueTypes["AgendaGeneralMeetPointInput"]> | Variable<any, string>,
@@ -6305,6 +6354,11 @@ export type ValueTypes = {
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
 	username_for_delete: string | Variable<any, string>
+};
+	/** Данные для удаления сообщения в обсуждении вопроса повестки */
+["DeleteAgendaCommentInput"]: {
+	/** Идентификатор сообщения */
+	id: string | Variable<any, string>
 };
 	["DeleteBranchInput"]: {
 	/** Имя аккаунта кооперативного участка */
@@ -10669,6 +10723,7 @@ completeExtensionOnboardingStep?: [{	data: ValueTypes["CompleteExtensionOnboardi
 confirmAgreement?: [{	data: ValueTypes["ConfirmAgreementInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 confirmEmailVerification?: [{	data: ValueTypes["ConfirmEmailVerificationInputDTO"] | Variable<any, string>},boolean | `@${string}`],
 confirmMembershipExit?: [{	token: string | Variable<any, string>},ValueTypes["MembershipExitResult"]],
+createAgendaComment?: [{	data: ValueTypes["CreateAgendaCommentInput"] | Variable<any, string>},ValueTypes["AgendaComment"]],
 createAnnualGeneralMeet?: [{	data: ValueTypes["CreateAnnualGeneralMeetInput"] | Variable<any, string>},ValueTypes["MeetAggregate"]],
 createBranch?: [{	data: ValueTypes["CreateBranchInput"] | Variable<any, string>},ValueTypes["Branch"]],
 createDepositPayment?: [{	data: ValueTypes["CreateDepositPaymentInput"] | Variable<any, string>},ValueTypes["GatewayPayment"]],
@@ -10684,6 +10739,7 @@ deactivateWebPushSubscriptionById?: [{	data: ValueTypes["DeactivateSubscriptionI
 declineAgreement?: [{	data: ValueTypes["DeclineAgreementInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 declineDecision?: [{	data: ValueTypes["DeclineDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 deleteAccount?: [{	data: ValueTypes["DeleteAccountInput"] | Variable<any, string>},boolean | `@${string}`],
+deleteAgendaComment?: [{	data: ValueTypes["DeleteAgendaCommentInput"] | Variable<any, string>},boolean | `@${string}`],
 deleteBranch?: [{	data: ValueTypes["DeleteBranchInput"] | Variable<any, string>},boolean | `@${string}`],
 deleteBranchWhitelist?: [{	data: ValueTypes["DeleteBranchWhitelistInput"] | Variable<any, string>},ValueTypes["Branch"]],
 deleteExpenseCounterparty?: [{	data: ValueTypes["ExpenseCounterpartyIdInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -10781,6 +10837,8 @@ installSystem?: [{	data: ValueTypes["Install"] | Variable<any, string>},ValueTyp
 issueMyPublisherToken?: [{	data: ValueTypes["IssueMyPublisherTokenInputDTO"] | Variable<any, string>},ValueTypes["CreatePublisherTokenResultDTO"]],
 login?: [{	data: ValueTypes["LoginInput"] | Variable<any, string>},ValueTypes["RegisteredAccount"]],
 logout?: [{	data: ValueTypes["LogoutInput"] | Variable<any, string>},boolean | `@${string}`],
+markAgendaDiscussionRead?: [{	/** Номер решения совета */
+	decision_id: number | Variable<any, string>},boolean | `@${string}`],
 markAllNotificationsRead?: [{	coopname: string | Variable<any, string>},ValueTypes["UnreadNotificationsCount"]],
 markNotificationRead?: [{	id: string | Variable<any, string>},ValueTypes["InboxNotification"]],
 markReportPeriod?: [{	data: ValueTypes["MarkReportPeriodInput"] | Variable<any, string>},boolean | `@${string}`],
@@ -10849,6 +10907,7 @@ uninstallExtension?: [{	data: ValueTypes["UninstallExtensionInput"] | Variable<a
 unsubscribePackage?: [{	data: ValueTypes["SubscribePackageInputDTO"] | Variable<any, string>},ValueTypes["UnsubscribePackageResultDTO"]],
 unverifyParticipant?: [{	data: ValueTypes["UnverifyParticipantInput"] | Variable<any, string>},ValueTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ValueTypes["UpdateAccountInput"] | Variable<any, string>},ValueTypes["Account"]],
+updateAgendaComment?: [{	data: ValueTypes["UpdateAgendaCommentInput"] | Variable<any, string>},ValueTypes["AgendaComment"]],
 updateBankAccount?: [{	data: ValueTypes["UpdateBankAccountInput"] | Variable<any, string>},ValueTypes["PaymentMethod"]],
 updateCatalogApp?: [{	data: ValueTypes["UpdateCatalogAppInput"] | Variable<any, string>},boolean | `@${string}`],
 updateExpenseCounterparty?: [{	data: ValueTypes["UpdateExpenseCounterpartyInput"] | Variable<any, string>},ValueTypes["ExpenseCounterparty"]],
@@ -11174,6 +11233,18 @@ sberpollUploadCertificate?: [{	data: ValueTypes["SberpollUploadCertificateInput"
 	totalPages?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`,
 	['...on PaginatedActionsPaginationResult']?: Omit<ValueTypes["PaginatedActionsPaginationResult"], "...on PaginatedActionsPaginationResult">
+}>;
+	["PaginatedAgendaCommentsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["AgendaComment"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedAgendaCommentsPaginationResult']?: Omit<ValueTypes["PaginatedAgendaCommentsPaginationResult"], "...on PaginatedAgendaCommentsPaginationResult">
 }>;
 	["PaginatedAgreementsPaginationResult"]: AliasType<{
 	/** Текущая страница */
@@ -13102,8 +13173,10 @@ getActions?: [{	filters?: ValueTypes["ActionFiltersInput"] | undefined | null | 
 	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ValueTypes["AgendaWithDocuments"],
-	/** Получить один вопрос повестки совета по номеру решения */
-	getAgendaItem?: [{	/** Номер решения совета */
+getAgendaComments?: [{	/** Номер решения совета */
+	decision_id: number | Variable<any, string>,	/** Параметры пагинации и сортировки */
+	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedAgendaCommentsPaginationResult"]],
+getAgendaItem?: [{	/** Номер решения совета */
 	decision_id: number | Variable<any, string>},ValueTypes["AgendaWithDocuments"]],
 	/** Количество вопросов повестки совета без голоса текущего члена совета */
 	getAgendaUnvotedCount?:boolean | `@${string}`,
@@ -13127,6 +13200,8 @@ getCooperativeCharter?: [{	coopname: string | Variable<any, string>,	username: s
 getCooperativePayments?: [{	coopname: string | Variable<any, string>,	limit?: number | undefined | null | Variable<any, string>},ValueTypes["CooperativePayment"]],
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
 	getCooperativesRegistry?:ValueTypes["CooperativeRegistryItem"],
+	/** Получить список действующих членов совета кооператива */
+	getCouncilMembers?:ValueTypes["CouncilMember"],
 	/** Получить текущий инстанс пользователя */
 	getCurrentInstance?:ValueTypes["CurrentInstanceDTO"],
 getCurrentTableStates?: [{	filters?: ValueTypes["CurrentTableStatesFiltersInput"] | undefined | null | Variable<any, string>,	pagination?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedCurrentTableStatesPaginationResult"]],
@@ -14914,6 +14989,15 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	/** Имя пользователя */
 	username: string | Variable<any, string>
 };
+	/** Данные для редактирования сообщения в обсуждении вопроса повестки */
+["UpdateAgendaCommentInput"]: {
+	/** Обновлённый текст сообщения */
+	body: string | Variable<any, string>,
+	/** Идентификатор сообщения */
+	id: string | Variable<any, string>,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null | Variable<any, string>
+};
 	["UpdateBankAccountInput"]: {
 	/** Данные банковского счёта */
 	data: ValueTypes["BankAccountInput"] | Variable<any, string>,
@@ -16066,6 +16150,28 @@ export type ResolverInputTypes = {
 	value?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	/** Сообщение в обсуждении вопроса повестки совета */
+["AgendaComment"]: AliasType<{
+	/** Отображаемое имя автора сообщения */
+	author_name?:boolean | `@${string}`,
+	/** Роль автора в совете кооператива */
+	author_role?:boolean | `@${string}`,
+	/** Имя аккаунта автора сообщения */
+	author_username?:boolean | `@${string}`,
+	/** Текст сообщения */
+	body?:boolean | `@${string}`,
+	/** Дата и время отправки сообщения */
+	created_at?:boolean | `@${string}`,
+	/** Номер решения совета */
+	decision_id?:boolean | `@${string}`,
+	/** Дата и время последнего редактирования сообщения */
+	edited_at?:boolean | `@${string}`,
+	/** Идентификатор сообщения */
+	id?:boolean | `@${string}`,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 	/** Контекст или дополнительная информация по пункту повестки */
@@ -16108,10 +16214,14 @@ export type ResolverInputTypes = {
 	["AgendaWithDocuments"]: AliasType<{
 	/** Действие, которое привело к появлению вопроса на голосовании */
 	action?:ResolverInputTypes["BlockchainAction"],
+	/** Количество сообщений в обсуждении вопроса */
+	comments_count?:boolean | `@${string}`,
 	/** Пакет документов, включающий разные подсекции */
 	documents?:ResolverInputTypes["DocumentPackageAggregate"],
 	/** Запись в таблице блокчейна о вопросе на голосовании */
 	table?:ResolverInputTypes["BlockchainDecision"],
+	/** Количество непрочитанных сообщений в обсуждении вопроса */
+	unread_comments_count?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
 	/** Соглашение пользователя с кооперативом */
@@ -20361,8 +20471,29 @@ export type ResolverInputTypes = {
 	tariff_billing_period?:boolean | `@${string}`,
 		__typename?: boolean | `@${string}`
 }>;
+	/** Член совета кооператива */
+["CouncilMember"]: AliasType<{
+	/** Отображаемое имя члена совета */
+	display_name?:boolean | `@${string}`,
+	/** Роль в совете кооператива */
+	role?:boolean | `@${string}`,
+	/** Имя аккаунта члена совета */
+	username?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Роль члена совета кооператива */
+["CouncilMemberRole"]:CouncilMemberRole;
 	/** Страна регистрации пользователя */
 ["Country"]:Country;
+	/** Данные для добавления сообщения в обсуждение вопроса повестки */
+["CreateAgendaCommentInput"]: {
+	/** Текст сообщения */
+	body: string,
+	/** Номер решения совета */
+	decision_id: number,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["CreateAnnualGeneralMeetInput"]: {
 	/** Повестка собрания */
 	agenda: Array<ResolverInputTypes["AgendaGeneralMeetPointInput"]>,
@@ -20946,6 +21077,11 @@ export type ResolverInputTypes = {
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
 	username_for_delete: string
+};
+	/** Данные для удаления сообщения в обсуждении вопроса повестки */
+["DeleteAgendaCommentInput"]: {
+	/** Идентификатор сообщения */
+	id: string
 };
 	["DeleteBranchInput"]: {
 	/** Имя аккаунта кооперативного участка */
@@ -25179,6 +25315,7 @@ completeExtensionOnboardingStep?: [{	data: ResolverInputTypes["CompleteExtension
 confirmAgreement?: [{	data: ResolverInputTypes["ConfirmAgreementInput"]},ResolverInputTypes["Transaction"]],
 confirmEmailVerification?: [{	data: ResolverInputTypes["ConfirmEmailVerificationInputDTO"]},boolean | `@${string}`],
 confirmMembershipExit?: [{	token: string},ResolverInputTypes["MembershipExitResult"]],
+createAgendaComment?: [{	data: ResolverInputTypes["CreateAgendaCommentInput"]},ResolverInputTypes["AgendaComment"]],
 createAnnualGeneralMeet?: [{	data: ResolverInputTypes["CreateAnnualGeneralMeetInput"]},ResolverInputTypes["MeetAggregate"]],
 createBranch?: [{	data: ResolverInputTypes["CreateBranchInput"]},ResolverInputTypes["Branch"]],
 createDepositPayment?: [{	data: ResolverInputTypes["CreateDepositPaymentInput"]},ResolverInputTypes["GatewayPayment"]],
@@ -25194,6 +25331,7 @@ deactivateWebPushSubscriptionById?: [{	data: ResolverInputTypes["DeactivateSubsc
 declineAgreement?: [{	data: ResolverInputTypes["DeclineAgreementInput"]},ResolverInputTypes["Transaction"]],
 declineDecision?: [{	data: ResolverInputTypes["DeclineDecisionInput"]},ResolverInputTypes["Transaction"]],
 deleteAccount?: [{	data: ResolverInputTypes["DeleteAccountInput"]},boolean | `@${string}`],
+deleteAgendaComment?: [{	data: ResolverInputTypes["DeleteAgendaCommentInput"]},boolean | `@${string}`],
 deleteBranch?: [{	data: ResolverInputTypes["DeleteBranchInput"]},boolean | `@${string}`],
 deleteBranchWhitelist?: [{	data: ResolverInputTypes["DeleteBranchWhitelistInput"]},ResolverInputTypes["Branch"]],
 deleteExpenseCounterparty?: [{	data: ResolverInputTypes["ExpenseCounterpartyIdInput"]},boolean | `@${string}`],
@@ -25291,6 +25429,8 @@ installSystem?: [{	data: ResolverInputTypes["Install"]},ResolverInputTypes["Syst
 issueMyPublisherToken?: [{	data: ResolverInputTypes["IssueMyPublisherTokenInputDTO"]},ResolverInputTypes["CreatePublisherTokenResultDTO"]],
 login?: [{	data: ResolverInputTypes["LoginInput"]},ResolverInputTypes["RegisteredAccount"]],
 logout?: [{	data: ResolverInputTypes["LogoutInput"]},boolean | `@${string}`],
+markAgendaDiscussionRead?: [{	/** Номер решения совета */
+	decision_id: number},boolean | `@${string}`],
 markAllNotificationsRead?: [{	coopname: string},ResolverInputTypes["UnreadNotificationsCount"]],
 markNotificationRead?: [{	id: string},ResolverInputTypes["InboxNotification"]],
 markReportPeriod?: [{	data: ResolverInputTypes["MarkReportPeriodInput"]},boolean | `@${string}`],
@@ -25359,6 +25499,7 @@ uninstallExtension?: [{	data: ResolverInputTypes["UninstallExtensionInput"]},boo
 unsubscribePackage?: [{	data: ResolverInputTypes["SubscribePackageInputDTO"]},ResolverInputTypes["UnsubscribePackageResultDTO"]],
 unverifyParticipant?: [{	data: ResolverInputTypes["UnverifyParticipantInput"]},ResolverInputTypes["ParticipantVerification"]],
 updateAccount?: [{	data: ResolverInputTypes["UpdateAccountInput"]},ResolverInputTypes["Account"]],
+updateAgendaComment?: [{	data: ResolverInputTypes["UpdateAgendaCommentInput"]},ResolverInputTypes["AgendaComment"]],
 updateBankAccount?: [{	data: ResolverInputTypes["UpdateBankAccountInput"]},ResolverInputTypes["PaymentMethod"]],
 updateCatalogApp?: [{	data: ResolverInputTypes["UpdateCatalogAppInput"]},boolean | `@${string}`],
 updateExpenseCounterparty?: [{	data: ResolverInputTypes["UpdateExpenseCounterpartyInput"]},ResolverInputTypes["ExpenseCounterparty"]],
@@ -25665,6 +25806,17 @@ sberpollUploadCertificate?: [{	data: ResolverInputTypes["SberpollUploadCertifica
 	currentPage?:boolean | `@${string}`,
 	/** Элементы текущей страницы */
 	items?:ResolverInputTypes["BlockchainAction"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["PaginatedAgendaCommentsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["AgendaComment"],
 	/** Общее количество элементов */
 	totalCount?:boolean | `@${string}`,
 	/** Общее количество страниц */
@@ -27513,8 +27665,10 @@ getActions?: [{	filters?: ResolverInputTypes["ActionFiltersInput"] | undefined |
 	getAddressLookupCountries?:boolean | `@${string}`,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda?:ResolverInputTypes["AgendaWithDocuments"],
-	/** Получить один вопрос повестки совета по номеру решения */
-	getAgendaItem?: [{	/** Номер решения совета */
+getAgendaComments?: [{	/** Номер решения совета */
+	decision_id: number,	/** Параметры пагинации и сортировки */
+	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedAgendaCommentsPaginationResult"]],
+getAgendaItem?: [{	/** Номер решения совета */
 	decision_id: number},ResolverInputTypes["AgendaWithDocuments"]],
 	/** Количество вопросов повестки совета без голоса текущего члена совета */
 	getAgendaUnvotedCount?:boolean | `@${string}`,
@@ -27538,6 +27692,8 @@ getCooperativeCharter?: [{	coopname: string,	username: string},ResolverInputType
 getCooperativePayments?: [{	coopname: string,	limit?: number | undefined | null},ResolverInputTypes["CooperativePayment"]],
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
 	getCooperativesRegistry?:ResolverInputTypes["CooperativeRegistryItem"],
+	/** Получить список действующих членов совета кооператива */
+	getCouncilMembers?:ResolverInputTypes["CouncilMember"],
 	/** Получить текущий инстанс пользователя */
 	getCurrentInstance?:ResolverInputTypes["CurrentInstanceDTO"],
 getCurrentTableStates?: [{	filters?: ResolverInputTypes["CurrentTableStatesFiltersInput"] | undefined | null,	pagination?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedCurrentTableStatesPaginationResult"]],
@@ -29269,6 +29425,15 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	/** Имя пользователя */
 	username: string
 };
+	/** Данные для редактирования сообщения в обсуждении вопроса повестки */
+["UpdateAgendaCommentInput"]: {
+	/** Обновлённый текст сообщения */
+	body: string,
+	/** Идентификатор сообщения */
+	id: string,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["UpdateBankAccountInput"]: {
 	/** Данные банковского счёта */
 	data: ResolverInputTypes["BankAccountInput"],
@@ -30391,6 +30556,27 @@ export type ModelTypes = {
 	/** Полный адрес одной строкой — так он попадает в документы */
 	value: string
 };
+	/** Сообщение в обсуждении вопроса повестки совета */
+["AgendaComment"]: {
+		/** Отображаемое имя автора сообщения */
+	author_name: string,
+	/** Роль автора в совете кооператива */
+	author_role: ModelTypes["CouncilMemberRole"],
+	/** Имя аккаунта автора сообщения */
+	author_username: string,
+	/** Текст сообщения */
+	body: string,
+	/** Дата и время отправки сообщения */
+	created_at: ModelTypes["DateTime"],
+	/** Номер решения совета */
+	decision_id: number,
+	/** Дата и время последнего редактирования сообщения */
+	edited_at?: ModelTypes["DateTime"] | undefined | null,
+	/** Идентификатор сообщения */
+	id: string,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions: Array<string>
+};
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 	/** Контекст или дополнительная информация по пункту повестки */
@@ -30432,10 +30618,14 @@ export type ModelTypes = {
 	["AgendaWithDocuments"]: {
 		/** Действие, которое привело к появлению вопроса на голосовании */
 	action: ModelTypes["BlockchainAction"],
+	/** Количество сообщений в обсуждении вопроса */
+	comments_count: number,
 	/** Пакет документов, включающий разные подсекции */
 	documents: ModelTypes["DocumentPackageAggregate"],
 	/** Запись в таблице блокчейна о вопросе на голосовании */
-	table: ModelTypes["BlockchainDecision"]
+	table: ModelTypes["BlockchainDecision"],
+	/** Количество непрочитанных сообщений в обсуждении вопроса */
+	unread_comments_count: number
 };
 	/** Соглашение пользователя с кооперативом */
 ["Agreement"]: {
@@ -34544,7 +34734,26 @@ export type ModelTypes = {
 	/** Период оплаты выбранного тарифа */
 	tariff_billing_period?: ModelTypes["ProviderBillingPeriod"] | undefined | null
 };
+	/** Член совета кооператива */
+["CouncilMember"]: {
+		/** Отображаемое имя члена совета */
+	display_name: string,
+	/** Роль в совете кооператива */
+	role: ModelTypes["CouncilMemberRole"],
+	/** Имя аккаунта члена совета */
+	username: string
+};
+	["CouncilMemberRole"]:CouncilMemberRole;
 	["Country"]:Country;
+	/** Данные для добавления сообщения в обсуждение вопроса повестки */
+["CreateAgendaCommentInput"]: {
+	/** Текст сообщения */
+	body: string,
+	/** Номер решения совета */
+	decision_id: number,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["CreateAnnualGeneralMeetInput"]: {
 	/** Повестка собрания */
 	agenda: Array<ModelTypes["AgendaGeneralMeetPointInput"]>,
@@ -35118,6 +35327,11 @@ export type ModelTypes = {
 	["DeleteAccountInput"]: {
 	/** Имя аккаунта пользователя */
 	username_for_delete: string
+};
+	/** Данные для удаления сообщения в обсуждении вопроса повестки */
+["DeleteAgendaCommentInput"]: {
+	/** Идентификатор сообщения */
+	id: string
 };
 	["DeleteBranchInput"]: {
 	/** Имя аккаунта кооперативного участка */
@@ -39286,6 +39500,8 @@ export type ModelTypes = {
 	confirmEmailVerification: boolean,
 	/** Подтвердить выход из кооператива по ссылке из письма. Проверяет токен и отправляет ранее подписанное заявление в блокчейн. */
 	confirmMembershipExit: ModelTypes["MembershipExitResult"],
+	/** Добавить сообщение в обсуждение вопроса повестки совета */
+	createAgendaComment: ModelTypes["AgendaComment"],
 	/** Сгенерировать документ предложения повестки очередного общего собрания пайщиков */
 	createAnnualGeneralMeet: ModelTypes["MeetAggregate"],
 	/** Создать кооперативный участок */
@@ -39316,6 +39532,8 @@ export type ModelTypes = {
 	declineDecision: ModelTypes["Transaction"],
 	/** Удалить аккаунт пайщика из системы учёта провайдера. Доступно только для незавершённых регистрационных статусов (черновик, неоплачен/отклонён). Активный, заблокированный и любой зарегистрированный в блокчейне аккаунт удалить нельзя. Используется для очистки реестра и освобождения e-mail под перерегистрацию. */
 	deleteAccount: boolean,
+	/** Удалить собственное сообщение в обсуждении вопроса повестки совета */
+	deleteAgendaComment: boolean,
 	/** Удалить кооперативный участок */
 	deleteBranch: boolean,
 	/** Удалить пайщика из белого списка приватного кооперативного участка */
@@ -39508,6 +39726,8 @@ export type ModelTypes = {
 	login: ModelTypes["RegisteredAccount"],
 	/** Выйти из системы и заблокировать JWT-токены */
 	logout: boolean,
+	/** Отметить обсуждение вопроса повестки совета прочитанным для текущего члена совета */
+	markAgendaDiscussionRead: boolean,
 	/** Отметить все уведомления инбокса прочитанными */
 	markAllNotificationsRead: ModelTypes["UnreadNotificationsCount"],
 	/** Отметить уведомление инбокса прочитанным */
@@ -39638,6 +39858,8 @@ export type ModelTypes = {
 	unverifyParticipant: Array<ModelTypes["ParticipantVerification"]>,
 	/** Обновить аккаунт в системе провайдера. Обновление аккаунта пользователя производится по username. Мутация позволяет изменить приватные данные пользователя, а также, адрес электронной почты в MONO. Использовать мутацию может только председатель совета. */
 	updateAccount: ModelTypes["Account"],
+	/** Редактировать собственное сообщение в обсуждении вопроса повестки совета */
+	updateAgendaComment: ModelTypes["AgendaComment"],
 	/** Обновить банковский счёт */
 	updateBankAccount: ModelTypes["PaymentMethod"],
 	/** Обновляет приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую, не дожидаясь плановой проверки. Ход установки отражается на странице приложения. */
@@ -39940,6 +40162,16 @@ export type ModelTypes = {
 	currentPage: number,
 	/** Элементы текущей страницы */
 	items: Array<ModelTypes["BlockchainAction"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	["PaginatedAgendaCommentsPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["AgendaComment"]>,
 	/** Общее количество элементов */
 	totalCount: number,
 	/** Общее количество страниц */
@@ -41779,6 +42011,8 @@ export type ModelTypes = {
 	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<ModelTypes["AgendaWithDocuments"]>,
+	/** Получить сообщения обсуждения вопроса повестки совета с пагинацией */
+	getAgendaComments: ModelTypes["PaginatedAgendaCommentsPaginationResult"],
 	/** Получить один вопрос повестки совета по номеру решения */
 	getAgendaItem?: ModelTypes["AgendaWithDocuments"] | undefined,
 	/** Количество вопросов повестки совета без голоса текущего члена совета */
@@ -41811,6 +42045,8 @@ export type ModelTypes = {
 	getCooperativePayments: Array<ModelTypes["CooperativePayment"]>,
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
 	getCooperativesRegistry: Array<ModelTypes["CooperativeRegistryItem"]>,
+	/** Получить список действующих членов совета кооператива */
+	getCouncilMembers: Array<ModelTypes["CouncilMember"]>,
 	/** Получить текущий инстанс пользователя */
 	getCurrentInstance?: ModelTypes["CurrentInstanceDTO"] | undefined | null,
 	/** Получить текущие состояния таблиц блокчейна с фильтрацией по контракту, области и таблице. */
@@ -43545,6 +43781,15 @@ export type ModelTypes = {
 	/** Имя пользователя */
 	username: string
 };
+	/** Данные для редактирования сообщения в обсуждении вопроса повестки */
+["UpdateAgendaCommentInput"]: {
+	/** Обновлённый текст сообщения */
+	body: string,
+	/** Идентификатор сообщения */
+	id: string,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["UpdateBankAccountInput"]: {
 	/** Данные банковского счёта */
 	data: ModelTypes["BankAccountInput"],
@@ -44654,6 +44899,29 @@ export type GraphQLTypes = {
 	value: string,
 	['...on AddressSuggestion']: Omit<GraphQLTypes["AddressSuggestion"], "...on AddressSuggestion">
 };
+	/** Сообщение в обсуждении вопроса повестки совета */
+["AgendaComment"]: {
+	__typename: "AgendaComment",
+	/** Отображаемое имя автора сообщения */
+	author_name: string,
+	/** Роль автора в совете кооператива */
+	author_role: GraphQLTypes["CouncilMemberRole"],
+	/** Имя аккаунта автора сообщения */
+	author_username: string,
+	/** Текст сообщения */
+	body: string,
+	/** Дата и время отправки сообщения */
+	created_at: GraphQLTypes["DateTime"],
+	/** Номер решения совета */
+	decision_id: number,
+	/** Дата и время последнего редактирования сообщения */
+	edited_at?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Идентификатор сообщения */
+	id: string,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions: Array<string>,
+	['...on AgendaComment']: Omit<GraphQLTypes["AgendaComment"], "...on AgendaComment">
+};
 	/** Пункт повестки общего собрания (для ввода) */
 ["AgendaGeneralMeetPointInput"]: {
 		/** Контекст или дополнительная информация по пункту повестки */
@@ -44698,10 +44966,14 @@ export type GraphQLTypes = {
 	__typename: "AgendaWithDocuments",
 	/** Действие, которое привело к появлению вопроса на голосовании */
 	action: GraphQLTypes["BlockchainAction"],
+	/** Количество сообщений в обсуждении вопроса */
+	comments_count: number,
 	/** Пакет документов, включающий разные подсекции */
 	documents: GraphQLTypes["DocumentPackageAggregate"],
 	/** Запись в таблице блокчейна о вопросе на голосовании */
 	table: GraphQLTypes["BlockchainDecision"],
+	/** Количество непрочитанных сообщений в обсуждении вопроса */
+	unread_comments_count: number,
 	['...on AgendaWithDocuments']: Omit<GraphQLTypes["AgendaWithDocuments"], "...on AgendaWithDocuments">
 };
 	/** Соглашение пользователя с кооперативом */
@@ -49075,8 +49347,30 @@ export type GraphQLTypes = {
 	tariff_billing_period?: GraphQLTypes["ProviderBillingPeriod"] | undefined | null,
 	['...on CooperativeRegistryItem']: Omit<GraphQLTypes["CooperativeRegistryItem"], "...on CooperativeRegistryItem">
 };
+	/** Член совета кооператива */
+["CouncilMember"]: {
+	__typename: "CouncilMember",
+	/** Отображаемое имя члена совета */
+	display_name: string,
+	/** Роль в совете кооператива */
+	role: GraphQLTypes["CouncilMemberRole"],
+	/** Имя аккаунта члена совета */
+	username: string,
+	['...on CouncilMember']: Omit<GraphQLTypes["CouncilMember"], "...on CouncilMember">
+};
+	/** Роль члена совета кооператива */
+["CouncilMemberRole"]: CouncilMemberRole;
 	/** Страна регистрации пользователя */
 ["Country"]: Country;
+	/** Данные для добавления сообщения в обсуждение вопроса повестки */
+["CreateAgendaCommentInput"]: {
+		/** Текст сообщения */
+	body: string,
+	/** Номер решения совета */
+	decision_id: number,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["CreateAnnualGeneralMeetInput"]: {
 		/** Повестка собрания */
 	agenda: Array<GraphQLTypes["AgendaGeneralMeetPointInput"]>,
@@ -49667,6 +49961,11 @@ export type GraphQLTypes = {
 	["DeleteAccountInput"]: {
 		/** Имя аккаунта пользователя */
 	username_for_delete: string
+};
+	/** Данные для удаления сообщения в обсуждении вопроса повестки */
+["DeleteAgendaCommentInput"]: {
+		/** Идентификатор сообщения */
+	id: string
 };
 	["DeleteBranchInput"]: {
 		/** Имя аккаунта кооперативного участка */
@@ -54156,6 +54455,8 @@ export type GraphQLTypes = {
 	confirmEmailVerification: boolean,
 	/** Подтвердить выход из кооператива по ссылке из письма. Проверяет токен и отправляет ранее подписанное заявление в блокчейн. */
 	confirmMembershipExit: GraphQLTypes["MembershipExitResult"],
+	/** Добавить сообщение в обсуждение вопроса повестки совета */
+	createAgendaComment: GraphQLTypes["AgendaComment"],
 	/** Сгенерировать документ предложения повестки очередного общего собрания пайщиков */
 	createAnnualGeneralMeet: GraphQLTypes["MeetAggregate"],
 	/** Создать кооперативный участок */
@@ -54186,6 +54487,8 @@ export type GraphQLTypes = {
 	declineDecision: GraphQLTypes["Transaction"],
 	/** Удалить аккаунт пайщика из системы учёта провайдера. Доступно только для незавершённых регистрационных статусов (черновик, неоплачен/отклонён). Активный, заблокированный и любой зарегистрированный в блокчейне аккаунт удалить нельзя. Используется для очистки реестра и освобождения e-mail под перерегистрацию. */
 	deleteAccount: boolean,
+	/** Удалить собственное сообщение в обсуждении вопроса повестки совета */
+	deleteAgendaComment: boolean,
 	/** Удалить кооперативный участок */
 	deleteBranch: boolean,
 	/** Удалить пайщика из белого списка приватного кооперативного участка */
@@ -54378,6 +54681,8 @@ export type GraphQLTypes = {
 	login: GraphQLTypes["RegisteredAccount"],
 	/** Выйти из системы и заблокировать JWT-токены */
 	logout: boolean,
+	/** Отметить обсуждение вопроса повестки совета прочитанным для текущего члена совета */
+	markAgendaDiscussionRead: boolean,
 	/** Отметить все уведомления инбокса прочитанными */
 	markAllNotificationsRead: GraphQLTypes["UnreadNotificationsCount"],
 	/** Отметить уведомление инбокса прочитанным */
@@ -54508,6 +54813,8 @@ export type GraphQLTypes = {
 	unverifyParticipant: Array<GraphQLTypes["ParticipantVerification"]>,
 	/** Обновить аккаунт в системе провайдера. Обновление аккаунта пользователя производится по username. Мутация позволяет изменить приватные данные пользователя, а также, адрес электронной почты в MONO. Использовать мутацию может только председатель совета. */
 	updateAccount: GraphQLTypes["Account"],
+	/** Редактировать собственное сообщение в обсуждении вопроса повестки совета */
+	updateAgendaComment: GraphQLTypes["AgendaComment"],
 	/** Обновить банковский счёт */
 	updateBankAccount: GraphQLTypes["PaymentMethod"],
 	/** Обновляет приложение каталога сейчас: узел сверяет версию с каталогом и устанавливает новую, не дожидаясь плановой проверки. Ход установки отражается на странице приложения. */
@@ -54847,6 +55154,18 @@ export type GraphQLTypes = {
 	/** Общее количество страниц */
 	totalPages: number,
 	['...on PaginatedActionsPaginationResult']: Omit<GraphQLTypes["PaginatedActionsPaginationResult"], "...on PaginatedActionsPaginationResult">
+};
+	["PaginatedAgendaCommentsPaginationResult"]: {
+	__typename: "PaginatedAgendaCommentsPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["AgendaComment"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedAgendaCommentsPaginationResult']: Omit<GraphQLTypes["PaginatedAgendaCommentsPaginationResult"], "...on PaginatedAgendaCommentsPaginationResult">
 };
 	["PaginatedAgreementsPaginationResult"]: {
 	__typename: "PaginatedAgreementsPaginationResult",
@@ -56887,6 +57206,8 @@ export type GraphQLTypes = {
 	getAddressLookupCountries: Array<string>,
 	/** Получить список вопросов совета кооператива для голосования */
 	getAgenda: Array<GraphQLTypes["AgendaWithDocuments"]>,
+	/** Получить сообщения обсуждения вопроса повестки совета с пагинацией */
+	getAgendaComments: GraphQLTypes["PaginatedAgendaCommentsPaginationResult"],
 	/** Получить один вопрос повестки совета по номеру решения */
 	getAgendaItem?: GraphQLTypes["AgendaWithDocuments"] | undefined,
 	/** Количество вопросов повестки совета без голоса текущего члена совета */
@@ -56919,6 +57240,8 @@ export type GraphQLTypes = {
 	getCooperativePayments: Array<GraphQLTypes["CooperativePayment"]>,
 	/** Реестр кооперативов оператора: список кооперативов из блокчейна с данными провайдера (подписки, инстанс, биллинг) */
 	getCooperativesRegistry: Array<GraphQLTypes["CooperativeRegistryItem"]>,
+	/** Получить список действующих членов совета кооператива */
+	getCouncilMembers: Array<GraphQLTypes["CouncilMember"]>,
 	/** Получить текущий инстанс пользователя */
 	getCurrentInstance?: GraphQLTypes["CurrentInstanceDTO"] | undefined | null,
 	/** Получить текущие состояния таблиц блокчейна с фильтрацией по контракту, области и таблице. */
@@ -58779,6 +59102,15 @@ export type GraphQLTypes = {
 	/** Имя пользователя */
 	username: string
 };
+	/** Данные для редактирования сообщения в обсуждении вопроса повестки */
+["UpdateAgendaCommentInput"]: {
+		/** Обновлённый текст сообщения */
+	body: string,
+	/** Идентификатор сообщения */
+	id: string,
+	/** Имена аккаунтов упомянутых членов совета */
+	mentions?: Array<string> | undefined | null
+};
 	["UpdateBankAccountInput"]: {
 		/** Данные банковского счёта */
 	data: GraphQLTypes["BankAccountInput"],
@@ -59913,6 +60245,11 @@ export enum CooperativePaymentStatus {
 	SUBMITTED = "SUBMITTED",
 	SUBMITTING = "SUBMITTING"
 }
+/** Роль члена совета кооператива */
+export enum CouncilMemberRole {
+	CHAIRMAN = "CHAIRMAN",
+	MEMBER = "MEMBER"
+}
 /** Страна регистрации пользователя */
 export enum Country {
 	Russia = "Russia"
@@ -60888,7 +61225,9 @@ type ZEUS_VARIABLES = {
 	["ConvertSegmentInput"]: ValueTypes["ConvertSegmentInput"];
 	["CooperativeChainStatus"]: ValueTypes["CooperativeChainStatus"];
 	["CooperativePaymentStatus"]: ValueTypes["CooperativePaymentStatus"];
+	["CouncilMemberRole"]: ValueTypes["CouncilMemberRole"];
 	["Country"]: ValueTypes["Country"];
+	["CreateAgendaCommentInput"]: ValueTypes["CreateAgendaCommentInput"];
 	["CreateAnnualGeneralMeetInput"]: ValueTypes["CreateAnnualGeneralMeetInput"];
 	["CreateBranchInput"]: ValueTypes["CreateBranchInput"];
 	["CreateCommitInput"]: ValueTypes["CreateCommitInput"];
@@ -60928,6 +61267,7 @@ type ZEUS_VARIABLES = {
 	["DeclineApproveInput"]: ValueTypes["DeclineApproveInput"];
 	["DeclineDecisionInput"]: ValueTypes["DeclineDecisionInput"];
 	["DeleteAccountInput"]: ValueTypes["DeleteAccountInput"];
+	["DeleteAgendaCommentInput"]: ValueTypes["DeleteAgendaCommentInput"];
 	["DeleteBranchInput"]: ValueTypes["DeleteBranchInput"];
 	["DeleteBranchWhitelistInput"]: ValueTypes["DeleteBranchWhitelistInput"];
 	["DeleteCapitalIssueByHashInput"]: ValueTypes["DeleteCapitalIssueByHashInput"];
@@ -61331,6 +61671,7 @@ type ZEUS_VARIABLES = {
 	["UnverifyParticipantInput"]: ValueTypes["UnverifyParticipantInput"];
 	["Update"]: ValueTypes["Update"];
 	["UpdateAccountInput"]: ValueTypes["UpdateAccountInput"];
+	["UpdateAgendaCommentInput"]: ValueTypes["UpdateAgendaCommentInput"];
 	["UpdateBankAccountInput"]: ValueTypes["UpdateBankAccountInput"];
 	["UpdateCatalogAppInput"]: ValueTypes["UpdateCatalogAppInput"];
 	["UpdateComponentMetricInput"]: ValueTypes["UpdateComponentMetricInput"];

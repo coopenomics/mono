@@ -41,6 +41,26 @@ export type SystemStatusStatusEnum = "active" | "initialized" | "install" | "mai
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AgendaCommentReads {
+  coopname: string;
+  decision_id: Int8;
+  last_read_at: Generated<Timestamp>;
+  username: string;
+}
+
+export interface AgendaComments {
+  author_username: string;
+  body: string;
+  coopname: string;
+  created_at: Generated<Timestamp>;
+  decision_id: Int8;
+  deleted_at: Timestamp | null;
+  edited_at: Timestamp | null;
+  id: Generated<Int8>;
+  mentions: Generated<Json>;
+  notified_at: Timestamp | null;
+}
+
 export interface Agreements {
   _created_at: Generated<Timestamp>;
   _id: Generated<string>;
@@ -1204,6 +1224,8 @@ export interface WebPushSubscriptions {
 }
 
 export interface DB {
+  agenda_comment_reads: AgendaCommentReads;
+  agenda_comments: AgendaComments;
   agreements: Agreements;
   ai_messages: AiMessages;
   ai_sessions: AiSessions;

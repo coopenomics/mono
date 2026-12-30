@@ -37,6 +37,7 @@ const FROZEN_IDS = [
   'novoe-predlozhenie-na-moderatsii',
   'novoe-zayavlenie-na-garantiyniy-vozvrat',
   'obespechitelnaya-chast-spisana',
+  'obsuzhdenie-voprosa-povestki-soveta',
   'oplata-podpiski-prosrochena',
   'otkaz-ot-polucheniya-zakaza',
   'otvet-na-zapros-odobreniya',

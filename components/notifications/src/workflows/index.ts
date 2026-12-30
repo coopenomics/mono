@@ -2,6 +2,7 @@ import { WorkflowDefinition } from '../types';
 // Импорты воркфлоу для регистрации
 import { workflow as welcomeWorkflow } from './welcome';
 import { workflow as newAgendaItemWorkflow } from './new-agenda-item';
+import { workflow as agendaDiscussionDigestWorkflow } from './agenda-discussion-digest';
 import { workflow as incomingTransferWorkflow } from './incoming-transfer';
 import { workflow as approvalRequestWorkflow } from './approval-request';
 import { workflow as decisionApprovedWorkflow } from './decision-approved';
@@ -99,6 +100,7 @@ import { workflow as informationalMailingWorkflow } from './informational-mailin
 // Импортируем все воркфлоу
 export * as Welcome from './welcome';
 export * as NewAgenda from './new-agenda-item';
+export * as AgendaDiscussionDigest from './agenda-discussion-digest';
 export * as NewTransfer from './incoming-transfer';
 export * as ApprovalRequest from './approval-request';
 export * as DecisionApproved from './decision-approved';
@@ -191,6 +193,7 @@ export * as InformationalMailing from './informational-mailing';
 export const allWorkflows: WorkflowDefinition[] = [
   welcomeWorkflow,
   newAgendaItemWorkflow,
+  agendaDiscussionDigestWorkflow,
   incomingTransferWorkflow,
   approvalRequestWorkflow,
   decisionApprovedWorkflow,

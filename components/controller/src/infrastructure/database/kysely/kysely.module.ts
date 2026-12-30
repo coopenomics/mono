@@ -92,6 +92,8 @@ import { SIGNED_DOCUMENT_REPOSITORY } from '~/domain/document/repository/signed-
 import { SignedDocumentKyselyRepository } from './repositories/signed-document.kysely-repository';
 import { PERMISSION_HISTORY_REPOSITORY } from '~/domain/document-verifier/repositories/permission-history.repository';
 import { PermissionHistoryKyselyRepository } from './repositories/permission-history.kysely-repository';
+import { AGENDA_COMMENT_REPOSITORY } from '~/domain/agenda/repositories/agenda-comment.repository';
+import { AgendaCommentKyselyRepository } from './repositories/agenda-comment.kysely-repository';
 
 @Global()
 @Module({
@@ -255,6 +257,11 @@ import { PermissionHistoryKyselyRepository } from './repositories/permission-his
       provide: PERMISSION_HISTORY_REPOSITORY,
       useClass: PermissionHistoryKyselyRepository,
     },
+    // Обсуждения вопросов повестки стола совета (FF5-4)
+    {
+      provide: AGENDA_COMMENT_REPOSITORY,
+      useClass: AgendaCommentKyselyRepository,
+    },
     // Версии и архив форка для зеркал, переведённых на Kysely (C28-81).
     ChainVersioningService,
     // Шлюзы таблиц зеркал ядра: кошельки и соглашения.
@@ -315,6 +322,7 @@ import { PermissionHistoryKyselyRepository } from './repositories/permission-his
     UserWalletSyncService,
     SIGNED_DOCUMENT_REPOSITORY,
     PERMISSION_HISTORY_REPOSITORY,
+    AGENDA_COMMENT_REPOSITORY,
   ],
 })
 export class KyselyModule {}
