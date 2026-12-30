@@ -251,6 +251,17 @@ namespace operations {
     inline constexpr eosio::name CONVERT_TO_AXON = "o.bil.axn"_n;   ///< Epic 13 v5.1: конвертация членского взноса в AXON (TRANSFER BILLING_FUND_PAY[username] → BILLING_AXON_USED, без Dr/Cr — реклассификация внутри 86). Бездокументарно; реальный AXON эмитируется eosio::injection; повтор payment_hash отклоняется on-chain (anti-replay контракта billing).
   }
 
+  // intercoop — Федерация v4.0 (клиринг по рёбрам в пределах лимита, задача 99D-3).
+  // ВНИМАНИЕ: имя константы НЕ `FUND` — `FUND` занят макросом `#define FUND "fund"` в consts.hpp.
+  namespace intercoop {
+    inline constexpr eosio::name FUND_CLEARING = "o.ico.fund"_n;   ///< Финансирование главного паевого кошелька партнёра в пределах лимита ребра (Dr 76 / Cr 80, ISSUE → w.wal.share).
+    inline constexpr eosio::name TRACK_DEBT    = "o.ico.debt"_n;   ///< Учёт клирингового обязательства партнёра на кошельке w.ico.clear (ISSUE → w.ico.clear, без Dr/Cr — проводка Дт 76 / Кт 80 сделана в o.ico.fund; держит выход через ExitWalletPolicy::BLOCKER).
+    inline constexpr eosio::name OFFSET        = "o.ico.offset"_n; ///< Двусторонний зачёт встречных обязательств по Акту сверки (BURN с w.ico.clear, без Dr/Cr — встречные требования на счёте 76 сворачиваются).
+    inline constexpr eosio::name SETTLE        = "o.ico.settle"_n; ///< Погашение клирингового сальдо поступлением на расчётный счёт (BURN с w.ico.clear, Dr 51 / Cr 76).
+    inline constexpr eosio::name SETTLE_PAY    = "o.ico.pay"_n;    ///< Погашение исходящего клирингового сальдо банковским платежом партнёру (NONE, Dr 76 / Cr 51).
+    inline constexpr eosio::name SETTLE_RECV   = "o.ico.recv"_n;   ///< Погашение входящего клирингового сальдо банковским поступлением сверх остатка w.ico.clear (NONE, Dr 51 / Cr 76).
+  }
+
   // migration (только из migrate.cpp)
   //
   // В OPERATION_REGISTRY включены **только** те транзиты, которые проводятся
@@ -1338,6 +1349,44 @@ static constexpr OperationRegistryEntry OPERATION_REGISTRY[] = {
     ledger2_wallets::BILLING_FUND_PAY, ledger2_wallets::BILLING_AXON_USED,
     0, 0,
     "Конвертация членского взноса в AXON для оплаты инфраструктуры" },
+
+  // ----- Федерация v4.0 (o.ico.*) — клиринг и взаимозачёт по рёбрам (99D-3) -----
+
+  // Финансирование w.wal.share партнёра в пределах открытого лимита ребра: Dr 76 / Cr 80.
+  { operations::intercoop::FUND_CLEARING, processes::intercoop::CLEARING, WalletOp::ISSUE,
+    eosio::name{}, ledger2_wallets::SHARE_FUND_PAY,
+    ledger2_accounts::OTHER_SETTLEMENTS, ledger2_accounts::SHARE_FUND,
+    "Финансирование паевого кошелька кооператива-партнёра в пределах клирингового лимита" },
+
+  // Парная нога к o.ico.fund: постановка обязательства партнёра на w.ico.clear (счёт 76, BLOCKER выхода).
+  { operations::intercoop::TRACK_DEBT, processes::intercoop::CLEARING, WalletOp::ISSUE,
+    eosio::name{}, ledger2_wallets::INTERCOOP_CLEARING,
+    0, 0,
+    "Учёт клирингового обязательства кооператива-партнёра по федеративному ребру" },
+
+  // Двусторонний зачёт встречных обязательств по Акту сверки: сворачивает w.ico.clear без новой проводки на 76.
+  { operations::intercoop::OFFSET, processes::intercoop::CLEARING, WalletOp::BURN,
+    ledger2_wallets::INTERCOOP_CLEARING, eosio::name{},
+    0, 0,
+    "Зачёт встречных обязательств по федеративному акту сверки" },
+
+  // Погашение клирингового сальдо банковским поступлением от партнёра: Dr 51 / Cr 76 + сжигание w.ico.clear.
+  { operations::intercoop::SETTLE, processes::intercoop::CLEARING, WalletOp::BURN,
+    ledger2_wallets::INTERCOOP_CLEARING, eosio::name{},
+    ledger2_accounts::BANK_ACCOUNT, ledger2_accounts::OTHER_SETTLEMENTS,
+    "Погашение клирингового сальдо поступлением на расчётный счёт" },
+
+  // Погашение исходящего клирингового сальдо банковским переводом партнёру: Dr 76 / Cr 51.
+  { operations::intercoop::SETTLE_PAY, processes::intercoop::CLEARING, WalletOp::NONE,
+    eosio::name{}, eosio::name{},
+    ledger2_accounts::OTHER_SETTLEMENTS, ledger2_accounts::BANK_ACCOUNT,
+    "Погашение исходящего клирингового сальдо банковским платежом" },
+
+  // Погашение входящего клирингового сальдо банковским поступлением сверх остатка w.ico.clear: Dr 51 / Cr 76.
+  { operations::intercoop::SETTLE_RECV, processes::intercoop::CLEARING, WalletOp::NONE,
+    eosio::name{}, eosio::name{},
+    ledger2_accounts::BANK_ACCOUNT, ledger2_accounts::OTHER_SETTLEMENTS,
+    "Погашение входящего клирингового сальдо банковским поступлением" },
 
 
   // ----- Миграционные (o.mig.*) — вызываются только из migrate.cpp -----

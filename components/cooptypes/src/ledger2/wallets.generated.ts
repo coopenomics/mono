@@ -48,6 +48,7 @@ export const LEDGER2_WALLET_REGISTRY: readonly WalletMeta[] = [
   { name: "w.edu.member", human_name: "ЦПП «Образование» — членский взнос пайщика за доступ к курсу", kind: "USER_SHARED", account: 86000 },
   { name: "w.edu.hold", human_name: "ЦПП «Образование» — материалы преподавателя на ответственном хранении", kind: "USER_SHARED", account: 76000 },
   { name: "w.edu.share", human_name: "ЦПП «Образование» — паевой взнос преподавателя по договору", kind: "USER_SHARED", account: 80000 },
+  { name: "w.ico.clear", human_name: "Федерация — клиринговые расчёты по ребру с кооперативом-партнёром", kind: "USER_SHARED", account: 76000 },
   { name: "w.cap.gen", human_name: "ЦПП «Генератор» — единый кошелёк программы", kind: "COOPERATIVE", account: 76000 },
   { name: "w.reg.entry", human_name: "Вступительные взносы", kind: "COOPERATIVE", account: 86000 },
   { name: "w.wal.wthdrw", human_name: "Возвраты паевых взносов пайщикам (deprecated, не используется в новых операциях)", kind: "COOPERATIVE", account: 80000 },
@@ -113,6 +114,7 @@ export const LEDGER2_USER_SHARED_PROGRAM_MAPPING: readonly ProgramWalletMapping[
   { wallet_name: "w.edu.member", required_program_id: 5, program_label: "Образование" },
   { wallet_name: "w.edu.hold", required_program_id: 6, program_label: "Образование-преподавание" },
   { wallet_name: "w.edu.share", required_program_id: 6, program_label: "Образование-преподавание" },
+  { wallet_name: "w.ico.clear", required_program_id: 0, program_label: null },
 ] as const
 
 /** Что выход из кооператива делает с кошельком пайщика. */
@@ -148,6 +150,7 @@ export const LEDGER2_EXIT_WALLET_POLICY: readonly ExitWalletRule[] = [
   { wallet_name: "w.mkt.invest", policy: "RETURN_TO_MAIN", transfer_op: "o.mkt.iexit", note: "Паевой взнос в кооперативный участок по договору участия в хозяйственной деятельности" },
   { wallet_name: "w.exp.adv", policy: "BLOCKER", transfer_op: null, note: "не закрыт подотчёт по служебной записке — отчитайтесь или верните аванс" },
   { wallet_name: "w.edu.hold", policy: "BLOCKER", transfer_op: null, note: "идёт гарантийный срок по переданным материалам занятий — дождитесь его окончания" },
+  { wallet_name: "w.ico.clear", policy: "BLOCKER", transfer_op: null, note: "не обнулено клиринговое сальдо по федеративной связи — подпишите финальный акт сверки и закройте расчёты" },
   { wallet_name: "w.wal.member", policy: "UNTOUCHED", transfer_op: null, note: "Членская часть Цифрового кошелька — политика выхода не определена" },
   { wallet_name: "w.wal.bill", policy: "UNTOUCHED", transfer_op: null, note: "Биллинг-кошелёк облачного провайдера — при выходе средства не извлекаются" },
   { wallet_name: "w.cap.preimp", policy: "UNTOUCHED", transfer_op: null, note: "Пред-импорт РИД — учётный кошелёк, не средства пайщика" },

@@ -122,6 +122,11 @@ exports[`ledger2 wallets registry (generated from C++) > LEDGER2_USER_SHARED_PRO
     "required_program_id": 6,
     "wallet_name": "w.edu.share",
   },
+  {
+    "program_label": null,
+    "required_program_id": 0,
+    "wallet_name": "w.ico.clear",
+  },
 ]
 `;
 
@@ -282,6 +287,12 @@ exports[`ledger2 wallets registry (generated from C++) > LEDGER2_WALLET_REGISTRY
     "human_name": "ЦПП «Образование» — паевой взнос преподавателя по договору",
     "kind": "USER_SHARED",
     "name": "w.edu.share",
+  },
+  {
+    "account": 76000,
+    "human_name": "Федерация — клиринговые расчёты по ребру с кооперативом-партнёром",
+    "kind": "USER_SHARED",
+    "name": "w.ico.clear",
   },
   {
     "account": 76000,

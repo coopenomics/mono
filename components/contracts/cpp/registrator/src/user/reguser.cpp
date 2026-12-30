@@ -21,20 +21,24 @@
   accounts_index accounts(_registrator, _registrator.value);
   auto new_user = accounts.find(username.value);
   eosio::check(new_user != accounts.end(), "Участник не найден в картотеке аккаунтов");
-  eosio::check(new_user -> type == ""_n, "Аккаунт уже получил карточку участника, повторное получение невозможно.");
   eosio::check(type == "individual"_n || type == "entrepreneur"_n || type == "organization"_n, "Неверный тип пользователя, допустимы только: individual, entrepreneur и organization.");
+  // Организация (в том числе кооператив при взаимном членстве Федерации v4.0)
+  // вправе вступать в несколько кооперативов в одной подсети без сброса карточки
+  // и без потери ранее записанных хранилищ. Для individual и entrepreneur
+  // прежняя блокировка повторной карточки сохраняется.
+  const bool is_org_rejoin = (type == "organization"_n && new_user -> type == "organization"_n);
+  eosio::check(new_user -> type == ""_n || is_org_rejoin, "Аккаунт уже получил карточку участника, повторное получение невозможно.");
   
   participants_index participants(_soviet, coopname.value);
   auto participant = participants.find(username.value);
   eosio::check(participant == participants.end(), "Участник уже является членом кооператива");
-  
-  std::vector<eosio::name> storages;
-  storages.push_back(coopname);
 
   accounts.modify(new_user, RamPayer::of(accounts, coopname), [&](auto &c)
   {
     c.type = type;
-    c.storages = storages;
+    if (std::find(c.storages.begin(), c.storages.end(), coopname) == c.storages.end()) {
+      c.storages.push_back(coopname);
+    }
   });
   
   eosio::asset minimum = asset(0, _root_govern_symbol);

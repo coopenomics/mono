@@ -143,4 +143,9 @@ export default [
     path: path.join(userBase, 'billing'),
     target: 'billing',
   },
+  {
+    name: 'intercoop',
+    path: path.join(userBase, 'intercoop'),
+    target: 'intercoop',
+  },
 ]

@@ -699,6 +699,37 @@ export const LEDGER2_OPERATION_REGISTRY: readonly OperationMeta[] = [
     debit: null, credit: null,
     human_name: 'Конвертация членского взноса в AXON для оплаты инфраструктуры' },
 
+  // intercoop — Федерация v4.0 (клиринг и взаимозачёт по рёбрам, задача 99D-3)
+  { code: 'o.ico.fund',    process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'FUND_CLEARING',  wallet_op: 'ISSUE', wallet_from: null, wallet_to: 'w.wal.share',
+    debit: 76, credit: 80,
+    human_name: 'Финансирование паевого кошелька кооператива-партнёра в пределах клирингового лимита' },
+
+  { code: 'o.ico.debt',    process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'TRACK_DEBT',     wallet_op: 'ISSUE', wallet_from: null, wallet_to: 'w.ico.clear',
+    debit: null, credit: null,
+    human_name: 'Учёт клирингового обязательства кооператива-партнёра по федеративному ребру' },
+
+  { code: 'o.ico.offset',  process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'OFFSET',         wallet_op: 'BURN', wallet_from: 'w.ico.clear', wallet_to: null,
+    debit: null, credit: null,
+    human_name: 'Зачёт встречных обязательств по федеративному акту сверки' },
+
+  { code: 'o.ico.settle',  process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'SETTLE',         wallet_op: 'BURN', wallet_from: 'w.ico.clear', wallet_to: null,
+    debit: 51, credit: 76,
+    human_name: 'Погашение клирингового сальдо поступлением на расчётный счёт' },
+
+  { code: 'o.ico.pay',     process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'SETTLE_PAY',     wallet_op: 'NONE', wallet_from: null, wallet_to: null,
+    debit: 76, credit: 51,
+    human_name: 'Погашение исходящего клирингового сальдо банковским платежом' },
+
+  { code: 'o.ico.recv',    process_type: 'p.ico.clear',   contract: 'intercoop',
+    name: 'SETTLE_RECV',    wallet_op: 'NONE', wallet_from: null, wallet_to: null,
+    debit: 51, credit: 76,
+    human_name: 'Погашение входящего клирингового сальдо банковским поступлением' },
+
   // soviet
   { code: 'o.sov.axncnv', process_type: 'p.sov.axncnv', contract: 'soviet', name: 'CONVERT_AXN', wallet_op: 'TRANSFER', wallet_from: 'w.wal.share', wallet_to: 'w.sov.delgte', debit: 80, credit: 86, human_name: 'Трансляция паевого в членский взнос инфраструктуры' },
 

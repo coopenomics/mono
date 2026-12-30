@@ -121,6 +121,12 @@ export const PROCESS_HASH_LOCATOR: Readonly<Record<string, HashLocation[]>> = Ob
   'p.bil.fund': [],
   'p.bil.pay': [],
 
+  // p.ico.clear — Федерация v4.0 (клиринг и взаимозачёт по рёбрам, задача 99D-3).
+  // Хэш операции, Акта сверки или банковского погашения индивидуален на шаг и
+  // не совпадает с ключом ребра `links.edge_key`, поэтому реестр читает данные
+  // из журнала действий (как для p.bil.fund и p.mkt.due).
+  'p.ico.clear': [],
+
   'p.reg.accept': [{ code: 'registrator', table: 'candidates2', field: 'registration_hash' }],
 
   // p.reg.refund — возврат регистрационного взноса при отказе совета.

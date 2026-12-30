@@ -27,6 +27,6 @@ void registrator::declinepay(name coopname, checksum256 registration_hash, std::
 
   // Кандидат закрыт до оплаты — возвращаем карточку к «можно подать заново»:
   // reguser принимает только аккаунт с пустым типом, а тип проставлен ещё в reguser.
-  reset_account_card(username);
+  reset_account_card(username, coopname);
     
 }

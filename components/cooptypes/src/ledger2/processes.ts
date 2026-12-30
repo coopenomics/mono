@@ -70,6 +70,9 @@ export const LEDGER2_PROCESS_REGISTRY: readonly ProcessMeta[] = [
   { type: 'p.sov.axncnv',   contract: 'soviet',       name: 'AXN_CONVERT', human_name: 'Конвертация паевого в делегатский ЧВ' },
   { type: 'p.bil.fund',     contract: 'billing',      name: 'CONVERT',     human_name: 'Пополнение биллинг-кошелька пайщика' },
   { type: 'p.bil.pay',      contract: 'billing',      name: 'PAY',         human_name: 'Оплата инфраструктурной подписки' },
+
+  // intercoop — Федерация v4.0 (99D-3)
+  { type: 'p.ico.clear',    contract: 'intercoop',    name: 'CLEARING',    human_name: 'Клиринг и взаимозачёт по федеративной связи' },
   { type: 'p.sov.tax',      contract: 'soviet',       name: 'TAX',         human_name: 'Перечисление удержанного налога в бюджет' },
   { type: 'p.sov.spend',    contract: 'soviet',       name: 'SPEND',       human_name: 'Расход кооператива из фонда обеспечения хозяйственной деятельности' },
 

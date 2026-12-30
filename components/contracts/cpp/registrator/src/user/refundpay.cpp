@@ -38,5 +38,5 @@ void registrator::refundpay(name coopname, checksum256 registration_hash) {
 
   // Освобождаем аккаунт для повторной подачи на том же username: снимаем
   // карточку участника, иначе reguser упадёт «повторное получение невозможно».
-  reset_account_card(candidate -> username);
+  reset_account_card(candidate -> username, coopname);
 }

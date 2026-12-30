@@ -108,3 +108,6 @@
 // ano (цепочка доверия)
 #include "table_ano_endorsements.hpp"
 #include "table_ano_repschemas.hpp"
+
+// intercoop (Федерация цифровых кооперативов v4.0, задача 99D-3)
+#include "table_intercoop_links.hpp"
