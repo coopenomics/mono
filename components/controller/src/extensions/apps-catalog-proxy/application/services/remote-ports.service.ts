@@ -8,7 +8,10 @@ import {
   FEDERATION_ROUTE_REMOTE_PORT,
   FEDERATION_SYNC_PORT,
   FEDERATION_SYNC_REMOTE_PORT,
+  IntercoopError,
+  IntercoopErrorCode,
   assertNoPersonalData,
+  parseFederationManifest,
   type IFederationClearingPort,
   type IFederationRoutePort,
   type IFederationSyncPort,
@@ -157,7 +160,7 @@ export class RemotePortsService {
       port === FEDERATION_ROUTE_REMOTE_PORT ||
       port === FEDERATION_CLEARING_REMOTE_PORT
     ) {
-      return this.callFederationPort(port, method, args);
+      return this.callFederationPort(grant, port, method, args);
     }
     const scoped = this.packageScoped(grant.packageId, coopname, port, method, args);
     if (scoped !== NOT_SCOPED) return scoped;
@@ -191,10 +194,10 @@ export class RemotePortsService {
 
   /**
    * Вызов исходящего порта Федерации v4.0 (`federation.sync`, `federation.route`,
-   * `federation.clearing`). Перед отправкой исходящих данных проверяет отсутствие
-   * анкетных ПДн пайщиков-физлиц (FR35, NFR10).
+   * `federation.clearing`). Проверяет отсутствие анкетных ПДн пайщиков-физлиц
+   * (FR35, NFR10) и принадлежность имени `app` вызывающему пакету (NFR11).
    */
-  private callFederationPort(port: string, method: string, args: unknown[]): unknown {
+  private callFederationPort(grant: AppPortGrantRecord, port: string, method: string, args: unknown[]): unknown {
     const portMap: Record<string, object | undefined> = {
       [FEDERATION_SYNC_REMOTE_PORT]: this.federationSync,
       [FEDERATION_ROUTE_REMOTE_PORT]: this.federationRoute,
@@ -205,13 +208,8 @@ export class RemotePortsService {
     if (typeof fn !== 'function') {
       throw DomainError.serviceUnavailable('APPS_CATALOG_PROXY_FEDERATION_PORT_UNAVAILABLE', { port, method });
     }
-    if (
-      (port === FEDERATION_SYNC_REMOTE_PORT && method === 'publishChange') ||
-      (port === FEDERATION_ROUTE_REMOTE_PORT && (method === 'reserve' || method === 'commit' || method === 'sendCommand')) ||
-      (port === FEDERATION_CLEARING_REMOTE_PORT && method === 'recordObligation')
-    ) {
-      assertNoPersonalData(args[0], `${port}.${method}`);
-    }
+    assertNoPersonalData(args[0], `${port}.${method}`);
+    assertFederationAppScope(grant, port, method, args[0]);
     return fn.apply(target, args);
   }
 
@@ -415,6 +413,41 @@ export class RemotePortsService {
     }));
     return this.chain.transact(signed as InnerChainAction[], broadcast);
   }
+}
+
+/** Методы портов федерации, требующие совпадения `input.app` с декларацией `coopenomics.federation.app` пакета. */
+const FEDERATION_APP_SCOPED_METHODS: ReadonlySet<string> = new Set([
+  `${FEDERATION_SYNC_REMOTE_PORT}.publishChange`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.reserve`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.commit`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.release`,
+  `${FEDERATION_ROUTE_REMOTE_PORT}.sendCommand`,
+  `${FEDERATION_CLEARING_REMOTE_PORT}.recordObligation`,
+]);
+
+function declaredFederationApp(grant: AppPortGrantRecord): string | null {
+  if (!grant.registries || typeof grant.registries !== 'object') return null;
+  const registries = grant.registries as Record<string, unknown>;
+  return parseFederationManifest(registries.federation)?.app ?? null;
+}
+
+function requestedFederationApp(arg: unknown): string | null {
+  if (!arg || typeof arg !== 'object') return null;
+  const app = (arg as Record<string, unknown>).app;
+  return typeof app === 'string' ? app : null;
+}
+
+function assertFederationAppScope(grant: AppPortGrantRecord, port: string, method: string, arg: unknown): void {
+  if (!FEDERATION_APP_SCOPED_METHODS.has(`${port}.${method}`)) return;
+  const declaredApp = declaredFederationApp(grant);
+  const requestedApp = requestedFederationApp(arg);
+  if (declaredApp && requestedApp === declaredApp) return;
+  throw new IntercoopError(
+    IntercoopErrorCode.INTERCOOP_APP_INVALID,
+    // i18n-ignore: диагностический ответ межузлового протокола intercoop, клиент разбирает code
+    `Пакет ${grant.packageId} не вправе выполнять ${port}.${method} от имени приложения "${requestedApp ?? ''}"`,
+    { httpStatus: 403, retryable: false, params: { package_id: grant.packageId, app: requestedApp } },
+  );
 }
 
 /** Имя таблицы базы приложения, ключ строки и учётное имя пайщика. */

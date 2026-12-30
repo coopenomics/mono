@@ -144,6 +144,7 @@ export class AppPortGrantsController {
     if (!devSession && !(await this.consents.admit(packageId, declared, version))) {
       throw DomainError.conflict('APPS_CATALOG_PROXY_APP_CONSENT_REQUIRED', { package_id: packageId });
     }
+    this.registries.assertFederationAvailable?.(packageId, registriesPayload);
     const issued = await this.grants.issue(packageId, declared);
     await this.registries.declare(packageId, registriesPayload);
     return { token: issued.token, ports: issued.ports, chain_actions: issued.chainActions };

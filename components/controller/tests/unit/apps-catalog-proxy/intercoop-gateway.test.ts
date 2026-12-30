@@ -30,7 +30,11 @@ import {
   IntercoopAppHooksDispatcher,
   resolveIntercoopRouteTimeoutMs,
 } from '~/extensions/apps-catalog-proxy/application/services/intercoop-hooks.dispatcher';
-import { AppPortNotConnectedError } from '~/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+import {
+  AppPortCallError,
+  AppPortNotConnectedError,
+} from '~/extensions/apps-catalog-proxy/infrastructure/apps-catalog-http.service';
+import { AppDevSessionService } from '~/extensions/apps-catalog-proxy/application/services/app-dev-session.service';
 import type { AppPortGrantRecord } from '~/extensions/apps-catalog-proxy/infrastructure/records/app-port-grant.record';
 
 configurePlatformSettings({ coopname: 'coopa', blockchain: {} } as any);
@@ -130,6 +134,14 @@ describe('шлюз контейнерных приложений Федерац�
         tokenHash: 'h',
         ports: ['federation.sync', 'federation.route', 'federation.clearing'],
         chainActions: [],
+        registries: {
+          federation: {
+            app: 'probe',
+            dtoVersions: ['1.0'],
+            ports: ['federation.sync', 'federation.route', 'federation.clearing'],
+            hooks: ['onSync', 'onRoute', 'onClearingEvent'],
+          },
+        },
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -141,6 +153,48 @@ describe('шлюз контейнерных приложений Федерац�
 
       const rate = await svc.call(grant, 'coopa', 'federation.clearing', 'getConversionRate', [{ from_unit: 'RUB', to_unit: 'RUB' }]);
       expect((rate as { rate: string }).rate).toBe('1');
+    });
+
+    it('break: запрещает подмену чужого имени app или запись без декларации coopenomics.federation (NFR11)', async () => {
+      const sync: IFederationSyncPort = { publishChange: jest.fn(), listPeers: jest.fn() };
+      const route: IFederationRoutePort = {
+        reserve: jest.fn(),
+        commit: jest.fn(),
+        release: jest.fn(),
+        sendCommand: jest.fn(),
+      };
+      const svc = makeRemotePortsService({ sync, route });
+      const probeGrant: AppPortGrantRecord = {
+        packageId: PROBE_PKG,
+        tokenHash: 'h',
+        ports: ['federation.sync', 'federation.route'],
+        chainActions: [],
+        registries: {
+          federation: { app: 'probe', dtoVersions: ['1.0'], ports: ['federation.sync', 'federation.route'], hooks: [] },
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await expect(
+        svc.call(probeGrant, 'coopa', 'federation.sync', 'publishChange', [
+          { app: 'marketplace', entity_type: 'offer', entity_key: '1', op: IntercoopChangeOp.UPSERT, dto_version: '1.0', payload: {} },
+        ]),
+      ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_APP_INVALID, httpStatus: 403 });
+      expect(sync.publishChange).not.toHaveBeenCalled();
+
+      // Пакет без coopenomics.federation не может выполнять запись от чужого имени app.
+      const undeclaredGrant: AppPortGrantRecord = { ...probeGrant, registries: null };
+      await expect(
+        svc.call(undeclaredGrant, 'coopa', 'federation.route', 'release', [{ hold_id: 'h-1', app: 'probe' }]),
+      ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_APP_INVALID, httpStatus: 403 });
+      expect(route.release).not.toHaveBeenCalled();
+
+      // ПДн отсекаются также на release.
+      await expect(
+        svc.call(probeGrant, 'coopa', 'federation.route', 'release', [{ hold_id: 'h-1', app: 'probe', phone: '+79990001122' }]),
+      ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_PERSONAL_DATA_FORBIDDEN });
+      expect(route.release).not.toHaveBeenCalled();
     });
 
     it('break: отсекает анкетные ПДн пайщиков на границе шлюза до вызова движка (FR35, NFR10)', async () => {
@@ -315,6 +369,42 @@ describe('шлюз контейнерных приложений Федерац�
       });
     });
 
+    it('break: коллизия federation.app при выдаче заявки не оставляет лишний грант в БД', async () => {
+      const gw = buildGateway();
+      const body = {
+        ports: [],
+        chain_actions: [],
+        version: '1.0.0',
+        registries: {
+          federation: { app: 'probe', dtoVersions: ['1.0'], ports: ['federation.sync'], hooks: ['onSync'] },
+        },
+      };
+      await gw.consents.grant('@voskhod/app-a', { ports: ['federation.sync'], chainActions: [] }, 'chairman');
+      await gw.consents.grant('@voskhod/app-b', { ports: ['federation.sync'], chainActions: [] }, 'chairman');
+
+      await gw.controller.issue('secret', 'voskhod', 'app-a', body);
+      await expect(gw.controller.issue('secret', 'voskhod', 'app-b', body)).rejects.toMatchObject({
+        code: 'APPS_CATALOG_PROXY_FEDERATION_APP_COLLISION',
+      });
+      expect(gw.grantStore.rows.has('@voskhod/app-b')).toBe(false);
+    });
+
+    it('happy: режим разработки (AppDevSessionService) подхватывает порты из coopenomics.federation', () => {
+      const dev = new AppDevSessionService({ get: () => undefined } as any);
+      const session = dev.open('coopenomics', 'intercoop-probe', {
+        coopenomics: {
+          ports: ['document'],
+          federation: {
+            app: 'probe',
+            dtoVersions: ['1.0'],
+            ports: ['federation.sync', 'federation.route'],
+            hooks: ['onSync', 'onRoute'],
+          },
+        },
+      });
+      expect(session.ports).toEqual(['document', 'federation.route', 'federation.sync']);
+    });
+
     it('happy: восстанавливает связки app → packageId при запуске контроллера (onModuleInit)', async () => {
       const gw = buildGateway();
       await gw.grantStore.insert({
@@ -471,7 +561,7 @@ describe('шлюз контейнерных приложений Федерац�
         dispatcher.dispatchRoute('probe', { kind: 'release', hold_id: 'h-1', app: 'probe' }),
       ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_HOOK_UNAVAILABLE });
 
-      const timeoutErr = Object.assign(new Error('timeout of 500ms exceeded'), { code: 'ECONNABORTED' });
+      const timeoutErr = new AppPortCallError('timeout of 500ms exceeded', { code: 'ECONNABORTED' });
       callAppPort.mockRejectedValueOnce(timeoutErr);
       try {
         await dispatcher.dispatchRoute('probe', { kind: 'release', hold_id: 'h-1', app: 'probe' });
@@ -479,6 +569,25 @@ describe('шлюз контейнерных приложений Федерац�
       } catch (err) {
         expect(err).toBeInstanceOf(IntercoopError);
         expect((err as IntercoopError).code).toBe(IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT);
+      }
+
+      callAppPort.mockRejectedValueOnce(
+        new AppPortCallError('Остаток недоступен', {
+          code: IntercoopErrorCode.INTERCOOP_RESOURCE_UNAVAILABLE,
+          status: 409,
+          params: { resource_key: 'item-1' },
+          retryable: false,
+        }),
+      );
+      try {
+        await dispatcher.dispatchRoute('probe', { kind: 'release', hold_id: 'h-1', app: 'probe' });
+        throw new Error('Ожидался IntercoopError');
+      } catch (err) {
+        expect(err).toBeInstanceOf(IntercoopError);
+        expect((err as IntercoopError).code).toBe(IntercoopErrorCode.INTERCOOP_RESOURCE_UNAVAILABLE);
+        expect((err as IntercoopError).httpStatus).toBe(409);
+        expect((err as IntercoopError).params).toEqual({ resource_key: 'item-1' });
+        expect((err as IntercoopError).retryable).toBe(false);
       }
     });
   });

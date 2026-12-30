@@ -118,6 +118,23 @@ describe('@coopenomics/intercoop — примитивы протокола (99D-
         .digest('hex');
       expect(h1).toBe(expectedH1);
     });
+
+    it('buildObligationJcs отклоняет некорректные doc_hash, op_ref и имя app типизированным IntercoopError', () => {
+      const base = {
+        amount: '100.0000 RUB',
+        app: 'marketplace',
+        creditor_chain_id: CHAIN_B,
+        creditor_account: 'coopb',
+        debtor_chain_id: CHAIN_A,
+        debtor_account: 'coopa',
+        doc_hash: DOC_HASH,
+        op_ref: OP_REF,
+        seq: 1,
+      };
+      expect(() => buildObligationJcs({ ...base, doc_hash: 'bad-hex' })).toThrow(IntercoopError);
+      expect(() => buildObligationJcs({ ...base, op_ref: 'bad-hex' })).toThrow(IntercoopError);
+      expect(() => buildObligationJcs({ ...base, app: 'BAD_APP_NAME!' })).toThrow(IntercoopError);
+    });
   });
 
   describe('assertNoPersonalData (FR35, NFR10)', () => {
@@ -184,6 +201,12 @@ describe('@coopenomics/intercoop — примитивы протокола (99D-
         'seller.bankAccount',
         'seller.entrepreneurData',
         'seller.entrepreneurData.birthday',
+      ]);
+      expect(findPersonalDataPaths({ FIO: 'Иванов И.И.', _phone_: '+7999', first__name: 'Иван', DOB: '1990-01-01' })).toEqual([
+        'FIO',
+        '_phone_',
+        'first__name',
+        'DOB',
       ]);
     });
   });

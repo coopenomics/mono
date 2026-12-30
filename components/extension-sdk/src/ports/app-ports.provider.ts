@@ -114,6 +114,26 @@ export class AppPortsProviderController {
 /** Отказ — телом `{ code, message, params }`, как отказы портов ядра. */
 function refusal(e: unknown): HttpException {
   if (e instanceof AppPortRefusal) return new HttpException({ code: e.code, message: e.message, params: e.params }, e.status);
+  if (e && typeof e === 'object') {
+    const err = e as { code?: unknown; httpStatus?: unknown; message?: unknown; params?: unknown; retryable?: unknown };
+    if (
+      typeof err.code === 'string' &&
+      err.code.startsWith('INTERCOOP_') &&
+      typeof err.httpStatus === 'number' &&
+      err.httpStatus >= 400 &&
+      err.httpStatus < 600
+    ) {
+      return new HttpException(
+        {
+          code: err.code,
+          message: typeof err.message === 'string' ? err.message : err.code,
+          params: err.params && typeof err.params === 'object' ? err.params : {},
+          ...(typeof err.retryable === 'boolean' ? { retryable: err.retryable } : {}),
+        },
+        err.httpStatus,
+      );
+    }
+  }
   const message = e instanceof Error ? e.message : String(e);
   return new HttpException({ code: 'APP_PORT_PROVIDER_FAILED', message, params: {} }, 500);
 }

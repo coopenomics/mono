@@ -387,7 +387,16 @@ export class AppRegistriesService implements OnModuleInit {
     if (registries) await this.apply(extension, registries);
   }
 
-  private registerFederationBinding(packageId: string, federation: AppFederationManifestDeclaration): void {
+  /**
+   * Проверяет, свободно ли имя `coopenomics.federation.app` для указанного пакета,
+   * до выдачи нового токена заявки, чтобы коллизия не оставляла лишний грант в БД.
+   */
+  assertFederationAvailable(packageId: string, raw: unknown): void {
+    const federation = parseAppRegistries(raw)?.federation;
+    if (federation) this.assertNoFederationCollision(packageId, federation);
+  }
+
+  private assertNoFederationCollision(packageId: string, federation: AppFederationManifestDeclaration): void {
     const existing = this.federationApps.get(federation.app);
     if (existing && existing.packageId !== packageId) {
       throw DomainError.conflict('APPS_CATALOG_PROXY_FEDERATION_APP_COLLISION', {
@@ -396,6 +405,10 @@ export class AppRegistriesService implements OnModuleInit {
         package_id: packageId,
       });
     }
+  }
+
+  private registerFederationBinding(packageId: string, federation: AppFederationManifestDeclaration): void {
+    this.assertNoFederationCollision(packageId, federation);
     this.unregisterFederationBindingsForPackage(packageId);
     this.federationApps.set(federation.app, { packageId, federation });
   }

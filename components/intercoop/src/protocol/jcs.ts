@@ -1,6 +1,6 @@
 import canonicalize from 'canonicalize';
 import { IntercoopError, IntercoopErrorCode } from '../errors/intercoop-error-codes';
-import { formatNodeId, hex32ToBytes, sha256Hex, utf8ToBytes } from './edge-key';
+import { formatNodeId, hex32ToBytes, normalizeCoopAccount, sha256Hex, utf8ToBytes } from './edge-key';
 
 /** Начальный бегущий хэш пустой книги обязательств ребра (`H_0 = "0" * 64`). */
 export const GENESIS_LEDGER_HASH = '0'.repeat(64);
@@ -48,6 +48,19 @@ export function canonicalJcs(value: unknown): string {
   return result;
 }
 
+const HEX64_RE = /^[0-9a-f]{64}$/;
+
+function normalizeHex64(value: string, code: IntercoopErrorCode, field: string): string {
+  const clean = value.trim().toLowerCase();
+  if (!HEX64_RE.test(clean)) {
+    throw new IntercoopError(code, `Некорректный 64-символьный hex в поле ${field}`, {
+      retryable: false,
+      params: { field },
+    });
+  }
+  return clean;
+}
+
 /**
  * Формирует симметричную каноническую JCS-строку записи обязательства.
  *
@@ -64,13 +77,23 @@ export function buildObligationJcs(entry: ObligationLedgerHashInput): string {
       { retryable: false },
     );
   }
+  let app: string;
+  try {
+    app = normalizeCoopAccount(entry.app);
+  } catch {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_APP_INVALID,
+      `Недопустимое имя приложения в записи книги обязательств: "${entry.app}"`,
+      { retryable: false },
+    );
+  }
   return canonicalJcs({
     amount: entry.amount,
-    app: entry.app.trim().toLowerCase(),
+    app,
     creditor: formatNodeId(entry.creditor_chain_id, entry.creditor_account),
     debtor: formatNodeId(entry.debtor_chain_id, entry.debtor_account),
-    doc_hash: entry.doc_hash.trim().toLowerCase(),
-    op_ref: entry.op_ref.trim().toLowerCase(),
+    doc_hash: normalizeHex64(entry.doc_hash, IntercoopErrorCode.INTERCOOP_DOCUMENT_HASH_MISMATCH, 'doc_hash'),
+    op_ref: normalizeHex64(entry.op_ref, IntercoopErrorCode.INTERCOOP_INVALID_OP_REF, 'op_ref'),
     seq: seqNum,
   });
 }

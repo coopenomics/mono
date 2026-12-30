@@ -16,7 +16,11 @@ import {
   type IntercoopSyncHookPayload,
   type IntercoopSyncHookResult,
 } from '@coopenomics/intercoop';
-import { AppPortNotConnectedError, AppsCatalogHttpService } from '../../infrastructure/apps-catalog-http.service';
+import {
+  AppPortCallError,
+  AppPortNotConnectedError,
+  AppsCatalogHttpService,
+} from '../../infrastructure/apps-catalog-http.service';
 import { AppRegistriesService } from './app-registries.service';
 
 /**
@@ -35,6 +39,18 @@ export function resolveIntercoopRouteTimeoutMs(payload: IntercoopRouteHookPayloa
     default:
       return INTERCOOP_HOOK_DEFAULT_TIMEOUT_MS;
   }
+}
+
+const INTERCOOP_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(IntercoopErrorCode));
+
+function toIntercoopHookError(err: unknown): IntercoopError | null {
+  if (err instanceof IntercoopError) return err;
+  if (!(err instanceof AppPortCallError) || !err.code || !INTERCOOP_ERROR_CODES.has(err.code)) return null;
+  return new IntercoopError(err.code as IntercoopErrorCode, err.message, {
+    httpStatus: err.status,
+    params: err.params,
+    retryable: err.retryable,
+  });
 }
 
 function isTimeoutError(err: unknown): boolean {
@@ -109,6 +125,8 @@ export class IntercoopAppHooksDispatcher implements IIntercoopHooksDispatcher {
           { retryable: true, params: { app, packageId, method } },
         );
       }
+      const typed = toIntercoopHookError(err);
+      if (typed) throw typed;
       if (isTimeoutError(err)) {
         throw new IntercoopError(
           IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT,

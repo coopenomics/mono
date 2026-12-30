@@ -119,4 +119,40 @@ describe('extension-sdk/federation — клиентские прокси пор�
       ctrl.call('intercoop-hooks', 'onRoute', { args: [] }, 'Bearer wrong'),
     ).rejects.toBeInstanceOf(HttpException);
   });
+
+  it('break: AppPortsProviderController сохраняет типизированный отказ INTERCOOP_* (статус, код, params, retryable)', async () => {
+    @IntercoopHooks({ app: 'probe', dtoVersions: ['1.0'] })
+    class FailingHooksService {
+      async onRoute() {
+        const err = Object.assign(new Error('Остаток уже зарезервирован'), {
+          code: 'INTERCOOP_RESOURCE_UNAVAILABLE',
+          httpStatus: 409,
+          retryable: false,
+          params: { resource_key: 'item-1' },
+        });
+        throw err;
+      }
+    }
+
+    const provision = intercoopHooksProvision(FailingHooksService, ['onRoute']);
+    const impl = new FailingHooksService();
+    const ctrl = new AppPortsProviderController(
+      { inboundToken: 'api_inbound_secret', ports: [provision] },
+      { get: () => impl } as unknown as ModuleRef,
+    );
+
+    try {
+      await ctrl.call('intercoop-hooks', 'onRoute', { args: [{ kind: 'reserve' }] }, 'Bearer api_inbound_secret');
+      throw new Error('Ожидался HttpException');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(409);
+      expect((err as HttpException).getResponse()).toEqual({
+        code: 'INTERCOOP_RESOURCE_UNAVAILABLE',
+        message: 'Остаток уже зарезервирован',
+        params: { resource_key: 'item-1' },
+        retryable: false,
+      });
+    }
+  });
 });

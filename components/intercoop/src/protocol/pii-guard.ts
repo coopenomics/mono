@@ -89,11 +89,13 @@ export const FORBIDDEN_PII_KEYS: ReadonlySet<string> = new Set([
   'sex',
 ]);
 
-/** Преобразует camelCase / kebab-case / пробелы в нормализованный snake_case. */
+/** Преобразует camelCase / PascalCase / kebab-case / пробелы в нормализованный snake_case. */
 function normalizeKey(key: string): string {
   return key
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/[-\s]+/g, '_')
+    .replace(/[-\s_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
     .toLowerCase();
 }
 

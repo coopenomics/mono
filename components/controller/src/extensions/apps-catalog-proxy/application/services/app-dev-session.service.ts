@@ -17,6 +17,7 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { platformSettings } from '@coopenomics/extension-kit';
+import { parseFederationManifest } from '@coopenomics/intercoop';
 import type { InstalledFrontendMeta } from '../../infrastructure/apps-catalog-http.service';
 import { normalizeDeclaration } from './app-port-grants.service';
 
@@ -125,7 +126,11 @@ export class AppDevSessionService implements OnModuleInit {
   ): AppDevSession {
     const previous = this.sessions.get(`@${scope}/${name}`);
     const coopenomics = (manifest.coopenomics && typeof manifest.coopenomics === 'object' ? manifest.coopenomics : {}) as Record<string, unknown>;
-    const { ports, chainActions } = normalizeDeclaration({ ports: strings(coopenomics.ports), chainActions: strings(coopenomics.chainActions) });
+    const federation = parseFederationManifest(coopenomics.federation);
+    const { ports, chainActions } = normalizeDeclaration({
+      ports: federation ? [...strings(coopenomics.ports), ...federation.ports] : strings(coopenomics.ports),
+      chainActions: strings(coopenomics.chainActions),
+    });
     const session: AppDevSession = {
       packageId: `@${scope}/${name}`,
       scope,
