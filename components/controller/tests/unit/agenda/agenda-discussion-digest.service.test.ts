@@ -119,7 +119,7 @@ describe('AgendaDiscussionDigestService', () => {
       decision_id: '42',
       messagesCount: 2,
       hasMention: true,
-      previewText: '@member2 уточните, пожалуйста, реквизиты',
+      previewText: '@Сидоров С. С. уточните, пожалуйста, реквизиты',
       discussionUrl: `${config.frontend_url}/${config.coopname}/soviet/agenda/42#discussion`,
     });
 

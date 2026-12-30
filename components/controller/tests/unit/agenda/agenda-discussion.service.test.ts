@@ -110,10 +110,15 @@ describe('AgendaDiscussionService', () => {
     expect(commentRepo.softDelete).not.toHaveBeenCalled();
   });
 
-  it('возвращает NotFound при обращении к несуществующему сообщению', async () => {
-    const { service } = makeFixture({ existingComment: null });
+  it('возвращает NotFound при обращении к несуществующему сообщению или нечисловому идентификатору', async () => {
+    const { service, commentRepo } = makeFixture({ existingComment: null });
     await expect(service.updateComment('member1', '999', 'Новый текст')).rejects.toThrow(NotFoundException);
     await expect(service.deleteComment('member1', '999')).rejects.toThrow(NotFoundException);
+
+    commentRepo.findById.mockClear();
+    await expect(service.updateComment('member1', 'not-a-number', 'Новый текст')).rejects.toThrow(NotFoundException);
+    await expect(service.deleteComment('member1', 'not-a-number')).rejects.toThrow(NotFoundException);
+    expect(commentRepo.findById).not.toHaveBeenCalled();
   });
 
   it('разрешает автору редактировать и удалять собственное сообщение с публикацией сигнала', async () => {

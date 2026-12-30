@@ -244,9 +244,13 @@ export class AgendaCommentKyselyRepository implements AgendaCommentRepository {
       .returningAll()
       .execute();
 
-    return rows
-      .map(mapRow)
-      .sort((a, b) => a.created_at.getTime() - b.created_at.getTime() || Number(a.id) - Number(b.id));
+    return rows.map(mapRow).sort((a, b) => {
+      const timeDiff = a.created_at.getTime() - b.created_at.getTime();
+      if (timeDiff !== 0) return timeDiff;
+      const aId = BigInt(a.id);
+      const bId = BigInt(b.id);
+      return aId < bId ? -1 : aId > bId ? 1 : 0;
+    });
   }
 
   async getReadsByDecisionIds(coopname: string, decisionIds: number[]): Promise<AgendaCommentReadRecord[]> {
