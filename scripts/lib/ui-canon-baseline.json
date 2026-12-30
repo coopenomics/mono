@@ -283,8 +283,5 @@
   },
   "components/desktop/src/widgets/User/LogoutCard/ui/LogoutCard.vue": {
     "raw-quasar": 2
-  },
-  "components/desktop/src/widgets/Wallet/WalletWidget/ui/WalletWidget.vue": {
-    "raw-quasar": 1
   }
 }
