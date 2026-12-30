@@ -1,229 +1,212 @@
 <template lang="pug">
-q-dialog(v-model='show', maximized, @hide='onClose')
-  q-card.import-wizard
-    //- ===== Шапка =====
-    header.import-wizard__bar
-      .import-wizard__bar-title {{ $t('user.importDialog.title') }}
-      q-btn(
-        flat,
-        round,
-        dense,
-        icon='close',
-        :aria-label='$t("common.action.close")',
-        @click='show = false'
+BaseDialog(
+  v-model='show',
+  :title='$t("user.importDialog.title")',
+  maximized,
+  canvas
+)
+  .import-wizard__col
+    p.import-wizard__intro
+      | {{ $t('user.importDialog.introLine1') }}
+      | {{ $t('user.importDialog.introLine2') }}
+      | {{ $t('user.importDialog.introLine3') }}
+      | {{ $t('user.importDialog.introLine4') }}
+
+    //- ---------- Выбор типа ----------
+    section.import-wizard__section(v-if='!selectedType')
+      h3.import-wizard__section-title {{ $t('user.importDialog.typeSectionTitle') }}
+      p.import-wizard__section-hint {{ $t('user.importDialog.typeSectionHint') }}
+      .import-wizard__type-list
+        BaseRadioCard(
+          v-for='opt in typeCards',
+          :key='opt.value',
+          :model-value='selectedType ?? null',
+          :value='opt.value',
+          :title='opt.label',
+          :description='opt.description',
+          @update:model-value='selectedType = opt.value'
+        )
+
+    //- ---------- Выбранный тип + шаблон ----------
+    section.import-wizard__section(v-if='selectedType')
+      .import-wizard__type-bar
+        .import-wizard__type-current
+          q-icon(name='groups', size='18px')
+          span {{ selectedTypeLabelFull }}
+        q-space
+        BaseButton(variant='ghost', size='sm', @click='downloadSample')
+          q-icon(name='download', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.downloadTemplate') }}
+        BaseButton(variant='ghost', size='sm', @click='backToType')
+          q-icon(name='undo', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.changeType') }}
+
+    //- ---------- Загрузка CSV ----------
+    section.import-wizard__section(v-if='selectedType && !fileChosen')
+      h3.import-wizard__section-title {{ $t('user.importDialog.uploadSectionTitle') }}
+      p.import-wizard__section-hint {{ $t('user.importDialog.uploadSectionHint') }}
+      .import-dropzone(
+        :class='{ "import-dropzone--drag": isDragOver }',
+        @dragover.prevent='onDrag',
+        @dragleave.prevent='onLeave',
+        @drop.prevent='onDrop',
+        @click='fileInput?.click()'
       )
+        q-icon(name='cloud_upload', size='36px')
+        .import-dropzone__hint {{ $t('user.importDialog.dropzoneHint') }}
+        .import-dropzone__file(v-if='selectedFile') {{ selectedFile.name }}
+        .import-dropzone__file(v-else-if='fileName') {{ fileName }}
+      input(
+        ref='fileInput',
+        type='file',
+        accept='.csv',
+        style='display:none',
+        @change='onFileSelected'
+      )
+      .import-wizard__error(v-if='parseError') {{ parseError }}
 
-    //- ===== Тело =====
-    .import-wizard__body
-      .import-wizard__col
-        p.import-wizard__intro
-          | {{ $t('user.importDialog.introLine1') }}
-          | {{ $t('user.importDialog.introLine2') }}
-          | {{ $t('user.importDialog.introLine3') }}
-          | {{ $t('user.importDialog.introLine4') }}
+    //- ---------- Предпросмотр ----------
+    section.import-wizard__section(v-if='rows.length && !isImporting && !importResults.length')
+      .import-wizard__section-head
+        h3.import-wizard__section-title {{ $t('user.importDialog.previewTitle', { rowsCount: rows.length }) }}
+        q-space
+        .import-wizard__warn(v-if='hasErrors')
+          q-icon(name='error', size='16px')
+          span {{ $t('user.importDialog.hasErrorsWarning') }}
 
-        //- ---------- Выбор типа ----------
-        section.import-wizard__section(v-if='!selectedType')
-          h3.import-wizard__section-title {{ $t('user.importDialog.typeSectionTitle') }}
-          p.import-wizard__section-hint {{ $t('user.importDialog.typeSectionHint') }}
-          .import-wizard__type-list
-            BaseRadioCard(
-              v-for='opt in typeCards',
-              :key='opt.value',
-              :model-value='selectedType ?? null',
-              :value='opt.value',
-              :title='opt.label',
-              :description='opt.description',
-              @update:model-value='selectedType = opt.value'
-            )
-
-        //- ---------- Выбранный тип + шаблон ----------
-        section.import-wizard__section(v-if='selectedType')
-          .import-wizard__type-bar
-            .import-wizard__type-current
-              q-icon(name='groups', size='18px')
-              span {{ selectedTypeLabelFull }}
-            q-space
-            BaseButton(variant='ghost', size='sm', @click='downloadSample')
-              q-icon(name='download', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.downloadTemplate') }}
-            BaseButton(variant='ghost', size='sm', @click='backToType')
-              q-icon(name='undo', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.changeType') }}
-
-        //- ---------- Загрузка CSV ----------
-        section.import-wizard__section(v-if='selectedType && !fileChosen')
-          h3.import-wizard__section-title {{ $t('user.importDialog.uploadSectionTitle') }}
-          p.import-wizard__section-hint {{ $t('user.importDialog.uploadSectionHint') }}
-          .import-dropzone(
-            :class='{ "import-dropzone--drag": isDragOver }',
-            @dragover.prevent='onDrag',
-            @dragleave.prevent='onLeave',
-            @drop.prevent='onDrop',
-            @click='fileInput?.click()'
+      BaseTable(
+        :rows='rows',
+        :columns='previewColumns',
+        row-key='rowNumber'
+      )
+        template(#cell-data='{ row }')
+          BaseButton(
+            variant='ghost',
+            size='sm',
+            icon-only,
+            :aria-label='$t("user.importDialog.column.data")'
           )
-            q-icon(name='cloud_upload', size='36px')
-            .import-dropzone__hint {{ $t('user.importDialog.dropzoneHint') }}
-            .import-dropzone__file(v-if='selectedFile') {{ selectedFile.name }}
-            .import-dropzone__file(v-else-if='fileName') {{ fileName }}
-          input(
-            ref='fileInput',
-            type='file',
-            accept='.csv',
-            style='display:none',
-            @change='onFileSelected'
+            template(#icon-left)
+              q-icon(name='more_horiz', size='18px')
+            template(#menu)
+              q-tooltip(max-width='320px')
+                div(v-for='item in detailsList(row)' :key='item.label')
+                  strong {{ item.label }}:
+                  span  {{ item.value }}
+        template(#cell-status='{ value }')
+          BaseBadge(:variant='getStatusVariant(value)') {{ getStatusText(value) }}
+        template(#cell-error='{ value }')
+          span(v-if='value') {{ value }}
+          span(v-else) —
+
+    //- ---------- Запуск импорта ----------
+    section.import-wizard__section(v-if='rows.length && (!importResults.length || isImporting)')
+      .import-wizard__actions
+        q-toggle(
+          v-model='spreadInitial',
+          color='primary',
+          :label='$t("user.importDialog.spreadInitialLabel")'
+        )
+        q-space
+        BaseButton(
+          variant='primary',
+          :disabled='!rows.length || hasErrors || isImporting',
+          :loading='isImporting',
+          @click='startImport'
+        )
+          template(#icon-left)
+            q-icon(name='play_arrow', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.startImport') }}
+        BaseButton(
+          v-if='isImporting',
+          variant='danger',
+          @click='stopImport'
+        )
+          template(#icon-left)
+            q-icon(name='stop', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.stopImport') }}
+
+      .import-wizard__progress(v-if='isImporting')
+        .import-wizard__progress-label {{ $t('user.importDialog.progressLabel', { current: importProgress, total: totalItems, percent: progressPercent }) }}
+        q-linear-progress(
+          :value='progressPercent / 100',
+          color='primary',
+          rounded,
+          size='8px'
+        )
+        .import-wizard__progress-counts
+          span.import-wizard__count
+            q-icon(name='check_circle', color='positive', size='16px')
+            | {{ $t('user.importDialog.successCountLabel', { successCount }) }}
+          span.import-wizard__count
+            q-icon(name='error', color='negative', size='16px')
+            | {{ $t('user.importDialog.errorCountLabel', { errorCount }) }}
+
+    //- ---------- Результаты ----------
+    section.import-wizard__section(v-if='importResults.length || isImporting')
+      .import-wizard__section-head
+        h3.import-wizard__section-title {{ $t('user.importDialog.resultsTitle') }}
+        q-space
+        BaseButton(
+          variant='ghost',
+          size='sm',
+          :disabled='!hasErrors',
+          @click='retryFailed'
+        )
+          template(#icon-left)
+            q-icon(name='refresh', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.retryErrors') }}
+        BaseButton(
+          v-if='importResults.length',
+          variant='ghost',
+          size='sm',
+          @click='downloadResults'
+        )
+          template(#icon-left)
+            q-icon(name='file_download', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.downloadResults') }}
+        BaseButton(
+          v-if='hasData',
+          variant='ghost',
+          size='sm',
+          @click='clearAll'
+        )
+          template(#icon-left)
+            q-icon(name='clear', size='16px')
+          span.q-ml-sm {{ $t('user.importDialog.clear') }}
+
+      BaseTable(
+        :rows='importResults',
+        :columns='resultColumns',
+        row-key='rowNumber'
+      )
+        template(#cell-status='{ value }')
+          BaseBadge(:variant='getStatusVariant(value)') {{ getStatusText(value) }}
+        template(#cell-actions='{ row }')
+          BaseButton(
+            v-if='row.status === "error"',
+            variant='ghost',
+            size='sm',
+            icon-only,
+            :aria-label='$t("user.importDialog.retryErrors")',
+            @click='retry(importResults.indexOf(row))'
           )
-          .import-wizard__error(v-if='parseError') {{ parseError }}
-
-        //- ---------- Предпросмотр ----------
-        section.import-wizard__section(v-if='rows.length && !isImporting && !importResults.length')
-          .import-wizard__section-head
-            h3.import-wizard__section-title {{ $t('user.importDialog.previewTitle', { rowsCount: rows.length }) }}
-            q-space
-            .import-wizard__warn(v-if='hasErrors')
-              q-icon(name='error', size='16px')
-              span {{ $t('user.importDialog.hasErrorsWarning') }}
-
-          q-table(
-            :rows='rows',
-            :columns='previewColumns',
-            row-key='rowNumber',
-            flat,
-            dense,
-            :pagination='{ rowsPerPage: 10 }'
-          )
-            template(#body-cell-data='props')
-              q-td
-                q-btn(flat dense round icon='more_horiz')
-                  q-tooltip(max-width='320px')
-                    div(v-for='item in detailsList(props.row)' :key='item.label')
-                      strong {{ item.label }}:
-                      span  {{ item.value }}
-            template(#body-cell-status='props')
-              q-td
-                q-chip(
-                  :color='getStatusColor(props.value)',
-                  text-color='white',
-                  dense,
-                  :label='getStatusText(props.value)'
-                )
-            template(#body-cell-error='props')
-              q-td
-                span(v-if='props.value') {{ props.value }}
-                span(v-else) -
-
-        //- ---------- Запуск импорта ----------
-        section.import-wizard__section(v-if='rows.length && (!importResults.length || isImporting)')
-          .import-wizard__actions
-            q-toggle(
-              v-model='spreadInitial',
-              color='primary',
-              :label='$t("user.importDialog.spreadInitialLabel")'
-            )
-            q-space
-            BaseButton(
-              variant='primary',
-              :disabled='!rows.length || hasErrors || isImporting',
-              :loading='isImporting',
-              @click='startImport'
-            )
-              q-icon(name='play_arrow', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.startImport') }}
-            BaseButton(
-              v-if='isImporting',
-              variant='danger',
-              @click='stopImport'
-            )
-              q-icon(name='stop', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.stopImport') }}
-
-          .import-wizard__progress(v-if='isImporting')
-            .import-wizard__progress-label {{ $t('user.importDialog.progressLabel', { current: importProgress, total: totalItems, percent: progressPercent }) }}
-            q-linear-progress(
-              :value='progressPercent / 100',
-              color='primary',
-              rounded,
-              size='8px'
-            )
-            .import-wizard__progress-counts
-              span.import-wizard__count
-                q-icon(name='check_circle', color='positive', size='16px')
-                | {{ $t('user.importDialog.successCountLabel', { successCount }) }}
-              span.import-wizard__count
-                q-icon(name='error', color='negative', size='16px')
-                | {{ $t('user.importDialog.errorCountLabel', { errorCount }) }}
-
-        //- ---------- Результаты ----------
-        section.import-wizard__section(v-if='importResults.length || isImporting')
-          .import-wizard__section-head
-            h3.import-wizard__section-title {{ $t('user.importDialog.resultsTitle') }}
-            q-space
-            BaseButton(
-              variant='ghost',
-              size='sm',
-              :disabled='!hasErrors',
-              @click='retryFailed'
-            )
+            template(#icon-left)
               q-icon(name='refresh', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.retryErrors') }}
-            BaseButton(
-              v-if='importResults.length',
-              variant='ghost',
-              size='sm',
-              @click='downloadResults'
-            )
-              q-icon(name='file_download', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.downloadResults') }}
-            BaseButton(
-              v-if='hasData',
-              variant='ghost',
-              size='sm',
-              @click='clearAll'
-            )
-              q-icon(name='clear', size='16px')
-              span.q-ml-sm {{ $t('user.importDialog.clear') }}
-
-          q-table(
-            :rows='importResults',
-            :columns='resultColumns',
-            row-key='rowNumber',
-            dense,
-            flat,
-            :pagination='{ rowsPerPage: 10 }'
-          )
-            template(#body-cell-status='props')
-              q-td
-                q-chip(
-                  :color='getStatusColor(props.value)',
-                  text-color='white',
-                  dense,
-                  :label='getStatusText(props.value)'
-                )
-            template(#body-cell-actions='props')
-              q-td
-                q-btn(
-                  v-if='props.row.status === "error"',
-                  size='sm',
-                  color='primary',
-                  flat,
-                  icon='refresh',
-                  @click='retry(props.rowIndex)'
-                )
-            template(#body-cell-error='props')
-              q-td
-                span(v-if='props.value') {{ props.value }}
-                span(v-else) -
+        template(#cell-error='{ value }')
+          span(v-if='value') {{ value }}
+          span(v-else) —
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { BaseButton, BaseRadioCard } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseDialog, BaseRadioCard, BaseTable, type BaseTableColumn } from '@coopenomics/ui-kit';
 import { useParticipantCsvParser } from '../lib/useParticipantCsvParser';
 import {
+  type ParticipantCsvRow,
   type ParticipantType,
   useParticipantsBatchImport,
 } from '../model';
-import type { QTableProps } from 'quasar';
 import { useCooperativeStore } from 'src/entities/Cooperative';
 import { useSystemStore } from 'src/entities/System/model';
 import { useAccountStore } from 'src/entities/Account/model';
@@ -386,36 +369,35 @@ const detailsList = (row: any) => {
   return items;
 };
 
-const previewColumns: QTableProps['columns'] = [
-  { name: 'rowNumber', label: '№', field: 'rowNumber', align: 'left' },
-  { name: 'type', label: t('user.importDialog.column.type'), field: (row) => row.displayType || row.type, align: 'left' },
-  { name: 'displayName', label: t('user.importDialog.column.name'), field: 'displayName', align: 'left' },
-  { name: 'email', label: t('user.importDialog.column.email'), field: 'email', align: 'left' },
-  { name: 'phone', label: t('user.importDialog.column.phone'), field: 'phone', align: 'left' },
-  { name: 'data', label: t('user.importDialog.column.data'), field: 'data', align: 'center' },
-  { name: 'status', label: t('user.importDialog.column.status'), field: 'status', align: 'center' },
-  { name: 'error', label: t('user.importDialog.column.error'), field: 'error', align: 'left' },
+const previewColumns: BaseTableColumn<ParticipantCsvRow>[] = [
+  { key: 'rowNumber', label: '№', field: 'rowNumber', align: 'left', width: '40px', nowrap: true },
+  { key: 'type', label: t('user.importDialog.column.type'), field: (row) => row.displayType || row.type, align: 'left', width: '80px', nowrap: true },
+  { key: 'displayName', label: t('user.importDialog.column.name'), field: 'displayName', align: 'left', width: '120px' },
+  { key: 'email', label: t('user.importDialog.column.email'), field: 'email', align: 'left', width: '166px', nowrap: true },
+  { key: 'phone', label: t('user.importDialog.column.phone'), field: 'phone', align: 'left', width: '134px', nowrap: true },
+  { key: 'data', label: t('user.importDialog.column.data'), field: 'data', align: 'center', width: '72px', nowrap: true },
+  { key: 'status', label: t('user.importDialog.column.status'), field: 'status', align: 'center', width: '104px', nowrap: true },
+  { key: 'error', label: t('user.importDialog.column.error'), field: 'error', align: 'left' },
 ];
 
-const resultColumns: QTableProps['columns'] = [
+const resultColumns: BaseTableColumn<ParticipantCsvRow>[] = [
   ...previewColumns,
-  { name: 'actions', label: t('user.importDialog.column.actions'), field: 'actions', align: 'center' },
+  { key: 'actions', label: t('user.importDialog.column.actions'), field: 'actions', align: 'center', width: '56px', nowrap: true },
 ];
 
 const totalItems = computed(
   () => importResults.value.length || rows.value.length,
 );
 
-const getStatusColor = (status?: string) => {
+const getStatusVariant = (status?: string): 'neutral' | 'pos' | 'neg' => {
   switch (status) {
-    case 'pending':
-      return 'grey-6';
     case 'success':
-      return 'positive';
+      return 'pos';
     case 'error':
-      return 'negative';
+      return 'neg';
+    case 'pending':
     default:
-      return 'grey';
+      return 'neutral';
   }
 };
 
@@ -551,6 +533,10 @@ const onClose = () => {
   clearAll();
 };
 
+watch(show, (open) => {
+  if (!open) onClose();
+});
+
 const downloadBlob = (content: string, name: string) => {
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -617,37 +603,8 @@ const downloadResults = () => {
 </script>
 
 <style scoped lang="scss">
-.import-wizard {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--p-canvas);
-}
-
-/* ===== Шапка ===== */
-.import-wizard__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-3, 12px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
-  background: var(--p-surface);
-  border-bottom: 1px solid var(--p-line);
-  flex-shrink: 0;
-}
-.import-wizard__bar-title {
-  font-size: var(--p-fs-h2, 18px);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-/* ===== Тело ===== */
-.import-wizard__body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: var(--p-6, 24px) var(--p-4, 16px);
-}
 .import-wizard__col {
+  width: 100%;
   max-width: 880px;
   margin: 0 auto;
 }
