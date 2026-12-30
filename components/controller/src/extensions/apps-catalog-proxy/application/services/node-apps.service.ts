@@ -244,6 +244,7 @@ export class NodeAppsService {
       case 'subscribed': {
         const s = outcome.subscription;
         await this.state.markSubscribed(s.package_id);
+        await this.registries?.restore(s.package_id);
         if (!outcome.created) {
           return { status: SubscribePackageStatus.ALREADY_ACTIVE, packageId: s.package_id };
         }
@@ -334,13 +335,13 @@ export class NodeAppsService {
         }
         // Оплаченного периода нет: стол пакета снимается сразу, до того как
         // оркестратор уберёт фронт.
-        await this.state.markUnsubscribed(packageId);
+        await this.deactivateCatalogApp(packageId);
         // Согласие на права действует, пока действует подписка: при новой подписке председатель отвечает заново.
         await this.consents.forget(packageId);
         this.logger.log(`unsubscribePackage: ${packageId} отменена у провайдера`);
         return { status: UnsubscribePackageStatus.CANCELLED, packageId };
       case 'notSubscribed':
-        await this.state.markUnsubscribed(packageId);
+        await this.deactivateCatalogApp(packageId);
         await this.consents.forget(packageId);
         return { status: UnsubscribePackageStatus.NOT_SUBSCRIBED, packageId };
       case 'unavailable':
@@ -348,6 +349,15 @@ export class NodeAppsService {
       default:
         return { status: UnsubscribePackageStatus.FAILED, error: outcome.error };
     }
+  }
+
+  /**
+   * Подписка отменена без оплаченного периода: приложение выключается на узле
+   * сразу, вместе с объявлениями в реестрах (шаги, документы, роли и вклады).
+   */
+  private async deactivateCatalogApp(packageId: string): Promise<void> {
+    await this.state.markUnsubscribed(packageId);
+    await this.registries?.withdraw(packageId);
   }
 
   /**

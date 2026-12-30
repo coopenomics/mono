@@ -1,10 +1,12 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import {
+  EXTENSION_REPOSITORY,
   councilRolesOf,
   desktopGrantsOf,
   type AppRights,
   type AttachedRole,
   type CouncilRole,
+  type ExtensionDomainRepository,
   type RightsCaller,
   type RightsTable,
 } from '@coopenomics/extension-kit';
@@ -103,7 +105,8 @@ export class ReportsRights implements AppRights<ReportsRole, never>, OnModuleIni
 
   constructor(
     @Inject(DESKTOP_GRANTS_REGISTRY_PORT) private readonly grantsRegistry: IDesktopGrantsRegistryPort,
-    @Inject(ROLE_ASSIGNMENTS_PORT) private readonly roleAssignments: IRoleAssignmentsPort
+    @Inject(ROLE_ASSIGNMENTS_PORT) private readonly roleAssignments: IRoleAssignmentsPort,
+    @Optional() @Inject(EXTENSION_REPOSITORY) private readonly extensions: ExtensionDomainRepository | null = null
   ) {}
 
   onModuleInit(): void {
@@ -116,6 +119,10 @@ export class ReportsRights implements AppRights<ReportsRole, never>, OnModuleIni
    * пайщика: выход из кооператива закрывает стол без снятия роли.
    */
   async roles(caller: RightsCaller): Promise<ReportsRole[]> {
+    if (this.extensions) {
+      const ext = await this.extensions.findByName(this.extensionName);
+      if (!ext?.enabled) return [];
+    }
     const council: ReportsRole[] = councilRolesOf(caller.role);
     if (caller.status !== MonoAccountStatus.Active) return council;
     const assigned = await this.roleAssignments.rolesOf(REPORTS_DESKTOP_NAME, caller.username);

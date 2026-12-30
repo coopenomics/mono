@@ -176,6 +176,14 @@ describe('права страниц столов расширений', () => {
     expect(await grantsOf(rights, { ...accountant, status: 'registered' })).toEqual([]);
   });
 
+  it('выключенное приложение закрывает стол бухгалтера всем ролям', async () => {
+    const extensions = { findByName: jest.fn(async () => ({ enabled: false })) } as any;
+    const rights = new ReportsRights(registry, roleAssignments, extensions);
+    expect(await grantsOf(rights, accountant)).toEqual([]);
+    expect(await grantsOf(rights, chairman)).toEqual([]);
+    expect(await grantsOf(rights, councilMember)).toEqual([]);
+  });
+
   it('вычислительные ресурсы — совету, их настройки — председателю', async () => {
     const powerup = new PowerupRights(registry);
     expect(await grantsOf(powerup, councilMember)).toEqual(['Powerup:read']);

@@ -48,6 +48,7 @@ function harness(
     orchestratorDown?: boolean;
     schemaExcluded?: Record<string, string>;
     progress?: { installing: any[]; failures: any[] };
+    registries?: { withdraw: jest.Mock; restore: jest.Mock };
   } = {},
 ) {
   const catalog = {
@@ -115,16 +116,18 @@ function harness(
     forget: jest.fn(async () => undefined),
     byPackage: jest.fn(async () => null),
   };
-  const service = new NodeAppsService(catalog as any, state as any, consents as any, chain as any, port);
+  const service = new NodeAppsService(catalog as any, state as any, consents as any, chain as any, port, opts.registries as any);
   return { service, catalog, state, consents, chain, port };
 }
 
 describe('subscribePackage → провайдер', () => {
   it('happy: подписка оформлена у провайдера для кооператива узла — activated с датами, приложение включено', async () => {
-    const { service, port, state } = harness();
+    const registries = { withdraw: jest.fn(), restore: jest.fn() };
+    const { service, port, state } = harness({ registries });
     const r = await service.subscribe(PKG);
     expect(port!.subscribe).toHaveBeenCalledWith('romashka', PKG);
     expect(state.markSubscribed).toHaveBeenCalledWith(PKG);
+    expect(registries.restore).toHaveBeenCalledWith(PKG);
     expect(r).toEqual(expect.objectContaining({
       status: SubscribePackageStatus.ACTIVATED,
       state: SubscriptionStateEnum.ACTIVE,
@@ -234,15 +237,19 @@ describe('subscribePackage → провайдер', () => {
 
 describe('unsubscribePackage и переключатель', () => {
   it('happy: отмена у провайдера — cancelled; подписки не было — notSubscribed', async () => {
-    const { service, port, state } = harness();
+    const registries = { withdraw: jest.fn(), restore: jest.fn() };
+    const { service, port, state } = harness({ registries });
     expect((await service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.CANCELLED);
     expect(port!.cancel).toHaveBeenCalledWith('romashka', PKG);
-    // Стол пакета снимается в момент отписки: приложение выключается на узле сразу.
+    // Стол пакета снимается в момент отписки: приложение выключается на узле сразу,
+    // его объявления в реестрах (включая роли и вклады) убираются.
     expect(state.markUnsubscribed).toHaveBeenCalledWith(PKG);
+    expect(registries.withdraw).toHaveBeenCalledWith(PKG);
     const cancel = jest.fn(async () => ({ status: 'notSubscribed' as const }));
-    const second = harness({ port: { cancel } });
+    const second = harness({ port: { cancel }, registries });
     expect((await second.service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.NOT_SUBSCRIBED);
     expect(second.state.markUnsubscribed).toHaveBeenCalledWith(PKG);
+    expect(registries.withdraw).toHaveBeenCalledTimes(2);
   });
 
   // Отмена (слово владельца 29.11.2026): оплаченный или пробный период
@@ -253,9 +260,11 @@ describe('unsubscribePackage и переключатель', () => {
       status: 'cancelled' as const,
       subscription: { ...SUB, status: InnerAppSubscriptionStatus.CANCELLED, expires_at: paidUntil },
     }));
-    const { service, state, consents } = harness({ port: { cancel } });
+    const registries = { withdraw: jest.fn(), restore: jest.fn() };
+    const { service, state, consents } = harness({ port: { cancel }, registries });
     expect((await service.unsubscribe(PKG)).status).toBe(UnsubscribePackageStatus.CANCELLED);
     expect(state.markUnsubscribed).not.toHaveBeenCalled();
+    expect(registries.withdraw).not.toHaveBeenCalled();
     expect(consents.forget).not.toHaveBeenCalled();
   });
 
