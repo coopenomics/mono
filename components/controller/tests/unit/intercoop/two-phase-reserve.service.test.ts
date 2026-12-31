@@ -823,21 +823,17 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     const { nodeA, nodeC, nodeB } = buildThreeNodeMesh();
     setActiveNode(NODE_A);
 
-    const nowMs = Date.UTC(2026, 11, 31, 5, 0, 0);
-    await nodeA.service.reserve(
-      {
-        hold_id: 'hold-ttl-01',
-        target: NODE_B,
-        app: 'marketplace',
-        resource_key: 'offer-ttl',
-        qty: '1',
-        amount: { amount: '500.0000', unit: 'RUB' },
-      },
-      nowMs,
-    );
+    const ticket = await nodeA.service.reserve({
+      hold_id: 'hold-ttl-01',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-ttl',
+      qty: '1',
+      amount: { amount: '500.0000', unit: 'RUB' },
+    });
 
-    // Через 11 минут (> TTL 10 мин) очистка на целевом узле B должна освободить резерв и вызвать onRoute('release').
-    const afterTtl = new Date(nowMs + (config.intercoop.hold_ttl_sec + 60) * 1000);
+    // Через минуту после фактического expires_at (> TTL 10 мин) очистка на целевом узле B должна освободить резерв.
+    const afterTtl = new Date(Date.parse(ticket.expires_at) + 60_000);
     setActiveNode(NODE_B);
     const cleanedB = await nodeB.service.cleanupExpiredHolds(afterTtl);
     expect(cleanedB).toBe(1);
@@ -855,18 +851,14 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     const { nodeA, nodeC, nodeB } = buildThreeNodeMesh();
     setActiveNode(NODE_A);
 
-    const startMs = Date.UTC(2026, 11, 31, 6, 0, 0);
-    await nodeA.service.reserve(
-      {
-        hold_id: 'hold-comp-target-exp',
-        target: NODE_B,
-        app: 'marketplace',
-        resource_key: 'offer-comp-1',
-        qty: '1',
-        amount: { amount: '900.0000', unit: 'RUB' },
-      },
-      startMs,
-    );
+    await nodeA.service.reserve({
+      hold_id: 'hold-comp-target-exp',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-comp-1',
+      qty: '1',
+      amount: { amount: '900.0000', unit: 'RUB' },
+    });
 
     // Имитируем, что на целевом B резерв уже истёк к моменту прихода Commit (разрыв связи после локальной фиксации на A).
     const holdB = nodeB.holdRepo.items.get('hold-comp-target-exp');
@@ -874,14 +866,11 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     if (holdB) holdB.expires_at = new Date(Date.now() - 5_000);
 
     await expect(
-      nodeA.service.commit(
-        {
-          hold_id: 'hold-comp-target-exp',
-          app: 'marketplace',
-          proof: { order_id: 'ord-a-77', username: 'memberivan' },
-        },
-        startMs + 10_000,
-      ),
+      nodeA.service.commit({
+        hold_id: 'hold-comp-target-exp',
+        app: 'marketplace',
+        proof: { order_id: 'ord-a-77', username: 'memberivan' },
+      }),
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_HOLD_EXPIRED });
 
     // Инициатор A и транзитный C выполнили компенсацию вперёд, пайщик получил уведомление через NOTIFICATION_PORT.
@@ -896,17 +885,14 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     );
 
     // Также проверяем срабатывание safety_margin (30 с до expires_at) на инициаторе.
-    await nodeA.service.reserve(
-      {
-        hold_id: 'hold-comp-safety',
-        target: NODE_B,
-        app: 'marketplace',
-        resource_key: 'offer-comp-2',
-        qty: '1',
-        amount: { amount: '500.0000', unit: 'RUB' },
-      },
-      startMs,
-    );
+    await nodeA.service.reserve({
+      hold_id: 'hold-comp-safety',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-comp-2',
+      qty: '1',
+      amount: { amount: '500.0000', unit: 'RUB' },
+    });
     const holdSafety = nodeA.holdRepo.items.get('hold-comp-safety')!;
     const insideSafetyMarginMs = holdSafety.expires_at.getTime() - (INTERCOOP_HOLD_SAFETY_MARGIN_SEC - 5) * 1000;
 
