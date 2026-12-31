@@ -495,6 +495,7 @@ export class ThreeCoopEnv {
   /** Сохраняет черновик Заявления 1110 в `PgFactoryStorage` узла, чтобы `Commit` подписал его `countersignAsCoop`. */
   async storeStatement1110Draft(coopName: CoopName, holdId: string, itemKey: string): Promise<string> {
     const node = this.coop(coopName)
+    process.env.BLOCKCHAIN_RPC = node.rpcUrlHost
     const html = `<article><h1>Заявление 1110 на межкооперативный заказ</h1><p>Резерв: ${holdId}</p><p>Позиция: ${itemKey}</p></article>`
     const htmlBuf = Buffer.from(html, 'utf8')
     const docHash = sha256Hex(htmlBuf)

@@ -483,6 +483,7 @@ async function seedCoopPostgres(spec: CoopSpec): Promise<void> {
   }
 
   // Сохраняем реквизиты организации и vars в хранилище фабрики документов (для /.well-known)
+  process.env.BLOCKCHAIN_RPC = spec.rpcUrlHost
   const storage = new PostgresFactoryStorage({
     host: '127.0.0.1',
     port: spec.pgPort,
