@@ -39,6 +39,10 @@ import { Workflows } from '@coopenomics/notifications';
 import { IntercoopContract } from 'cooptypes';
 import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
+import {
+  ROLE_ASSIGNMENT_REPOSITORY,
+  type RoleAssignmentRepository,
+} from '~/domain/access-roles/role-assignment.repository';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
 import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import { IntercoopReconciliationStatus } from '~/domain/intercoop/enums/intercoop.enums';
@@ -65,7 +69,11 @@ import {
   mapChainErrorToIntercoopError,
   parseStrictIntercoopPayload,
 } from '~/infrastructure/intercoop/crypto/intercoop-chain.util';
-import { fastSha256Hex } from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
+import { IntercoopPeerSignatureVerifier } from '~/infrastructure/intercoop/crypto/intercoop-peer-signature.verifier';
+import {
+  fastSha256Hex,
+  normalizeAntelopePublicKey,
+} from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
 import { IntercoopHttpClient } from '~/infrastructure/intercoop/http/intercoop-http.client';
 import {
   decayApply,
@@ -205,6 +213,12 @@ export class ClearingReconciliationService {
     @Optional()
     @Inject(EventEmitter2)
     private readonly eventEmitter: EventEmitter2 | null = null,
+    @Optional()
+    @Inject(ROLE_ASSIGNMENT_REPOSITORY)
+    private readonly roleAssignmentRepo: RoleAssignmentRepository | null = null,
+    @Optional()
+    @Inject(IntercoopPeerSignatureVerifier)
+    private readonly peerSignatureVerifier: IntercoopPeerSignatureVerifier | null = null,
   ) {
     this.logger.setContext(ClearingReconciliationService.name);
   }
@@ -331,8 +345,8 @@ export class ClearingReconciliationService {
     prepared: PreparedObligation;
   }): Promise<void> {
     const { link, input, edgeKey, opRef, docHash, prepared } = params;
-    await this.submitObligationWithMismatchGuard(params);
-    await this.persistSubmittedObligation({ input, edgeKey, opRef, docHash, prepared });
+    const trxId = await this.submitObligationWithMismatchGuard(params);
+    await this.persistSubmittedObligation({ input, edgeKey, opRef, docHash, prepared, trxId });
     await this.verifyRunningHashWithPeer({
       link,
       seq: prepared.nextSeq,
@@ -352,10 +366,10 @@ export class ClearingReconciliationService {
     opRef: string;
     docHash: string;
     prepared: PreparedObligation;
-  }): Promise<void> {
+  }): Promise<string | null> {
     const { link, input, edgeKey, opRef, docHash, prepared } = params;
     try {
-      await this.submitRecordOblg({
+      return await this.submitRecordOblg({
         edge_key: edgeKey,
         direction: prepared.isOutbound
           ? IntercoopContract.ObligationDirection.OUTBOUND
@@ -387,8 +401,9 @@ export class ClearingReconciliationService {
     opRef: string;
     docHash: string;
     prepared: PreparedObligation;
+    trxId: string | null;
   }): Promise<void> {
-    const { input, edgeKey, opRef, docHash, prepared } = params;
+    const { input, edgeKey, opRef, docHash, prepared, trxId } = params;
     await this.ledgerEntryRepo.insertIfNotExists({
       edge_key: edgeKey,
       seq: prepared.nextSeq.toString(),
@@ -401,7 +416,7 @@ export class ClearingReconciliationService {
       ledger_chain_hash: prepared.expectedChainHash,
       reconcile_period_id: null,
       block_num: null,
-      trx_id: null,
+      trx_id: trxId,
     });
   }
 
@@ -613,6 +628,13 @@ export class ClearingReconciliationService {
 
     const link = await this.requireWritableLink(peer.edge_key);
     const incomingSeq = BigInt(body.seq);
+    if (incomingSeq <= 0n) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_LEDGER_SEQ_MISMATCH,
+        `Invalid ledger seq ${body.seq}: obligation sequence starts at 1`,
+        { retryable: false },
+      );
+    }
     const incomingHash = body.ledger_chain_hash.toLowerCase();
 
     const resolved = await this.resolveLocalHashForConfirm(link, body, incomingSeq);
@@ -981,6 +1003,71 @@ export class ClearingReconciliationService {
         ? (fetched.meta as Record<string, unknown>)
         : {};
     this.assertReconcileActMeta({ meta, peer, link, localHash, body, breakdown });
+    await this.verifyPeerActSignerKeys({
+      chainId: peer.chain_id,
+      account: peer.account,
+      signatures: fetched.signatures,
+      authenticatedPublicKey: peer.public_key,
+      rpcUrlHint: link.peer_rpc_url ?? undefined,
+    });
+  }
+
+  private async verifyPeerActSignerKeys(params: {
+    chainId: string;
+    account: string;
+    signatures: Array<Record<string, unknown>>;
+    authenticatedPublicKey?: string;
+    rpcUrlHint?: string;
+  }): Promise<void> {
+    const targetAccount = params.account.trim().toLowerCase();
+    const peerSigs = params.signatures.filter(
+      (sig) => String(sig.signer ?? '').trim().toLowerCase() === targetAccount,
+    );
+    if (peerSigs.length === 0) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Reconcile act is missing signature from peer "${targetAccount}"`,
+        { retryable: false },
+      );
+    }
+    for (const sig of peerSigs) {
+      await this.verifySinglePeerSignerKey(String(sig.public_key ?? ''), params);
+    }
+  }
+
+  private async verifySinglePeerSignerKey(
+    publicKey: string,
+    params: {
+      chainId: string;
+      account: string;
+      authenticatedPublicKey?: string;
+      rpcUrlHint?: string;
+    },
+  ): Promise<void> {
+    if (this.peerSignatureVerifier) {
+      await this.peerSignatureVerifier.verifyPeerPublicKey({
+        chainId: params.chainId,
+        account: params.account,
+        publicKey,
+        authenticatedPublicKey: params.authenticatedPublicKey,
+        rpcUrlHint: params.rpcUrlHint,
+      });
+      return;
+    }
+    if (!params.authenticatedPublicKey) return;
+    let matches = false;
+    try {
+      matches = normalizeAntelopePublicKey(publicKey) === normalizeAntelopePublicKey(params.authenticatedPublicKey);
+    } catch {
+      matches = false;
+    }
+    if (!matches) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Reconcile act signer key does not match authenticated peer "${params.account}"`,
+        { retryable: false },
+      );
+    }
   }
 
   private assertReconcileActMeta(
@@ -1129,6 +1216,14 @@ export class ClearingReconciliationService {
       period.reconcile_act_hash as string,
       requiredSigners,
     );
+    if (this.peerSignatureVerifier && link.peer_chain_id && link.peer_account) {
+      await this.verifyPeerActSignerKeys({
+        chainId: link.peer_chain_id,
+        account: link.peer_account,
+        signatures: chainDoc.signatures as unknown as Array<Record<string, unknown>>,
+        rpcUrlHint: link.peer_rpc_url ?? undefined,
+      });
+    }
 
     try {
       await this.transactIntercoopAction(IntercoopContract.Actions.Reconcile.actionName, {
@@ -1521,6 +1616,10 @@ export class ClearingReconciliationService {
     if (incomingSeq === currentSeq + 1n) {
       const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
       const precision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
+      const edgeUnit = limitParsed.unit;
+      const unitMismatch = Boolean(edgeUnit) && body.amount.unit.trim().toUpperCase() !== edgeUnit;
+      const appMismatch = !(link.enabled_apps ?? []).includes(body.app);
+      const amountMinor = parseDecimalToMinorUnits(body.amount.amount, precision);
       const assetStr = formatMoneyAmountToAsset(body.amount, precision);
       const localHash = this.computeExpectedObligationHash({
         prevHash: currentHash,
@@ -1533,7 +1632,7 @@ export class ClearingReconciliationService {
         opRef: body.op_ref,
         seq: incomingSeq,
       });
-      return { localHash, payloadMismatch: false };
+      return { localHash, payloadMismatch: unitMismatch || appMismatch || amountMinor <= 0n };
     }
 
     return { localHash: currentHash, payloadMismatch: false };
@@ -1645,14 +1744,7 @@ export class ClearingReconciliationService {
   }): Promise<void> {
     if (!this.notifications) return;
     try {
-      const users = await this.userRepo.findByRoles(ALERT_ROLES);
-      const recipients = users
-        .filter((user) => Boolean(user.subscriber_id))
-        .map((user) => ({
-          subscriberId: user.subscriber_id,
-          email: user.is_email_verified ? user.email : undefined,
-          username: user.username,
-        }));
+      const recipients = await this.collectIntegrityAlertRecipients();
       if (recipients.length === 0) return;
 
       await this.notifications.notify({
@@ -1672,6 +1764,46 @@ export class ClearingReconciliationService {
         `Failed to notify chairman/accountant about ledger hash mismatch on ${params.edgeKey}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  private async collectIntegrityAlertRecipients(): Promise<
+    Array<{ subscriberId: string; email?: string; username: string }>
+  > {
+    const baseUsers = await this.userRepo.findByRoles(ALERT_ROLES);
+    const byUsername = new Map(baseUsers.map((user) => [user.username, user]));
+    const assignedAccountants = await this.loadAssignedAccountantUsers(byUsername);
+    const allUsers = [...byUsername.values(), ...assignedAccountants];
+    const seenSubscribers = new Set<string>();
+    const recipients: Array<{ subscriberId: string; email?: string; username: string }> = [];
+
+    for (const user of allUsers) {
+      if (!user.subscriber_id || seenSubscribers.has(user.subscriber_id)) continue;
+      seenSubscribers.add(user.subscriber_id);
+      recipients.push({
+        subscriberId: user.subscriber_id,
+        email: user.is_email_verified ? user.email : undefined,
+        username: user.username,
+      });
+    }
+    return recipients;
+  }
+
+  private async loadAssignedAccountantUsers(
+    alreadyLoaded: ReadonlyMap<string, unknown>,
+  ) {
+    if (!this.roleAssignmentRepo) return [];
+    const active = await this.roleAssignmentRepo.findActive(config.coopname);
+    const usernames = [
+      ...new Set(
+        active
+          .filter((row) => row.role === 'accountant' && !alreadyLoaded.has(row.username))
+          .map((row) => row.username),
+      ),
+    ];
+    const loaded = await Promise.all(
+      usernames.map((username) => this.userRepo.findByUsername(username)),
+    );
+    return loaded.filter((user): user is NonNullable<typeof user> => user !== null);
   }
 
   private async dispatchPeriodClosedHooks(
@@ -1707,8 +1839,8 @@ export class ClearingReconciliationService {
 
   private async submitRecordOblg(
     data: Omit<IntercoopContract.Actions.RecordOblg.IRecordOblg, 'coopname'>,
-  ): Promise<void> {
-    await this.transactIntercoopAction(IntercoopContract.Actions.RecordOblg.actionName, {
+  ): Promise<string | null> {
+    return this.transactIntercoopAction(IntercoopContract.Actions.RecordOblg.actionName, {
       coopname: config.coopname,
       ...data,
     } satisfies IntercoopContract.Actions.RecordOblg.IRecordOblg);
@@ -1741,7 +1873,10 @@ export class ClearingReconciliationService {
     }
   }
 
-  private async transactIntercoopAction(actionName: string, data: Record<string, unknown>): Promise<void> {
+  private async transactIntercoopAction(
+    actionName: string,
+    data: Record<string, unknown>,
+  ): Promise<string | null> {
     const wif = await this.vault.getWif(config.coopname, wifPermissions.Active);
     if (!wif) {
       throw new IntercoopError(
@@ -1753,12 +1888,15 @@ export class ClearingReconciliationService {
 
     try {
       this.blockchain.initialize(config.coopname, wif);
-      await this.blockchain.transact({
+      const tx = await this.blockchain.transact({
         account: IntercoopContract.contractName.production,
         name: actionName,
         authorization: [{ actor: config.coopname, permission: 'active' }],
         data,
       });
+      const txId = (tx as { transaction_id?: unknown; resolved?: { transaction?: { id?: unknown } } } | null)
+        ?.transaction_id;
+      return typeof txId === 'string' && txId.length > 0 ? txId : null;
     } catch (error: unknown) {
       throw mapChainErrorToIntercoopError(error, `intercoop::${actionName} failed`);
     }

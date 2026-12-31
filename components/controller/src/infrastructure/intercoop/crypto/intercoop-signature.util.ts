@@ -273,6 +273,24 @@ export function extractIntercoopPermissionKeys(
   return eligiblePermissionKeys(permissions.find((p) => p?.perm_name === fallbackPermission));
 }
 
+/**
+ * Извлекает объединение одиночных ключей, покрывающих порог разрешений
+ * `intercoop` и `active` аккаунта COOPOS (для проверки серверной подписи
+ * документов партнёра `countersignAsCoop`, которая допускает оба разрешения).
+ */
+export function extractAccountSigningKeys(
+  account: AntelopeAccountLike | null | undefined,
+  permissionNames: readonly string[] = ['intercoop', 'active'],
+): string[] {
+  const permissions = account?.permissions;
+  if (!Array.isArray(permissions) || permissions.length === 0) return [];
+  const keys: string[] = [];
+  for (const permName of permissionNames) {
+    keys.push(...eligiblePermissionKeys(permissions.find((p) => p?.perm_name === permName)));
+  }
+  return [...new Set(keys)];
+}
+
 /** Собирает 4 подписанных заголовка `X-Coop`, `X-Chain`, `X-Timestamp`, `X-Signature`. */
 export function signIntercoopRequestHeaders(params: {
   coop: string;

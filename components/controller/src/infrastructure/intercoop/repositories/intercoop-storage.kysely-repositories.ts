@@ -580,11 +580,13 @@ export class IntercoopLedgerEntryKyselyRepository implements IntercoopLedgerEntr
   constructor(@Inject(KYSELY) private readonly db: Kysely<DB>) {}
 
   async insertIfNotExists(entry: Omit<IntercoopLedgerEntryItem, 'created_at'>): Promise<boolean> {
+    const edgeKey = entry.edge_key.toLowerCase();
+    const seq = String(entry.seq);
     const result = await this.db
       .insertInto('intercoop_ledger_entries')
       .values({
-        edge_key: entry.edge_key.toLowerCase(),
-        seq: String(entry.seq),
+        edge_key: edgeKey,
+        seq,
         direction: entry.direction,
         app: entry.app,
         amount: entry.amount,
@@ -598,7 +600,29 @@ export class IntercoopLedgerEntryKyselyRepository implements IntercoopLedgerEntr
       })
       .onConflict((oc) => oc.columns(['edge_key', 'seq']).doNothing())
       .execute();
-    return affectedCount(result) > 0;
+    const inserted = affectedCount(result) > 0;
+    if (!inserted && (entry.block_num !== null || entry.trx_id !== null)) {
+      await this.backfillChainMeta(edgeKey, seq, entry.block_num, entry.trx_id);
+    }
+    return inserted;
+  }
+
+  private async backfillChainMeta(
+    edgeKey: string,
+    seq: string,
+    blockNum: number | null,
+    trxId: string | null,
+  ): Promise<void> {
+    await this.db
+      .updateTable('intercoop_ledger_entries')
+      .set({
+        block_num: sql`COALESCE(block_num, ${blockNum})`,
+        trx_id: sql`COALESCE(trx_id, ${trxId})`,
+      })
+      .where('edge_key', '=', edgeKey)
+      .where('seq', '=', seq)
+      .where((eb) => eb.or([eb('block_num', 'is', null), eb('trx_id', 'is', null)]))
+      .execute();
   }
 
   async findByEdge(edgeKey: string, periodId?: string | null): Promise<IntercoopLedgerEntryItem[]> {

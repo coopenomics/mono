@@ -107,7 +107,9 @@ export class IntercoopLedgerActionIndexer {
     );
     if (reconciled.length === 0) return false;
 
-    await this.applySettleToPeriod(reconciled[0], edgeKey, String(data.amount ?? ''), settlementHash);
+    // findByEdgeAndStatus возвращает периоды от новых к старым — гасим самый ранний (FIFO).
+    const oldest = reconciled[reconciled.length - 1];
+    await this.applySettleToPeriod(oldest, edgeKey, String(data.amount ?? ''), settlementHash);
     return true;
   }
 
@@ -189,7 +191,8 @@ export class IntercoopLedgerActionIndexer {
     actDocHash: string,
   ): Promise<void> {
     if (existing.status !== IntercoopReconciliationStatus.SETTLED) {
-      const netMinor = parseDecimalToMinorUnits(existing.net_amount, DEFAULT_PRECISION);
+      const precision = await this.resolvePeriodPrecision(edgeKey, existing.net_amount);
+      const netMinor = parseDecimalToMinorUnits(existing.net_amount, precision);
       const nextStatus =
         netMinor === 0n
           ? IntercoopReconciliationStatus.SETTLED
@@ -205,6 +208,15 @@ export class IntercoopLedgerActionIndexer {
       BigInt(existing.to_seq),
       existing.period_id,
     );
+  }
+
+  private async resolvePeriodPrecision(edgeKey: string, rawDecimal: string): Promise<number> {
+    const link = await this.linkRepo.findByEdgeKey(edgeKey);
+    const limitParsed = parseAssetToMinorUnits(link?.open_balance_limit);
+    const decimalMatch = /\.(\d+)$/.exec(rawDecimal.trim());
+    const valuePrecision = decimalMatch ? decimalMatch[1].length : 0;
+    const edgePrecision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
+    return Math.max(edgePrecision, valuePrecision);
   }
 
   private async createChainReconciledPeriod(

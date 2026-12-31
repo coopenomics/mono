@@ -435,4 +435,42 @@ describe('DiscoveryAttestationService (degraded ↔ active, FR14, NFR12, NFR19)'
     expect(blockchain.transact).not.toHaveBeenCalled();
     expect(notifications.notify).not.toHaveBeenCalled();
   });
+
+  it('не снимает DEGRADED при плановой переаттестации, если есть неразрешённый INTERCOOP_LEDGER_HASH_MISMATCH', async () => {
+    const reconciliationRepo = {
+      hasUnresolvedMismatch: jest.fn().mockResolvedValue(true),
+    };
+    const serviceWithReconcile = new DiscoveryAttestationService(
+      multiChainClient as never,
+      manifestService as never,
+      linkRepo as never,
+      blockchain as never,
+      vault as never,
+      userRepo as never,
+      logger as never,
+      notifications,
+      appsCatalog,
+      null,
+      reconciliationRepo as never,
+    );
+    jest.spyOn(serviceWithReconcile, 'discoverPeer').mockResolvedValue(VALID_DESCRIPTOR);
+    multiChainClient.getCodeHash.mockImplementation(async (_chain, contract) => {
+      if (contract === 'soviet') return HASH_SOV;
+      if (contract === 'registrator') return HASH_REG;
+      return HASH_MKT;
+    });
+
+    const degradedLink = makeLink({ status: IntercoopLinkStatus.DEGRADED });
+    degradedLink.degraded_reason = IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH;
+
+    const result = await serviceWithReconcile.evaluateAndSyncLinkHealth(degradedLink);
+    expect(result.changed).toBe(false);
+    expect(result.next_status).toBe(IntercoopLinkStatus.DEGRADED);
+    expect(result.reason_code).toBe(IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH);
+    expect(blockchain.transact).not.toHaveBeenCalled();
+    expect(linkRepo.updateOffchainMeta).toHaveBeenCalledWith(
+      EDGE_KEY,
+      expect.not.objectContaining({ degraded_reason: null }),
+    );
+  });
 });

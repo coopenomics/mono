@@ -595,4 +595,76 @@ describe('DocumentBundleService & IntercoopDocumentsController (99D-8)', () => {
       }),
     ).toBe(true);
   });
+
+  it('сохраняет lowercase-регистр doc_hash от партнёра при countersignAsCoop и сборке chainDoc для контракта', async () => {
+    const html = '<html><body>Акт с lowercase doc_hash</body></html>';
+    const htmlBuf = Buffer.from(html, 'utf-8');
+    const docHashLower = fastSha256Hex(htmlBuf);
+    const meta = { title: 'Акт lowercase', registry_id: 2010, coopname: PEER_ACCOUNT };
+
+    const signedByPeer = await new Classes.Document(peerWif).signDocument(
+      {
+        full_title: meta.title,
+        html,
+        hash: docHashLower,
+        meta,
+        binary: htmlBuf.toString('base64'),
+      },
+      PEER_ACCOUNT,
+      1,
+    );
+
+    const sigFileWithUpperHash: Cooperative.Document.SigFile = {
+      v: '2.0',
+      canonicalization: 'jcs-1.0',
+      algorithm: { name: 'ECDSA-secp256k1', oid: Cooperative.Document.SIG_ALGORITHM_OID_SECP256K1 },
+      hash: { name: 'SHA-256', oid: Cooperative.Document.SIG_HASH_OID_SHA256 },
+      content: { filename: `${docHashLower}.html`, mime: 'text/html' },
+      canonical: {
+        doc_hash: docHashLower,
+        meta_hash: signedByPeer.meta_hash.toUpperCase(),
+        hash: signedByPeer.hash.toUpperCase(),
+      },
+      meta: meta as never,
+      signatures: [
+        {
+          public_key: signedByPeer.signatures[0].public_key,
+          signature: signedByPeer.signatures[0].signature,
+          signed_at: signedByPeer.signatures[0].signed_at,
+          signed_hash: signedByPeer.signatures[0].signed_hash.toLowerCase(),
+          signer_certificate: null,
+          issuer_signature: null,
+        },
+      ],
+    };
+
+    const peerBundle: DocumentBundle = {
+      format_version: IntercoopDocumentFormatVersion.V2,
+      doc_hash: docHashLower,
+      meta,
+      html_base64: htmlBuf.toString('base64'),
+      sig_file_base64: Buffer.from(canonicalJcs(sigFileWithUpperHash), 'utf-8').toString('base64'),
+      signatures: [
+        {
+          id: 1,
+          signer: PEER_ACCOUNT,
+          public_key: signedByPeer.signatures[0].public_key,
+          signature: signedByPeer.signatures[0].signature,
+          signed_at: signedByPeer.signatures[0].signed_at,
+          signed_hash: signedByPeer.signatures[0].signed_hash.toLowerCase(),
+        },
+      ],
+    };
+
+    const { service } = createHarness({ httpRequestJson: jest.fn().mockResolvedValue(peerBundle) });
+    await service.fetchFromPeer({ chain_id: PEER_CHAIN, account: PEER_ACCOUNT }, docHashLower);
+    await service.countersignAsCoop(docHashLower, { expected_signers: [PEER_ACCOUNT] });
+
+    const chainDoc = await service.buildChainDocumentForContract(docHashLower, [PEER_ACCOUNT, config.coopname]);
+    expect(chainDoc.signatures).toHaveLength(2);
+    // Обе подписи обязаны соответствовать одному chainDoc.hash по формуле C++ DocumentCoreDetail
+    for (const sig of chainDoc.signatures) {
+      expect(sig.signed_hash).toBe(fastSha256Hex(`${chainDoc.hash}${sig.signed_at}`));
+    }
+  });
 });

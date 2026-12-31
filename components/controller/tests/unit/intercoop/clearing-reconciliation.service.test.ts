@@ -43,6 +43,7 @@ import type {
   IntercoopReconciliationItem,
   IntercoopReconciliationRepository,
 } from '~/domain/intercoop/repositories/intercoop-storage.repositories';
+import type { RoleAssignmentRepository } from '~/domain/access-roles/role-assignment.repository';
 import type { UserRepository } from '~/domain/user/repositories/user.repository';
 import type { VaultDomainService } from '~/domain/vault/services/vault-domain.service';
 import type { PgFactoryStorage } from '~/infrastructure/generator/pg-factory-storage';
@@ -266,6 +267,8 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     links?: IntercoopLinkDomainEntity[];
     httpRequestJson?: jest.Mock;
     blockchainTransact?: jest.Mock;
+    roleAssignmentRepo?: RoleAssignmentRepository | null;
+    userRepoOverrides?: Partial<UserRepository>;
   }) {
     const stores = createMemoryClearingStores(options?.links ?? [makeLink()]);
     const factoryStorage = new MemoryFactoryStorage();
@@ -287,6 +290,8 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
         { username: 'chair1', subscriber_id: 'sub-chair', email: 'chair@coop.test', is_email_verified: true },
         { username: 'acc1', subscriber_id: 'sub-acc', email: 'acc@coop.test', is_email_verified: true },
       ]),
+      findByUsername: jest.fn().mockResolvedValue(null),
+      ...options?.userRepoOverrides,
     } as unknown as UserRepository;
 
     const notifications: INotificationPort = {
@@ -323,6 +328,7 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
       notifications,
       hooksDispatcher,
       eventEmitter as never,
+      options?.roleAssignmentRepo ?? null,
     );
 
     const controller = new IntercoopClearingController(service);
@@ -993,5 +999,195 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     } finally {
       config.intercoop.enabled = prevEnabled;
     }
+  });
+
+  it('уведомляет бухгалтера из таблицы role_assignments (роль accountant) при INTERCOOP_LEDGER_HASH_MISMATCH', async () => {
+    const roleAssignmentRepo = {
+      findActive: jest.fn().mockResolvedValue([
+        {
+          id: 1,
+          coopname: config.coopname,
+          username: 'assignedacc',
+          extension_name: null,
+          role: 'accountant',
+          assigned_by: 'chair1',
+          assigned_at: new Date(),
+        },
+      ]),
+      findActiveByUser: jest.fn(),
+      assign: jest.fn(),
+      revoke: jest.fn(),
+    } as unknown as RoleAssignmentRepository;
+
+    const h = createServiceHarness({
+      roleAssignmentRepo,
+      userRepoOverrides: {
+        findByRoles: jest.fn().mockResolvedValue([
+          { username: 'chair1', subscriber_id: 'sub-chair', email: 'chair@coop.test', is_email_verified: true },
+        ]),
+        findByUsername: jest.fn().mockResolvedValue({
+          username: 'assignedacc',
+          subscriber_id: 'sub-assigned-acc',
+          email: 'assigned-acc@coop.test',
+          is_email_verified: true,
+        }),
+      },
+    });
+
+    await h.service.registerIntegrityMismatch(
+      makeLink(),
+      1n,
+      '1'.repeat(64),
+      '2'.repeat(64),
+    );
+
+    expect(h.notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: expect.arrayContaining([
+          expect.objectContaining({ username: 'chair1', subscriberId: 'sub-chair' }),
+          expect.objectContaining({ username: 'assignedacc', subscriberId: 'sub-assigned-acc' }),
+        ]),
+      }),
+    );
+  });
+
+  it('handleClearingReconcile отклоняет Акт сверки с подписью от чужого ключа, не принадлежащего партнёру', async () => {
+    const rogueKey = PrivateKey.generate('K1');
+    const actHtml = '<!DOCTYPE html><html><body>Акт сверки</body></html>';
+    const htmlBuf = Buffer.from(actHtml, 'utf-8');
+    const docHash = createHash('sha256').update(htmlBuf).digest('hex');
+    const actMeta = {
+      title: 'Акт сверки (2026-12c)',
+      registry_id: 0,
+      period_id: '2026-12c',
+      edge_key: edgeKeyOf(config.blockchain.id, config.coopname),
+      coopname: PEER_ACCOUNT,
+      peer_account: config.coopname,
+      peer_chain_id: config.blockchain.id,
+      limit_mode: 'clearing',
+      from_seq: '1',
+      to_seq: '1',
+      expected_ledger_hash: 'a'.repeat(64),
+      outbound_total: '1000.0000',
+      inbound_total: '0.0000',
+      offset_amount: '0.0000',
+      net_amount: '1000.0000',
+      unit: 'RUB',
+      apps: ['marketplace'],
+    };
+    const rogueSigned = await new Classes.Document(rogueKey.toWif()).signDocument(
+      {
+        full_title: actMeta.title,
+        html: actHtml,
+        hash: docHash.toUpperCase(),
+        meta: actMeta,
+        binary: htmlBuf.toString('base64'),
+      },
+      PEER_ACCOUNT,
+      1,
+    );
+    const bundle = {
+      format_version: IntercoopDocumentFormatVersion.V2,
+      doc_hash: docHash,
+      meta: actMeta,
+      html_base64: htmlBuf.toString('base64'),
+      signatures: [
+        {
+          id: 1,
+          signer: PEER_ACCOUNT,
+          public_key: rogueSigned.signatures[0].public_key,
+          signature: rogueSigned.signatures[0].signature,
+          signed_at: rogueSigned.signatures[0].signed_at,
+          signed_hash: rogueSigned.signatures[0].signed_hash.toLowerCase(),
+        },
+      ],
+    };
+
+    const h = createServiceHarness({
+      links: [makeLink({ ledger_seq: '1', ledger_chain_hash: 'a'.repeat(64) })],
+      httpRequestJson: jest.fn().mockResolvedValue(bundle),
+    });
+    await h.ledgerEntryRepo.insertIfNotExists({
+      edge_key: EDGE_KEY,
+      seq: '1',
+      direction: IntercoopObligationDirection.INBOUND,
+      app: 'marketplace',
+      amount: '1000.0000',
+      unit: 'RUB',
+      op_ref: '1'.repeat(64),
+      doc_hash: '2'.repeat(64),
+      ledger_chain_hash: 'a'.repeat(64),
+      reconcile_period_id: null,
+      block_num: 10,
+      trx_id: 't1',
+    });
+
+    const peerAuth: AuthenticatedIntercoopPeer = {
+      chain_id: PEER_CHAIN,
+      account: PEER_ACCOUNT,
+      edge_key: EDGE_KEY,
+      public_key: peerKey.toPublic().toString(),
+    };
+    await expect(
+      h.controller.reconcile(
+        { intercoopPeer: peerAuth } as IntercoopAuthenticatedRequest,
+        {
+          edge_key: EDGE_KEY,
+          period_id: '2026-12c',
+          expected_ledger_hash: 'a'.repeat(64),
+          reconcile_act_hash: docHash,
+          net_amount: { amount: '1000.0000', unit: 'RUB' },
+        },
+      ),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE });
+  });
+
+  it('handleClearingConfirm отклоняет seq=0 и неверную валюту/приложение на шаге currentSeq+1', async () => {
+    const h = createServiceHarness();
+    const peerAuth: AuthenticatedIntercoopPeer = {
+      chain_id: PEER_CHAIN,
+      account: PEER_ACCOUNT,
+      edge_key: EDGE_KEY,
+      public_key: peerKey.toPublic().toString(),
+    };
+    const peerReq = { intercoopPeer: peerAuth } as IntercoopAuthenticatedRequest;
+
+    await expect(
+      h.controller.confirm(peerReq, {
+        edge_key: EDGE_KEY,
+        seq: '0',
+        ledger_chain_hash: GENESIS_LEDGER_HASH,
+        op_ref: '1'.repeat(64),
+        doc_hash: '2'.repeat(64),
+        amount: { amount: '100.0000', unit: 'RUB' },
+        direction: IntercoopObligationDirection.INBOUND,
+        app: 'marketplace',
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_SEQ_MISMATCH });
+
+    // Неверная валюта KZT на ребре RUB при seq = currentSeq + 1 не должна подтверждаться
+    const expectedWrongCurrencyHash = h.service.computeExpectedObligationHash({
+      prevHash: GENESIS_LEDGER_HASH,
+      amountAsset: '100.0000 KZT',
+      app: 'marketplace',
+      direction: IntercoopObligationDirection.INBOUND,
+      peerChainId: PEER_CHAIN,
+      peerAccount: PEER_ACCOUNT,
+      docHash: '2'.repeat(64),
+      opRef: '1'.repeat(64),
+      seq: 1n,
+    });
+    const confirmResp = await h.controller.confirm(peerReq, {
+      edge_key: EDGE_KEY,
+      seq: '1',
+      ledger_chain_hash: expectedWrongCurrencyHash,
+      op_ref: '1'.repeat(64),
+      doc_hash: '2'.repeat(64),
+      amount: { amount: '100.0000', unit: 'KZT' },
+      direction: IntercoopObligationDirection.INBOUND,
+      app: 'marketplace',
+    });
+    expect(confirmResp.matched).toBe(false);
+    expect(await h.reconciliationRepo.hasUnresolvedMismatch(EDGE_KEY)).toBe(true);
   });
 });

@@ -25,6 +25,10 @@ import {
   INTERCOOP_LINK_REPOSITORY,
   type IntercoopLinkRepository,
 } from '~/domain/intercoop/repositories/intercoop-link.repository';
+import {
+  INTERCOOP_RECONCILIATION_REPOSITORY,
+  type IntercoopReconciliationRepository,
+} from '~/domain/intercoop/repositories/intercoop-storage.repositories';
 import { USER_REPOSITORY, type UserRepository } from '~/domain/user/repositories/user.repository';
 import { VAULT_DOMAIN_SERVICE, type VaultDomainService } from '~/domain/vault/services/vault-domain.service';
 import { wifPermissions } from '~/domain/vault/types/vault.types';
@@ -86,6 +90,9 @@ export class DiscoveryAttestationService {
     @Optional()
     @Inject(EventEmitter2)
     private readonly eventEmitter: EventEmitter2 | null = null,
+    @Optional()
+    @Inject(INTERCOOP_RECONCILIATION_REPOSITORY)
+    private readonly reconciliationRepo: IntercoopReconciliationRepository | null = null,
   ) {
     this.logger.setContext(DiscoveryAttestationService.name);
   }
@@ -519,6 +526,24 @@ export class DiscoveryAttestationService {
   ): Promise<LinkHealthEvaluationResult> {
     const edgeKey = String(link.edge_key).toLowerCase();
     const previousStatus = link.status;
+    const hasLedgerMismatch = await this.hasUnresolvedLedgerMismatch(link, edgeKey);
+
+    // Неразрешённое расхождение бегущего хэша H_n (NFR7) не снимается плановой
+    // переаттестацией контрактов — разблокировка допускается только после разбора сверки.
+    if (previousStatus === IntercoopLinkStatus.DEGRADED && hasLedgerMismatch) {
+      await this.linkRepo.updateOffchainMeta(edgeKey, {
+        last_attested_at: new Date(nowMs),
+        unreachable_since: null,
+        peer_org_meta: descriptor.organization ?? null,
+      });
+      return {
+        edge_key: edgeKey,
+        previous_status: previousStatus,
+        next_status: previousStatus,
+        changed: false,
+        reason_code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
+      };
+    }
 
     if (previousStatus === IntercoopLinkStatus.DEGRADED) {
       const submitted = await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
@@ -535,7 +560,7 @@ export class DiscoveryAttestationService {
     await this.linkRepo.updateOffchainMeta(edgeKey, {
       last_attested_at: new Date(nowMs),
       unreachable_since: null,
-      degraded_reason: null,
+      ...(hasLedgerMismatch ? {} : { degraded_reason: null }),
       peer_org_meta: descriptor.organization ?? null,
     });
 
@@ -568,6 +593,17 @@ export class DiscoveryAttestationService {
       next_status: IntercoopLinkStatus.ACTIVE,
       changed: false,
     };
+  }
+
+  private async hasUnresolvedLedgerMismatch(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+  ): Promise<boolean> {
+    if (link.degraded_reason === IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH) {
+      return true;
+    }
+    if (!this.reconciliationRepo) return false;
+    return this.reconciliationRepo.hasUnresolvedMismatch(edgeKey);
   }
 
   /**

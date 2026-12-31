@@ -326,4 +326,107 @@ describe('IntercoopLedgerActionIndexer (99D-8)', () => {
     expect(afterSettle[0].status).toBe(IntercoopReconciliationStatus.SETTLED);
     expect(afterSettle[0].settled_at).not.toBeNull();
   });
+
+  it('сохраняет точность валюты > 4 знаков в handleReconcile и гасит периоды в порядке FIFO в handleSettle', async () => {
+    const { ledgerEntryRepo, reconciliationRepo } = createInMemoryRepos();
+    const link = new IntercoopLinkDomainEntity(
+      { _id: 'link-3', block_num: 1, present: true, status: IntercoopLinkStatus.ACTIVE },
+      {
+        link_id: edgeIdOf(EDGE_KEY),
+        coopname: config.coopname,
+        edge_key: EDGE_KEY,
+        peer_chain_id: PEER_CHAIN,
+        peer_account: PEER_ACCOUNT,
+        blockchain_status: 1,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: '0'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 1,
+        outbound_balance: '0.00000500 BTC',
+        inbound_balance: '0.00000000 BTC',
+        open_balance_limit: '1.00000000 BTC',
+        decayed_clearing_vol: '0',
+        decay_updated_at: null,
+        ledger_chain_hash: GENESIS_LEDGER_HASH,
+        ledger_seq: '2',
+        last_reconcile_hash: GENESIS_LEDGER_HASH,
+        last_reconcile_at: null,
+        enabled_apps: ['marketplace'],
+      },
+    );
+    const linkRepo = { findByEdgeKey: jest.fn().mockResolvedValue(link) } as unknown as IntercoopLinkRepository;
+    const indexer = new IntercoopLedgerActionIndexer(
+      ledgerEntryRepo,
+      reconciliationRepo,
+      linkRepo,
+      mockLogger,
+    );
+
+    // Период 1 с нетто 0.00000200 BTC (< 0.0001) не должен ошибочно считаться нулевым (SETTLED)
+    const act1 = '1'.repeat(64);
+    await reconciliationRepo.create({
+      edge_key: EDGE_KEY,
+      period_id: '2026-11',
+      status: IntercoopReconciliationStatus.PENDING_SIGN,
+      from_seq: '1',
+      to_seq: '1',
+      expected_ledger_hash: 'a'.repeat(64),
+      reconcile_act_hash: act1,
+      outbound_total: '0.00000200',
+      inbound_total: '0.00000000',
+      net_amount: '0.00000200',
+      unit: 'BTC',
+      settlement_reference: null,
+      settled_at: null,
+    });
+    await indexer.handleReconcile(
+      makeAction('reconcile', {
+        coopname: config.coopname,
+        edge_key: EDGE_KEY,
+        expected_ledger_hash: 'a'.repeat(64),
+        reconcile_act_hash: act1,
+        reconcile_act: { doc_hash: act1, hash: act1 },
+      }),
+    );
+    const p1 = await reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-11');
+    expect(p1?.status).toBe(IntercoopReconciliationStatus.RECONCILED);
+
+    // Период 2 (новее) тоже RECONCILED; findByEdgeAndStatus в БД отдаёт DESC (новее первым)
+    await reconciliationRepo.create({
+      edge_key: EDGE_KEY,
+      period_id: '2026-12',
+      status: IntercoopReconciliationStatus.RECONCILED,
+      from_seq: '2',
+      to_seq: '2',
+      expected_ledger_hash: 'b'.repeat(64),
+      reconcile_act_hash: '2'.repeat(64),
+      outbound_total: '0.00000300',
+      inbound_total: '0.00000000',
+      net_amount: '0.00000300',
+      unit: 'BTC',
+      settlement_reference: null,
+      settled_at: null,
+    });
+    jest.spyOn(reconciliationRepo, 'findByEdgeAndStatus').mockResolvedValueOnce([
+      (await reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-12'))!,
+      (await reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-11'))!,
+    ]);
+
+    await indexer.handleSettle(
+      makeAction('settle', {
+        coopname: config.coopname,
+        edge_key: EDGE_KEY,
+        direction: IntercoopContract.ObligationDirection.OUTBOUND,
+        amount: '0.00000200 BTC',
+        settlement_hash: '9'.repeat(64),
+      }),
+    );
+
+    expect((await reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-11'))?.status).toBe(
+      IntercoopReconciliationStatus.SETTLED,
+    );
+    expect((await reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-12'))?.status).toBe(
+      IntercoopReconciliationStatus.RECONCILED,
+    );
+  });
 });
