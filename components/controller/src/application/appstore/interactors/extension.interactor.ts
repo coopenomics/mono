@@ -44,7 +44,17 @@ export class ExtensionInteractor<TConfig = any> {
   async updateApp(appData: Partial<ExtensionDomainEntity<TConfig>>): Promise<ExtensionDomainEntity<TConfig>> {
     const app = await this.extensionDomainService.updateApp(appData);
     if (app.enabled == false) await this.terminateApp(app.name);
-    else this.restartApp(appData.name as string);
+    else {
+      // Перезапуск не блокирует ответ мутации (так устроено обновление настроек),
+      // но его отказ обязан остаться в журнале: без catch он стал бы
+      // unhandledRejection и общий обработчик погасил бы контроллер.
+      void this.restartApp(appData.name as string).catch((error) => {
+        this.logger.error(
+          `[UPDATE_APP] Расширение ${app.name} не перезапустилось после обновления`,
+          error instanceof Error ? error.stack : String(error)
+        );
+      });
+    }
 
     return app;
   }
