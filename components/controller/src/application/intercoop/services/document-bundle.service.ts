@@ -470,19 +470,39 @@ export class DocumentBundleService {
     requiredSigners?: string[],
   ): Promise<BuiltSignedChainDocument> {
     const docHash = this.normalizeDocHash(rawDocHash);
-    const stored = await this.findStoredDocument(docHash);
-    if (!stored) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_DOCUMENT_REQUIRED,
-        `Document ${docHash} not found in local storage`,
-        { httpStatus: 404, retryable: false, params: { doc_hash: docHash } },
-      );
-    }
-
+    const stored = await this.requireStoredDocument(docHash);
     const sigState = await this.loadMergedSignatureState(docHash, stored);
     const meta = sigState.bundleMeta ?? this.asRecord(stored.meta);
     assertNoPersonalData(meta, `buildChainDocumentForContract ${docHash} meta`);
-    if (sigState.signatures.length === 0) {
+    await this.assertChainDocumentSignaturesReady(docHash, meta, sigState.signatures, requiredSigners);
+
+    const version = sigState.documentVersion || MODERN_DOC_VERSION;
+    const { meta_hash, hash } = await Classes.Document.calculateDocumentHashes(
+      meta,
+      sigState.signingDocHash || stored.hash,
+      '',
+      version,
+    );
+    const normalizedHash = hash.toLowerCase();
+    const normalizedSignatures = this.normalizeChainSignatures(docHash, normalizedHash, sigState.signatures);
+
+    return {
+      version,
+      hash: normalizedHash,
+      doc_hash: docHash,
+      meta_hash: meta_hash.toLowerCase(),
+      meta: JSON.stringify(meta),
+      signatures: normalizedSignatures,
+    };
+  }
+
+  private async assertChainDocumentSignaturesReady(
+    docHash: string,
+    meta: Record<string, unknown>,
+    signatures: DocumentSignatureEntry[],
+    requiredSigners?: string[],
+  ): Promise<void> {
+    if (signatures.length === 0) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         `Document ${docHash} has no signatures`,
@@ -490,22 +510,17 @@ export class DocumentBundleService {
       );
     }
     if (requiredSigners && requiredSigners.length > 0) {
-      await this.assertExpectedSignersPresent(docHash, meta, sigState.signatures, requiredSigners);
+      await this.assertExpectedSignersPresent(docHash, meta, signatures, requiredSigners);
     }
+  }
 
-    const version = sigState.documentVersion || MODERN_DOC_VERSION;
-    const signingDocHash = sigState.signingDocHash || stored.hash;
-    const { meta_hash, hash } = await Classes.Document.calculateDocumentHashes(
-      meta,
-      signingDocHash,
-      '',
-      version,
-    );
-    const normalizedHash = hash.toLowerCase();
-
-    const normalizedSignatures = sigState.signatures.map((sig, index) => {
-      const expectedSignedHash = fastSha256Hex(`${normalizedHash}${sig.signed_at}`);
-      if (expectedSignedHash !== sig.signed_hash.toLowerCase()) {
+  private normalizeChainSignatures(
+    docHash: string,
+    normalizedHash: string,
+    signatures: DocumentSignatureEntry[],
+  ): BuiltSignedChainDocument['signatures'] {
+    return signatures.map((sig, index) => {
+      if (fastSha256Hex(`${normalizedHash}${sig.signed_at}`) !== sig.signed_hash.toLowerCase()) {
         throw new IntercoopError(
           IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
           `Signature for signer "${sig.signer}" does not match canonical document hash ${normalizedHash}`,
@@ -522,15 +537,6 @@ export class DocumentBundleService {
         meta: sig.meta ?? JSON.stringify({}),
       };
     });
-
-    return {
-      version,
-      hash: normalizedHash,
-      doc_hash: docHash,
-      meta_hash: meta_hash.toLowerCase(),
-      meta: JSON.stringify(meta),
-      signatures: normalizedSignatures,
-    };
   }
 
   private normalizeDocHash(rawHash: string): string {
@@ -1102,14 +1108,21 @@ export class DocumentBundleService {
     state.sigFileBase64 ??= rec.sig_file_base64;
     state.documentVersion ??= rec.document_version;
     state.signingDocHash ??= rec.signing_doc_hash;
+    this.applySignatureRecordMeta(state, rec);
+    if (Array.isArray(rec.signatures)) {
+      state.signatures.push(...rec.signatures);
+    }
+  }
+
+  private applySignatureRecordMeta(
+    state: { bundleMetaJson?: string; bundleMeta?: Record<string, unknown> },
+    rec: StoredSignatureRecord,
+  ): void {
     if (!state.bundleMetaJson && typeof rec.bundle_meta_json === 'string') {
       state.bundleMetaJson = rec.bundle_meta_json;
     }
     if (!state.bundleMeta && rec.bundle_meta && typeof rec.bundle_meta === 'object') {
       state.bundleMeta = rec.bundle_meta;
-    }
-    if (Array.isArray(rec.signatures)) {
-      state.signatures.push(...rec.signatures);
     }
   }
 

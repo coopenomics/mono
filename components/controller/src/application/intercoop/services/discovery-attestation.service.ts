@@ -528,33 +528,12 @@ export class DiscoveryAttestationService {
     const previousStatus = link.status;
     const hasLedgerMismatch = await this.hasUnresolvedLedgerMismatch(link, edgeKey);
 
-    // Неразрешённое расхождение бегущего хэша H_n (NFR7) не снимается плановой
-    // переаттестацией контрактов — разблокировка допускается только после разбора сверки.
     if (previousStatus === IntercoopLinkStatus.DEGRADED && hasLedgerMismatch) {
-      await this.linkRepo.updateOffchainMeta(edgeKey, {
-        last_attested_at: new Date(nowMs),
-        unreachable_since: null,
-        peer_org_meta: descriptor.organization ?? null,
-      });
-      return {
-        edge_key: edgeKey,
-        previous_status: previousStatus,
-        next_status: previousStatus,
-        changed: false,
-        reason_code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
-      };
+      return this.keepDegradedForLedgerMismatch(edgeKey, previousStatus, descriptor, nowMs);
     }
 
     if (previousStatus === IntercoopLinkStatus.DEGRADED) {
-      const submitted = await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
-      if (!submitted) {
-        return {
-          edge_key: edgeKey,
-          previous_status: previousStatus,
-          next_status: previousStatus,
-          changed: false,
-        };
-      }
+      return this.recoverDegradedLink(link, edgeKey, descriptor, nowMs);
     }
 
     await this.linkRepo.updateOffchainMeta(edgeKey, {
@@ -564,34 +543,75 @@ export class DiscoveryAttestationService {
       peer_org_meta: descriptor.organization ?? null,
     });
 
-    if (previousStatus === IntercoopLinkStatus.DEGRADED) {
-      await this.notifyChairmen({
-        peer: link.peer_account ?? edgeKey,
-        reasonCode: 'RECOVERED',
-        recovered: true,
-      });
-      this.emitLinkStatusChanged({
-        coopname: config.coopname,
-        edge_key: edgeKey,
-        previous_status: previousStatus,
-        status: IntercoopLinkStatus.ACTIVE,
-        reason_code: 'RECOVERED',
-        enabled_apps: link.enabled_apps ?? [],
-        changed_at: new Date(nowMs).toISOString(),
-      });
-      return {
-        edge_key: edgeKey,
-        previous_status: previousStatus,
-        next_status: IntercoopLinkStatus.ACTIVE,
-        changed: true,
-      };
-    }
-
     return {
       edge_key: edgeKey,
       previous_status: previousStatus,
       next_status: IntercoopLinkStatus.ACTIVE,
       changed: false,
+    };
+  }
+
+  private async keepDegradedForLedgerMismatch(
+    edgeKey: string,
+    previousStatus: IntercoopLinkStatus,
+    descriptor: WellKnownIntercoopDescriptor,
+    nowMs: number,
+  ): Promise<LinkHealthEvaluationResult> {
+    await this.linkRepo.updateOffchainMeta(edgeKey, {
+      last_attested_at: new Date(nowMs),
+      unreachable_since: null,
+      peer_org_meta: descriptor.organization ?? null,
+    });
+    return {
+      edge_key: edgeKey,
+      previous_status: previousStatus,
+      next_status: previousStatus,
+      changed: false,
+      reason_code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
+    };
+  }
+
+  private async recoverDegradedLink(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    descriptor: WellKnownIntercoopDescriptor,
+    nowMs: number,
+  ): Promise<LinkHealthEvaluationResult> {
+    const submitted = await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
+    if (!submitted) {
+      return {
+        edge_key: edgeKey,
+        previous_status: link.status,
+        next_status: link.status,
+        changed: false,
+      };
+    }
+
+    await this.linkRepo.updateOffchainMeta(edgeKey, {
+      last_attested_at: new Date(nowMs),
+      unreachable_since: null,
+      degraded_reason: null,
+      peer_org_meta: descriptor.organization ?? null,
+    });
+    await this.notifyChairmen({
+      peer: link.peer_account ?? edgeKey,
+      reasonCode: 'RECOVERED',
+      recovered: true,
+    });
+    this.emitLinkStatusChanged({
+      coopname: config.coopname,
+      edge_key: edgeKey,
+      previous_status: link.status,
+      status: IntercoopLinkStatus.ACTIVE,
+      reason_code: 'RECOVERED',
+      enabled_apps: link.enabled_apps ?? [],
+      changed_at: new Date(nowMs).toISOString(),
+    });
+    return {
+      edge_key: edgeKey,
+      previous_status: link.status,
+      next_status: IntercoopLinkStatus.ACTIVE,
+      changed: true,
     };
   }
 

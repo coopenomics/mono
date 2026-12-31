@@ -1612,30 +1612,45 @@ export class ClearingReconciliationService {
       return { localHash: currentHash, payloadMismatch: false };
     }
 
-    // Если партнёр записал на полшага раньше нас, вычисляем ожидаемый H_n из текущего локального H_{n-1}
     if (incomingSeq === currentSeq + 1n) {
-      const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
-      const precision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
-      const edgeUnit = limitParsed.unit;
-      const unitMismatch = Boolean(edgeUnit) && body.amount.unit.trim().toUpperCase() !== edgeUnit;
-      const appMismatch = !(link.enabled_apps ?? []).includes(body.app);
-      const amountMinor = parseDecimalToMinorUnits(body.amount.amount, precision);
-      const assetStr = formatMoneyAmountToAsset(body.amount, precision);
-      const localHash = this.computeExpectedObligationHash({
-        prevHash: currentHash,
-        amountAsset: assetStr,
-        app: body.app,
-        direction: body.direction,
-        peerChainId: link.peer_chain_id ?? '',
-        peerAccount: link.peer_account ?? '',
-        docHash: body.doc_hash,
-        opRef: body.op_ref,
-        seq: incomingSeq,
-      });
-      return { localHash, payloadMismatch: unitMismatch || appMismatch || amountMinor <= 0n };
+      return this.computeNextStepHashForConfirm(link, body, incomingSeq, currentHash);
     }
 
     return { localHash: currentHash, payloadMismatch: false };
+  }
+
+  private computeNextStepHashForConfirm(
+    link: IntercoopLinkDomainEntity,
+    body: z.infer<typeof clearingConfirmRequestSchema>,
+    incomingSeq: bigint,
+    currentHash: string,
+  ): { localHash: string; payloadMismatch: boolean } {
+    const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
+    const precision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
+    const payloadMismatch = this.hasConfirmStepPayloadMismatch(link, body, limitParsed.unit, precision);
+    const localHash = this.computeExpectedObligationHash({
+      prevHash: currentHash,
+      amountAsset: formatMoneyAmountToAsset(body.amount, precision),
+      app: body.app,
+      direction: body.direction,
+      peerChainId: link.peer_chain_id ?? '',
+      peerAccount: link.peer_account ?? '',
+      docHash: body.doc_hash,
+      opRef: body.op_ref,
+      seq: incomingSeq,
+    });
+    return { localHash, payloadMismatch };
+  }
+
+  private hasConfirmStepPayloadMismatch(
+    link: IntercoopLinkDomainEntity,
+    body: z.infer<typeof clearingConfirmRequestSchema>,
+    edgeUnit: string,
+    precision: number,
+  ): boolean {
+    if (edgeUnit && body.amount.unit.trim().toUpperCase() !== edgeUnit) return true;
+    if (!(link.enabled_apps ?? []).includes(body.app)) return true;
+    return parseDecimalToMinorUnits(body.amount.amount, precision) <= 0n;
   }
 
   private confirmPayloadMatchesEntry(

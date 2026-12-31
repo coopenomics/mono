@@ -448,7 +448,7 @@ describe('DiscoveryAttestationService (degraded ↔ active, FR14, NFR12, NFR19)'
       vault as never,
       userRepo as never,
       logger as never,
-      notifications,
+      notifications as never,
       appsCatalog,
       null,
       reconciliationRepo as never,
