@@ -20,7 +20,12 @@ void soviet::converttoaxn(eosio::name coopname, eosio::asset amount, document2 s
   );
   int64_t statement_amount = 0;
   eosio::check(
-    DocumentMeta::parse_amount_units(statement_amount_raw, _root_govern_symbol.precision(), statement_amount),
+    DocumentMeta::parse_amount_units(
+      statement_amount_raw,
+      _root_govern_symbol.precision(),
+      statement_amount,
+      _root_govern_symbol.code().to_string()
+    ),
     "SOVIET_CONVERT_STATEMENT_AMOUNT_INVALID: Не удалось разобрать сумму конвертации из подписанного заявления"
   );
   eosio::check(

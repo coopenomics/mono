@@ -62,4 +62,24 @@ describe('целостность подписанного документа', (
 
     expect(() => assertSignedDocumentIntegrity(doc as any)).not.toThrow();
   });
+
+  it('отклоняет несериализуемую meta (undefined) кодом KIT_DOCUMENT_META_HASH_MISMATCH, без TypeError', () => {
+    const doc = signedDoc({ convert_amount: '1500 RUB' }, '1.0.0');
+    const broken = { ...doc, meta: undefined };
+
+    expect(() => assertSignedDocumentIntegrity(broken as any)).toThrow(
+      expect.objectContaining({ code: 'KIT_DOCUMENT_META_HASH_MISMATCH' }),
+    );
+  });
+
+  it('принимает цепочку hash от meta_hash в верхнем регистре (паритет с контрактом)', () => {
+    const meta = { registry_id: 1095, convert_amount: '1500 RUB' };
+    const metaJson = serializeSignedDocumentMeta(meta, '1.1.0');
+    const meta_hash = sha256(metaJson).toUpperCase();
+    const doc_hash = 'A'.repeat(64);
+    const hash = sha256(meta_hash + doc_hash);
+    const doc = { version: '1.1.0', hash, doc_hash, meta_hash, meta, signatures: [] };
+
+    expect(() => assertSignedDocumentIntegrity(doc as any)).not.toThrow();
+  });
 });

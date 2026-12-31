@@ -44,10 +44,10 @@ void billing::convert(name coopname, name username, asset amount,
   // Заявление обязательно и должно быть подписано пайщиком. Ловушка: пустой
   // checksum256 ломает ABI-кодирование/верификацию — документ должен быть реальным.
   check(!is_empty_document(document), "BILLING_CONVERT_STATEMENT_REQUIRED: Заявление на конвертацию обязательно (пустой документ недопустим)");
-  Document::validate_registry_id(document, 1095);
   verify_document_or_fail(document, std::vector<name>{username});
   // Заявление подписывает сам пайщик. Транзакцию шлёт кооператив, поэтому ключ сверяется с аккаунтом.
   verify_signer_keys_or_fail(document, username);
+  Document::validate_registry_id(document, 1095);
 
   std::string statement_amount_raw;
   check(
@@ -56,7 +56,12 @@ void billing::convert(name coopname, name username, asset amount,
   );
   int64_t statement_amount = 0;
   check(
-    DocumentMeta::parse_amount_units(statement_amount_raw, _root_govern_symbol.precision(), statement_amount),
+    DocumentMeta::parse_amount_units(
+      statement_amount_raw,
+      _root_govern_symbol.precision(),
+      statement_amount,
+      _root_govern_symbol.code().to_string()
+    ),
     "BILLING_CONVERT_STATEMENT_AMOUNT_INVALID: Не удалось разобрать сумму конвертации из подписанного заявления"
   );
   check(

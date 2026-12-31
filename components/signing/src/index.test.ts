@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { PrivateKey } from '@wharfkit/antelope'
 import { describe, expect, it } from 'vitest'
-import { CURRENT_DOCUMENT_VERSION, Document, Vote } from './index'
+import { CURRENT_DOCUMENT_VERSION, Document, serializeDocumentMeta, Vote } from './index'
 
 /**
  * Подпись документа и голоса совета пакетом @coopenomics/signing (487-69,
@@ -63,6 +63,11 @@ describe('@coopenomics/signing: подпись документа', () => {
     expect(JSON.parse(chain.meta)).toEqual({ z: 1, a: { y: 2, b: 3 } })
   })
 
+  it('serializeDocumentMeta отклоняет undefined в legacy-версии 1.0.0 вместо возврата undefined', () => {
+    expect(() => serializeDocumentMeta(undefined, '1.0.0')).toThrow()
+    expect(() => serializeDocumentMeta(undefined, '1.1.0')).toThrow()
+  })
+
   it('[platform.signing.document.break.03] подпись без ключа — отказ', async () => {
     await expect(new Document().signDocument(generated, 'ant')).rejects.toThrow()
   })
@@ -82,6 +87,12 @@ describe('@coopenomics/signing: подпись документа', () => {
     expect(mismatch.isValid).toBe(false)
     expect(mismatch.differences.meta_hash).toBeDefined()
     expect(mismatch.differences.hash).toBeDefined()
+
+    // Подмена meta в самом подписанном документе при сохранённых хэшах тоже отклоняется.
+    const tamperedSigned = { ...fromChain, meta: { ...fromChain.meta, username: 'intruder' } }
+    const signedMetaMismatch = await Document.compareDocuments(tamperedSigned, generated)
+    expect(signedMetaMismatch.isValid).toBe(false)
+    expect(signedMetaMismatch.differences.meta).toBeDefined()
   })
 
   it('[platform.signing.document.break.04] список подписей не массивом — документ отклоняется', async () => {

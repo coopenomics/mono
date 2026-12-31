@@ -33,7 +33,10 @@ export function serializeDocumentMeta(meta: any, version?: string): string {
       throw new Error(lt('sdkClient.error.metaNotSerializable'))
     return canonical
   }
-  return JSON.stringify(value)
+  const serialized = JSON.stringify(value)
+  if (serialized === undefined)
+    throw new Error(lt('sdkClient.error.metaNotSerializable'))
+  return serialized
 }
 
 /**
@@ -453,6 +456,23 @@ export class Document {
       const actual = String(signedDocument[field] ?? '')
       if (actual.toUpperCase() !== expected.toUpperCase()) {
         differences[field] = { expected, actual }
+      }
+    }
+
+    // Сверяем фактическое содержимое signedDocument.meta с подписанным meta_hash:
+    // иначе подмена meta при сохранённых хэшах прошла бы проверку черновика.
+    let actualMetaHash = ''
+    try {
+      actualMetaHash = await Crypto.sha256(serializeDocumentMeta(signedDocument.meta, effectiveVersion))
+    }
+    catch {
+      actualMetaHash = ''
+    }
+    const expectedMetaHash = String(unsignedDocument.meta_hash ?? '')
+    if (!actualMetaHash || actualMetaHash.toUpperCase() !== expectedMetaHash.toUpperCase()) {
+      differences.meta = {
+        expected: expectedMetaHash,
+        actual: actualMetaHash,
       }
     }
 
