@@ -56,6 +56,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
 
   let monitoringTimeout: ReturnType<typeof setTimeout> | null = null;
   let syncTimeout: ReturnType<typeof setTimeout> | null = null;
+  let monitoringActive = false;
   let onlineHandler: (() => void) | null = null;
   let offlineHandler: (() => void) | null = null;
   let syncRequestSeq = 0;
@@ -138,6 +139,10 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
    */
   const loadNodeSyncState = async () => {
     const seq = ++syncRequestSeq;
+    // Пока идёт текущая проверка (в том числе ручной «Проверить снова» и проба
+    // /version до 4 с), фоновый таймер на 3 с не должен запускать параллельный
+    // опрос и сбивать seq. Следующий тик планируется по завершении в finally.
+    if (monitoringActive) stopSyncMonitoring();
     try {
       const state = await api.loadNodeSyncState();
       if (seq !== syncRequestSeq) return;
@@ -155,6 +160,10 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
       }
       console.warn('Не удалось получить состояние синхронизации узла:', error);
       connectionFailure.value = outcome;
+    } finally {
+      if (monitoringActive && seq === syncRequestSeq) {
+        scheduleNextSyncCheck();
+      }
     }
   };
 
@@ -163,12 +172,15 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
     syncRequestSeq += 1;
     syncState.value = state;
     connectionFailure.value = null;
+    if (monitoringActive) {
+      scheduleNextSyncCheck();
+    }
   };
 
   const scheduleNextCheck = () => {
     // КРИТИЧНО: Не запускаем мониторинг на сервере (SSR)
     // В SSR setInterval/setTimeout создают утечки памяти и накапливают запросы
-    if (typeof window === 'undefined') {
+    if (typeof window === 'undefined' || !monitoringActive) {
       return;
     }
 
@@ -177,6 +189,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
 
     // timing: schedule — монитор доступности узла (backendAvailable) с отступом при сбоях; сами сведения о кооперативе живут по ленте
     monitoringTimeout = setTimeout(async () => {
+      monitoringTimeout = null;
       try {
         await loadSystemInfo();
       } catch (error) {
@@ -197,7 +210,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
    * оборван (подписка живёт только при живом бэкенде).
    */
   const scheduleNextSyncCheck = () => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !monitoringActive) return;
 
     stopSyncMonitoring();
 
@@ -205,9 +218,9 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
       connectionFailure.value !== null ||
       (syncState.value !== null && syncState.value.status !== Zeus.NodeSyncStatus.SYNCED);
     // timing: schedule — состояние синхронизации узла: когда сокет оборван, другого способа заметить возврат узла нет
-    syncTimeout = setTimeout(async () => {
-      await loadNodeSyncState();
-      scheduleNextSyncCheck();
+    syncTimeout = setTimeout(() => {
+      syncTimeout = null;
+      void loadNodeSyncState();
     }, blocked ? BLOCKED_INTERVAL_MS : BASE_INTERVAL_MS);
   };
 
@@ -235,6 +248,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
 
     // Останавливаем существующий мониторинг, если он есть
     stopSystemMonitoring();
+    monitoringActive = true;
 
     // Сбрасываем backoff при явном старте мониторинга
     consecutiveErrors = 0;
@@ -243,7 +257,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
     if (typeof window !== 'undefined') {
       if (!onlineHandler) {
         onlineHandler = () => {
-          void loadNodeSyncState().then(() => scheduleNextSyncCheck());
+          void loadNodeSyncState();
         };
         window.addEventListener('online', onlineHandler);
       }
@@ -263,6 +277,7 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
   };
 
   const stopSystemMonitoring = () => {
+    monitoringActive = false;
     stopInfoMonitoring();
     stopSyncMonitoring();
     if (typeof window !== 'undefined') {

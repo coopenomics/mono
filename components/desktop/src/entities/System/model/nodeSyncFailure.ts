@@ -28,8 +28,18 @@ export const SITE_PROBE_TIMEOUT_MS = 4000;
  */
 export function classifyNodeSyncError(error: unknown): NodeSyncFailureKind {
   if (error && typeof error === 'object') {
-    const { name, status } = error as { name?: unknown; status?: unknown };
+    const { name, status, code, abortRequest } = error as {
+      name?: unknown;
+      status?: unknown;
+      code?: unknown;
+      abortRequest?: unknown;
+    };
     if (name === 'AbortError') return 'aborted';
+    // Провайдер токена остановил запрос из-за истёкшей сессии CoopID — узел
+    // при этом здоров, и показывать «Техническое обслуживание» поверх входа
+    // нельзя. Сетевой сбой обновления токена (network_error) диагностируется
+    // как обычный сетевой отказ.
+    if (abortRequest === true && code !== 'network_error') return 'aborted';
     if (name === 'GraphQLResponseError' || typeof status === 'number') return 'server';
   }
   return 'network';
