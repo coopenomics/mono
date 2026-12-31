@@ -100,13 +100,13 @@ async function verifyAuthGuardsAndMetrics(env: ThreeCoopEnv): Promise<void> {
   expect(metricsRes.status).toBe(200)
   const metricsText = String(metricsRes.data)
   for (const metricName of [
-    'intercoop_links_status',
-    'intercoop_replication_lag_seconds',
+    'intercoop_lag_seconds',
+    'intercoop_log_size',
+    'intercoop_link_state',
     'intercoop_holds_total',
-    'intercoop_holds_active',
-    'intercoop_http_duration_seconds',
-    'intercoop_clearing_net_balance',
-    'intercoop_verify_failures_total',
+    'intercoop_verify_failed_total',
+    'intercoop_edge_balance',
+    'intercoop_clearing_weight',
   ]) {
     expect(metricsText).toContain(metricName)
   }

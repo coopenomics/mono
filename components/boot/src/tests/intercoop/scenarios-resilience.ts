@@ -177,7 +177,7 @@ export async function runScenario7Compaction410AndSnapshot(env: ThreeCoopEnv, ct
 /** Сценарий 8: DoS-нагрузка Reserve (50 активных HoldTicket, 60/мин, 5/10 мин → авто-degraded, NFR13). */
 export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoopRunContext): Promise<void> {
   const c = env.coop('coopc')
-  const a = env.coop('coopa')
+  const b = env.coop('coopb')
   const dosItem = `probe-dos-${Date.now()}`
   await env.probe('coopc', 'POST', 'items', {
     item_key: dosItem,
@@ -189,12 +189,14 @@ export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoo
     available_qty: 100,
   })
 
+  // Нагружаем чистое межподсетевое ребро coopb → coopc (0 прошлых Reserve в минутном окне):
+  // сначала 50 активных HoldTicket, затем переполнение (>50 активных и >60/мин) → 429 → авто-degraded.
   const openedHoldIds: string[] = []
   for (let batch = 0; batch < 5; batch += 1) {
     const chunk = await Promise.all(
       Array.from({ length: 10 }, (_, j) => {
         const holdId = `hold-dos-${Date.now()}-${batch * 10 + j}`
-        return env.probe('coopa', 'POST', 'reserve', {
+        return env.probe('coopb', 'POST', 'reserve', {
           hold_id: holdId,
           target: { chain_id: c.chainId, account: 'coopc' },
           resource_key: dosItem,
@@ -213,17 +215,17 @@ export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoo
   let rateLimit429Count = 0
   for (let i = 0; i < 15; i += 1) {
     const res = await env.signedIntercoopRequest({
-      fromCoop: 'coopa',
+      fromCoop: 'coopb',
       toCoop: 'coopc',
       method: 'POST',
       pathWithQuery: '/intercoop/route/reserve',
       body: {
         hold_id: `hold-dos-flood-${Date.now()}-${i}`,
         app: 'interprobe',
-        initiator: { chain_id: a.chainId, account: 'coopa' },
+        initiator: { chain_id: b.chainId, account: 'coopb' },
         target: { chain_id: c.chainId, account: 'coopc' },
         route_nodes: [
-          { chain_id: a.chainId, account: 'coopa' },
+          { chain_id: b.chainId, account: 'coopb' },
           { chain_id: c.chainId, account: 'coopc' },
         ],
         route_length: 1,
@@ -240,26 +242,26 @@ export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoo
   }
   expect(rateLimit429Count).toBeGreaterThanOrEqual(5)
 
-  await waitUntil('coopc→coopa auto-degraded after 5 DoS violations', async () => {
+  await waitUntil('coopc→coopb auto-degraded after 5 DoS violations', async () => {
     const r = await env.gql('coopc', 'query($d:FederationEdgeKeyInput!){ federationLink(data:$d){ status } }', {
-      d: { edgeKey: ctx.edgeCtoA },
+      d: { edgeKey: ctx.edgeCtoB },
     })
     return r.federationLink?.status === 'DEGRADED'
   }, 20_000)
 
   for (let batch = 0; batch < 5; batch += 1) {
     const slice = openedHoldIds.slice(batch * 10, batch * 10 + 10)
-    await Promise.all(slice.map(holdId => env.probe('coopa', 'POST', 'release', { hold_id: holdId, reason: 'dos_cleanup' })))
+    await Promise.all(slice.map(holdId => env.probe('coopb', 'POST', 'release', { hold_id: holdId, reason: 'dos_cleanup' })))
   }
   await env.transact('coopc', 'coopc', IntercoopContract.contractName.production, 'setdegraded', {
     coopname: 'coopc',
-    edge_key: ctx.edgeCtoA,
+    edge_key: ctx.edgeCtoB,
     degraded: false,
     reason_code: '',
   })
-  await waitUntil('coopc→coopa restored to ACTIVE after DoS test', async () => {
+  await waitUntil('coopc→coopb restored to ACTIVE after DoS test', async () => {
     const r = await env.gql('coopc', 'query($d:FederationEdgeKeyInput!){ federationLink(data:$d){ status } }', {
-      d: { edgeKey: ctx.edgeCtoA },
+      d: { edgeKey: ctx.edgeCtoB },
     })
     return r.federationLink?.status === 'ACTIVE'
   }, 20_000)

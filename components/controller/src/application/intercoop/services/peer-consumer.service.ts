@@ -65,6 +65,7 @@ export interface SnapshotRecoveryResult {
 
 interface PeerWorkerHandle {
   edgeKey: string;
+  signature: string;
   abortController: AbortController;
   consecutiveErrors: number;
   lastError: string | null;
@@ -369,14 +370,28 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private computeWorkerSignature(link: IntercoopLinkDomainEntity): string {
+    const endpoint = String(link.endpoint_url ?? '').trim().replace(/\/+$/, '');
+    const apps = [...new Set((link.enabled_apps ?? []).map((a) => a.toLowerCase()))].sort().join(',');
+    return `${endpoint}|${apps}`;
+  }
+
   private startMissingWorkers(activeLinks: IntercoopLinkDomainEntity[]): Set<string> {
     const activeKeys = new Set<string>();
     for (const link of activeLinks) {
       if (link.present === false || !link.edge_key || !link.endpoint_url) continue;
       const edgeKey = link.edge_key.toLowerCase();
+      const signature = this.computeWorkerSignature(link);
       activeKeys.add(edgeKey);
-      if (!this.workers.has(edgeKey)) {
-        this.startPeerWorker(edgeKey);
+      const existing = this.workers.get(edgeKey);
+      if (!existing) {
+        this.startPeerWorker(edgeKey, signature);
+      } else if (existing.signature !== signature) {
+        // При подключении нового приложения (enableapp) или смене endpoint_url
+        // перезапускаем SSE-подписку с обновлённым списком apps.
+        existing.abortController.abort();
+        this.workers.delete(edgeKey);
+        this.startPeerWorker(edgeKey, signature);
       }
     }
     return activeKeys;
@@ -802,9 +817,10 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private startPeerWorker(edgeKey: string): void {
+  private startPeerWorker(edgeKey: string, signature: string): void {
     const handle: PeerWorkerHandle = {
       edgeKey,
+      signature,
       abortController: new AbortController(),
       consecutiveErrors: 0,
       lastError: null,
@@ -831,7 +847,9 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
   private async runPeerIteration(handle: PeerWorkerHandle, signal: AbortSignal): Promise<boolean> {
     const link = await this.linkRepo.findByEdgeKey(handle.edgeKey);
     if (!this.isRunnableActiveLink(link)) {
-      this.workers.delete(handle.edgeKey);
+      if (this.workers.get(handle.edgeKey) === handle) {
+        this.workers.delete(handle.edgeKey);
+      }
       return false;
     }
 
