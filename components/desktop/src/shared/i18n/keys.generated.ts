@@ -5134,6 +5134,8 @@ export type MessageKey =
   | 'ui.paymentDetails.feeLabel'
   | 'ui.paymentDetails.kppLabel'
   | 'ui.paymentDetails.noExtraInfoText'
+  | 'ui.paymentDetails.outgoingQrConfirmationNote'
+  | 'ui.paymentDetails.outgoingQrScanHint'
   | 'ui.paymentDetails.payeeInnLabel'
   | 'ui.paymentDetails.purposeLabel'
   | 'ui.paymentDetails.purposeShortLabel'

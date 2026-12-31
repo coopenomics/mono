@@ -124,9 +124,16 @@ DetailsDrawer(
           | {{ $t('cooperative.listOfPaymentsWidget.openConfirmationOperationLabel', { app: confirmationTarget.label }) }}
 
     //- 6. Реквизиты (если не показаны выше в приоритетном блоке оплаты).
+    //- Исходящий QR-код возврата показывается только кассиру/председателю, но не пайщику на личном столе.
     section.pmt-drawer__section(v-if='!showPriorityIncomingPayment')
       h4.pmt-drawer__section-title {{ $t('cooperative.listOfPaymentsWidget.drawerRequisitesSection') }}
-      PaymentDetails(:payment='payment', :show-qr='hideActions', hide-status-banners, hide-subject)
+      PaymentDetails(
+        :payment='payment',
+        :show-qr='hideActions',
+        :allow-outgoing-qr='!hideActions && !readOnly',
+        hide-status-banners,
+        hide-subject
+      )
 
     //- 7. Поданный или принятый отчёт пайщика (чтобы видеть чеки и приложить доп. документы).
     section.pmt-drawer__section(v-if='showSecondaryAdvanceReport')
