@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { PrivateKey } from '@wharfkit/antelope';
 import { MemoryFactoryStorage } from '@coopenomics/docs-factory';
 import type { INotificationPort } from '@coopenomics/innercoop';
@@ -14,6 +14,10 @@ import {
   nextLedgerHash,
   type IIntercoopHooksDispatcher,
 } from '@coopenomics/intercoop';
+
+(globalThis as unknown as { window?: { crypto: typeof webcrypto } }).window = { crypto: webcrypto };
+
+import { Classes } from '@coopenomics/sdk';
 import { IntercoopContract } from 'cooptypes';
 import config from '~/config/config';
 import { FederationClearingPortAdapter } from '~/application/intercoop/adapters/federation-clearing.adapter';
@@ -582,7 +586,7 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
         const initiatorBundle = await h.docService.getDocumentBundle(actHash);
         const html = Buffer.from(initiatorBundle.html_base64!, 'base64').toString('utf-8');
         // Партнёр дописывает свою подпись поверх документа через @coopenomics/signing
-        const partnerSigned = await new (await import('@coopenomics/sdk')).Classes.Document(peerWif).signDocument(
+        const partnerSigned = await new Classes.Document(peerWif).signDocument(
           {
             full_title: String(initiatorBundle.meta.title ?? ''),
             html,

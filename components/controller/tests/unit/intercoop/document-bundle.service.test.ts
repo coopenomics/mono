@@ -1,3 +1,4 @@
+import { webcrypto } from 'node:crypto';
 import { PrivateKey } from '@wharfkit/antelope';
 import { MemoryFactoryStorage, documentMetaKey } from '@coopenomics/docs-factory';
 import {
@@ -12,6 +13,9 @@ import {
   IntercoopManifestMode,
   type DocumentBundle,
 } from '@coopenomics/intercoop';
+
+(globalThis as unknown as { window?: { crypto: typeof webcrypto } }).window = { crypto: webcrypto };
+
 import { Classes } from '@coopenomics/sdk';
 import { Cooperative } from 'cooptypes';
 import config from '~/config/config';
