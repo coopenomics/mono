@@ -195,17 +195,20 @@ export class DocumentApprovalProposalService {
     }
     const approved_at = toChainTimePoint(event.result.decision_date) ?? nowChainTimePoint();
 
-    for (const registry_id of metadata.registry_ids ?? []) {
-      const version = Number(metadata.versions?.[String(registry_id)]);
-      const text_hash = metadata.text_hashes?.[String(registry_id)] ?? sha256('');
+    for (const rawRegistryId of metadata.registry_ids ?? []) {
+      const target = approvalTarget(metadata, rawRegistryId);
+      if (!target) {
+        this.logger.error(
+          `Правило ${event.result.rule_id}: некорректные данные утверждения документа ${String(rawRegistryId)} — запись пропущена`
+        );
+        continue;
+      }
       await this.approveWithRetry({
         coopname: config.coopname,
         username: config.coopname,
-        registry_id,
-        version,
         decision_id,
         approved_at,
-        text_hash,
+        ...target,
       });
     }
   }
@@ -401,6 +404,22 @@ export class DocumentApprovalProposalService {
       }
     }
   }
+}
+
+/** Номер документа и редакция из правила; `null`, если данные правила повреждены. */
+function approvalTarget(
+  metadata: Partial<RuleMetadata>,
+  rawRegistryId: unknown
+): { registry_id: number; version: number; text_hash: string } | null {
+  const registry_id = Number(rawRegistryId);
+  const version = Number(metadata.versions?.[String(registry_id)]);
+  if (!Number.isInteger(registry_id) || registry_id <= 0) return null;
+  if (!Number.isInteger(version) || version <= 0) return null;
+  return {
+    registry_id,
+    version,
+    text_hash: metadata.text_hashes?.[String(registry_id)] ?? sha256(''),
+  };
 }
 
 /** Поле `vars` для реквизитов протокола: одно на пакет, иначе не пишем. */

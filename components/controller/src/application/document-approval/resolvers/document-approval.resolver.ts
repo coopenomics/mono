@@ -1,7 +1,8 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { CurrentUser, GqlJwtAuthGuard, RequireRight, RightsGuard } from '@coopenomics/extension-kit';
+import { CurrentUser, DomainError, GqlJwtAuthGuard, RequireRight, RightsGuard } from '@coopenomics/extension-kit';
 import type { IMonoAccount } from '@coopenomics/innercoop';
+import config from '~/config/config';
 import { DocumentApprovalStateService } from '~/domain/document-approval/services/document-approval-state.service';
 import { DocumentApprovalRequirement, DocumentApprovalState } from '~/domain/document-approval/enums/document-approval.enums';
 import { DocumentApprovalProposalService } from '~/domain/document-approval/services/document-approval-proposal.service';
@@ -31,6 +32,7 @@ export class DocumentApprovalResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('DocumentTemplate', 'read')
   async documentTemplates(@Args('coopname', { type: () => String }) coopname: string): Promise<DocumentTemplateDTO[]> {
+    assertServedCoopname(coopname);
     return this.stateService.getTemplates(coopname);
   }
 
@@ -41,6 +43,7 @@ export class DocumentApprovalResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('DocumentTemplate', 'read')
   async documentTemplatesAttention(@Args('coopname', { type: () => String }) coopname: string): Promise<number> {
+    assertServedCoopname(coopname);
     const templates = await this.stateService.getTemplates(coopname);
     return templates.filter(
       (t) =>
@@ -66,6 +69,7 @@ export class DocumentApprovalResolver {
     })
     doc_data_hash?: string | null
   ): Promise<DocumentTemplateBlankDTO> {
+    assertServedCoopname(coopname);
     return this.proposalService.renderBlankHtml(coopname, registry_id, edition, doc_data_hash ?? undefined);
   }
 
@@ -80,6 +84,7 @@ export class DocumentApprovalResolver {
     @Args('data', { type: () => ProposeDocumentApprovalInputDTO }) data: ProposeDocumentApprovalInputDTO,
     @CurrentUser() currentUser: IMonoAccount
   ): Promise<DocumentTemplateDTO[]> {
+    assertServedCoopname(data.coopname);
     return this.proposalService.propose({
       coopname: data.coopname,
       registry_ids: data.registry_ids,
@@ -96,6 +101,7 @@ export class DocumentApprovalResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('DocumentTemplate', 'read')
   async documentApprovalsSeedPlan(@Args('coopname', { type: () => String }) coopname: string): Promise<DocumentApprovalSeedItemDTO[]> {
+    assertServedCoopname(coopname);
     return this.seedService.plan(coopname);
   }
 
@@ -106,6 +112,14 @@ export class DocumentApprovalResolver {
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('DocumentTemplate', 'propose')
   async applyDocumentApprovalsSeed(@Args('coopname', { type: () => String }) coopname: string): Promise<DocumentApprovalSeedResultDTO> {
+    assertServedCoopname(coopname);
     return this.seedService.apply(coopname);
+  }
+}
+
+/** Узел обслуживает только свой кооператив: чужое имя — отказ до чтения цепи и записи в неё. */
+function assertServedCoopname(coopname: string): void {
+  if (coopname !== config.coopname) {
+    throw DomainError.badRequest('DOCUMENT_APPROVAL_COOPERATIVE_NOT_SERVED');
   }
 }

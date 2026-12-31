@@ -544,3 +544,46 @@ cases:
     status: written
     external: unreachable
     external_reason: "напоминание запускается по расписанию cron, и через API стенда нельзя подменить vars на технический coopname"
+
+  # 31.12.2026 (ночной аудит mono:domain:document-approval): запросы и мутации фабрики с чужим coopname
+  # отказывают до чтения цепи и записи утверждений; несуществующая дата протокола не становится датой цепи;
+  # повреждённое правило отслеживания не шлёт NaN в цепь и не теряет остальные документы пакета.
+  - id: doc.appr.side.33
+    level: backend
+    kind: side
+    scenario: >
+      Совет, председатель или ревизор запрашивает реестр шаблонов, счётчик, бланк или план переноса,
+      либо председатель выносит документ или применяет перенос для имени чужого кооператива
+    expect: >
+      отказ DOCUMENT_APPROVAL_COOPERATIVE_NOT_SERVED до чтения цепи и вызова сервисов; свой кооператив проходит
+    test: components/controller/tests/unit/document-approval/document-approval.resolver.test.ts
+    status: written
+    external: unreachable
+    external_reason: "чужое имя кооператива проверяется до обращения к цепи; на стенде с одним обслуживаемым кооперативом строки чужой области не создаются"
+
+  - id: doc.appr.side.34
+    level: backend
+    kind: side
+    scenario: >
+      В реквизитах протокола или мете документа несуществующие день, месяц или время (31.02.2026, 12.13.2026,
+      12.02.2026 25:00, 31 февраля 2026 г., 2026-02-31T10:00:00.000Z)
+    expect: >
+      дата не превращается в строку для цепи и не сворачивается в другую дату: toChainTimePoint возвращает null,
+      вызывающий подставляет момент обработки; високосное 29.02.2024 и прежние форматы работают
+    test: components/controller/tests/unit/document-approval/document-approval-seed.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "несуществующую дату протокола через API стенда не подложить: реквизиты приходят из настроек кооператива и правил отслеживания, которые пишет сервер"
+
+  - id: doc.appr.side.35
+    level: backend
+    kind: side
+    scenario: >
+      Правило отслеживания решения совета повреждено: у одного из документов пакета нет номера редакции
+    expect: >
+      запись с повреждёнными данными журналируется и пропускается без отправки NaN в цепь,
+      остальные документы пакета утверждаются
+    test: components/controller/tests/unit/document-approval/document-approval-proposal.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "повреждённая запись metadata в правиле отслеживания — внутренняя запись БД узла, через API её не создать"
