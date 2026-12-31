@@ -147,6 +147,37 @@ export function parseAssetToMinorUnits(rawAsset: string | null | undefined): Par
   };
 }
 
+/** Форматирует минорные единицы `BigInt` в десятичную строку фиксированной точности `precision` без float. */
+export function formatMinorUnitsToDecimal(minor: bigint, precision: number): string {
+  const safePrecision = Math.max(0, Math.trunc(precision));
+  const negative = minor < 0n;
+  const abs = negative ? -minor : minor;
+  if (safePrecision === 0) {
+    return `${negative ? '-' : ''}${abs.toString()}`;
+  }
+  const digits = abs.toString().padStart(safePrecision + 1, '0');
+  const intPart = digits.slice(0, digits.length - safePrecision);
+  const fracPart = digits.slice(digits.length - safePrecision);
+  return `${negative ? '-' : ''}${intPart}.${fracPart}`;
+}
+
+/** Преобразует `MoneyAmount { amount, unit }` в строку `eosio::asset` с заданной точностью (без float). */
+export function formatMoneyAmountToAsset(amount: MoneyAmount, precision: number): string {
+  const minor = parseDecimalToMinorUnits(amount.amount, precision);
+  const decimal = formatMinorUnitsToDecimal(minor, precision);
+  return `${decimal} ${amount.unit.trim().toUpperCase()}`;
+}
+
+/** Разбирает строку `eosio::asset` (например `"1500.0000 RUB"`) в `{ amount, unit }`. */
+export function assetStringToMoneyAmount(rawAsset: string | null | undefined, fallbackUnit = 'RUB'): MoneyAmount {
+  const parsed = parseAssetToMinorUnits(rawAsset);
+  const unit = parsed.unit || fallbackUnit.toUpperCase();
+  return {
+    amount: formatMinorUnitsToDecimal(parsed.minor, parsed.precision),
+    unit,
+  };
+}
+
 export interface EdgeScoreInput {
   link: Pick<
     IntercoopLinkDomainEntity,

@@ -12,8 +12,8 @@ import {
 } from '@coopenomics/intercoop';
 import {
   IntercoopHoldStatus,
+  IntercoopReconciliationStatus,
   type IntercoopHoldRole,
-  type IntercoopReconciliationStatus,
 } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
   IntercoopChangelogCompactionResult,
@@ -616,6 +616,28 @@ export class IntercoopLedgerEntryKyselyRepository implements IntercoopLedgerEntr
     return rows.map((row) => this.mapRow(row));
   }
 
+  async findByEdgeAndSeq(edgeKey: string, seq: bigint): Promise<IntercoopLedgerEntryItem | null> {
+    const row = await this.db
+      .selectFrom('intercoop_ledger_entries')
+      .selectAll()
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('seq', '=', seq.toString())
+      .executeTakeFirst();
+    return row ? this.mapRow(row) : null;
+  }
+
+  async findByEdgeAndOpRef(edgeKey: string, opRef: string): Promise<IntercoopLedgerEntryItem | null> {
+    const row = await this.db
+      .selectFrom('intercoop_ledger_entries')
+      .selectAll()
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('op_ref', '=', opRef.toLowerCase())
+      .orderBy('seq', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? this.mapRow(row) : null;
+  }
+
   async findLatestByEdge(edgeKey: string): Promise<IntercoopLedgerEntryItem | null> {
     const row = await this.db
       .selectFrom('intercoop_ledger_entries')
@@ -625,6 +647,18 @@ export class IntercoopLedgerEntryKyselyRepository implements IntercoopLedgerEntr
       .limit(1)
       .executeTakeFirst();
     return row ? this.mapRow(row) : null;
+  }
+
+  async assignPeriod(edgeKey: string, fromSeq: bigint, toSeq: bigint, periodId: string): Promise<number> {
+    const result = await this.db
+      .updateTable('intercoop_ledger_entries')
+      .set({ reconcile_period_id: periodId })
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('seq', '>=', fromSeq.toString())
+      .where('seq', '<=', toSeq.toString())
+      .where('reconcile_period_id', 'is', null)
+      .execute();
+    return affectedCount(result);
   }
 
   private mapRow(row: Record<string, unknown>): IntercoopLedgerEntryItem {
@@ -672,6 +706,43 @@ export class IntercoopReconciliationKyselyRepository implements IntercoopReconci
     return rows.map((row) => this.mapRow(row));
   }
 
+  async findByEdgeAndStatus(
+    edgeKey: string,
+    status: IntercoopReconciliationStatus,
+  ): Promise<IntercoopReconciliationItem[]> {
+    const rows = await this.db
+      .selectFrom('intercoop_reconciliations')
+      .selectAll()
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('status', '=', status)
+      .orderBy('created_at', 'desc')
+      .execute();
+    return rows.map((row) => this.mapRow(row));
+  }
+
+  async findByActHash(edgeKey: string, actHash: string): Promise<IntercoopReconciliationItem | null> {
+    const row = await this.db
+      .selectFrom('intercoop_reconciliations')
+      .selectAll()
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('reconcile_act_hash', '=', actHash.toLowerCase())
+      .orderBy('created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? this.mapRow(row) : null;
+  }
+
+  async hasUnresolvedMismatch(edgeKey: string): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('intercoop_reconciliations')
+      .select('id')
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('status', '=', IntercoopReconciliationStatus.MISMATCH)
+      .limit(1)
+      .executeTakeFirst();
+    return Boolean(row);
+  }
+
   async create(
     item: Omit<IntercoopReconciliationItem, 'id' | 'created_at' | 'updated_at'>,
   ): Promise<IntercoopReconciliationItem> {
@@ -695,6 +766,50 @@ export class IntercoopReconciliationKyselyRepository implements IntercoopReconci
         created_at: now,
         updated_at: now,
       })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return this.mapRow(row);
+  }
+
+  async upsertPeriod(
+    item: Omit<IntercoopReconciliationItem, 'id' | 'created_at' | 'updated_at'>,
+  ): Promise<IntercoopReconciliationItem> {
+    const now = new Date();
+    const row = await this.db
+      .insertInto('intercoop_reconciliations')
+      .values({
+        edge_key: item.edge_key.toLowerCase(),
+        period_id: item.period_id,
+        status: item.status,
+        from_seq: String(item.from_seq),
+        to_seq: String(item.to_seq),
+        expected_ledger_hash: item.expected_ledger_hash.toLowerCase(),
+        reconcile_act_hash: item.reconcile_act_hash ? item.reconcile_act_hash.toLowerCase() : null,
+        outbound_total: item.outbound_total,
+        inbound_total: item.inbound_total,
+        net_amount: item.net_amount,
+        unit: item.unit,
+        settlement_reference: item.settlement_reference,
+        settled_at: item.settled_at,
+        created_at: now,
+        updated_at: now,
+      })
+      .onConflict((oc) =>
+        oc.columns(['edge_key', 'period_id']).doUpdateSet({
+          status: item.status,
+          from_seq: String(item.from_seq),
+          to_seq: String(item.to_seq),
+          expected_ledger_hash: item.expected_ledger_hash.toLowerCase(),
+          reconcile_act_hash: item.reconcile_act_hash ? item.reconcile_act_hash.toLowerCase() : null,
+          outbound_total: item.outbound_total,
+          inbound_total: item.inbound_total,
+          net_amount: item.net_amount,
+          unit: item.unit,
+          settlement_reference: item.settlement_reference,
+          settled_at: item.settled_at,
+          updated_at: now,
+        }),
+      )
       .returningAll()
       .executeTakeFirstOrThrow();
     return this.mapRow(row);

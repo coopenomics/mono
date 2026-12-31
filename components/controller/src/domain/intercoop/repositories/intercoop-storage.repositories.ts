@@ -197,7 +197,11 @@ export interface IntercoopLedgerEntryItem {
 export interface IntercoopLedgerEntryRepository {
   insertIfNotExists(entry: Omit<IntercoopLedgerEntryItem, 'created_at'>): Promise<boolean>;
   findByEdge(edgeKey: string, periodId?: string | null): Promise<IntercoopLedgerEntryItem[]>;
+  findByEdgeAndSeq(edgeKey: string, seq: bigint): Promise<IntercoopLedgerEntryItem | null>;
+  findByEdgeAndOpRef(edgeKey: string, opRef: string): Promise<IntercoopLedgerEntryItem | null>;
   findLatestByEdge(edgeKey: string): Promise<IntercoopLedgerEntryItem | null>;
+  /** Идемпотентно привязывает незакрытые записи диапазона `[fromSeq, toSeq]` к `periodId`. */
+  assignPeriod(edgeKey: string, fromSeq: bigint, toSeq: bigint, periodId: string): Promise<number>;
 }
 
 // ── 6. intercoop_reconciliations ────────────────────────────────────────────
@@ -226,7 +230,16 @@ export interface IntercoopReconciliationItem {
 export interface IntercoopReconciliationRepository {
   findByEdgeAndPeriod(edgeKey: string, periodId: string): Promise<IntercoopReconciliationItem | null>;
   findByEdge(edgeKey: string): Promise<IntercoopReconciliationItem[]>;
+  findByEdgeAndStatus(
+    edgeKey: string,
+    status: IntercoopReconciliationStatus,
+  ): Promise<IntercoopReconciliationItem[]>;
+  findByActHash(edgeKey: string, actHash: string): Promise<IntercoopReconciliationItem | null>;
+  hasUnresolvedMismatch(edgeKey: string): Promise<boolean>;
   create(item: Omit<IntercoopReconciliationItem, 'id' | 'created_at' | 'updated_at'>): Promise<IntercoopReconciliationItem>;
+  upsertPeriod(
+    item: Omit<IntercoopReconciliationItem, 'id' | 'created_at' | 'updated_at'>,
+  ): Promise<IntercoopReconciliationItem>;
   updateStatus(
     id: string,
     status: IntercoopReconciliationStatus,

@@ -37,15 +37,21 @@ import {
 import { MultiChainReadClient } from '~/infrastructure/intercoop/rpc/multi-chain-read.client';
 import { IntercoopLinkDeltaMapper } from '~/infrastructure/intercoop/sync/intercoop-link-delta.mapper';
 import { IntercoopLinkSyncService } from '~/infrastructure/intercoop/sync/intercoop-link-sync.service';
+import { IntercoopLedgerActionIndexer } from '~/infrastructure/intercoop/sync/intercoop-ledger-action.indexer';
+import { FederationClearingPortAdapter } from './adapters/federation-clearing.adapter';
 import { FederationSyncPortAdapter } from './adapters/federation-sync.adapter';
+import { IntercoopClearingController } from './controllers/intercoop-clearing.controller';
+import { IntercoopDocumentsController } from './controllers/intercoop-documents.controller';
 import { IntercoopLinkController } from './controllers/intercoop-link.controller';
 import { IntercoopPublicController } from './controllers/intercoop-public.controller';
 import { IntercoopSyncController } from './controllers/intercoop-sync.controller';
 import { WellKnownController } from './controllers/well-known.controller';
 import { IntercoopAuthGuard } from './guards/intercoop-auth.guard';
 import { ChangelogOutboxService } from './services/changelog-outbox.service';
+import { ClearingReconciliationService } from './services/clearing-reconciliation.service';
 import { CompatibilityManifestService } from './services/compatibility-manifest.service';
 import { DiscoveryAttestationService } from './services/discovery-attestation.service';
+import { DocumentBundleService } from './services/document-bundle.service';
 import { GraphRouterService } from './services/graph-router.service';
 import { IntercoopLinkService } from './services/intercoop-link.service';
 import { PeerConsumerService } from './services/peer-consumer.service';
@@ -67,8 +73,10 @@ import { PeerConsumerService } from './services/peer-consumer.service';
   controllers: [
     WellKnownController,
     IntercoopPublicController,
+    IntercoopDocumentsController,
     IntercoopLinkController,
     IntercoopSyncController,
+    IntercoopClearingController,
   ],
   providers: [
     ...intercoopStoreProviders,
@@ -83,6 +91,7 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     { provide: INTERCOOP_RECONCILIATION_REPOSITORY, useClass: IntercoopReconciliationKyselyRepository },
     IntercoopLinkDeltaMapper,
     IntercoopLinkSyncService,
+    IntercoopLedgerActionIndexer,
     MultiChainReadClient,
     IntercoopReplayStore,
     PermissionKeyCache,
@@ -97,7 +106,10 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     ChangelogOutboxService,
     GraphRouterService,
     PeerConsumerService,
+    DocumentBundleService,
+    ClearingReconciliationService,
     FederationSyncPortAdapter,
+    FederationClearingPortAdapter,
   ],
   exports: [
     INTERCOOP_LINK_REPOSITORY,
@@ -108,6 +120,7 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     INTERCOOP_HOLD_REPOSITORY,
     INTERCOOP_LEDGER_ENTRY_REPOSITORY,
     INTERCOOP_RECONCILIATION_REPOSITORY,
+    IntercoopLedgerActionIndexer,
     MultiChainReadClient,
     IntercoopReplayStore,
     PermissionKeyCache,
@@ -122,7 +135,10 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     ChangelogOutboxService,
     GraphRouterService,
     PeerConsumerService,
+    DocumentBundleService,
+    ClearingReconciliationService,
     FederationSyncPortAdapter,
+    FederationClearingPortAdapter,
   ],
 })
 export class IntercoopModule {}
