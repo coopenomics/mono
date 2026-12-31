@@ -300,19 +300,31 @@ export class ClearingReconciliationService {
     };
   }): Promise<void> {
     const { link, input, edgeKey, opRef, docHash, prepared } = params;
-    await this.submitRecordOblg({
-      edge_key: edgeKey,
-      direction: prepared.isOutbound
-        ? IntercoopContract.ObligationDirection.OUTBOUND
-        : IntercoopContract.ObligationDirection.INBOUND,
-      app: input.app,
-      amount: prepared.assetStr,
-      op_ref: opRef,
-      doc_hash: docHash,
-      seq: prepared.nextSeq.toString(),
-      self_chain_id: config.blockchain.id.toLowerCase(),
-      expected_chain_hash: prepared.expectedChainHash,
-    });
+    try {
+      await this.submitRecordOblg({
+        edge_key: edgeKey,
+        direction: prepared.isOutbound
+          ? IntercoopContract.ObligationDirection.OUTBOUND
+          : IntercoopContract.ObligationDirection.INBOUND,
+        app: input.app,
+        amount: prepared.assetStr,
+        op_ref: opRef,
+        doc_hash: docHash,
+        seq: prepared.nextSeq.toString(),
+        self_chain_id: config.blockchain.id.toLowerCase(),
+        expected_chain_hash: prepared.expectedChainHash,
+      });
+    } catch (error: unknown) {
+      if (this.isLedgerHashMismatchError(error)) {
+        await this.safeRegisterChainHashMismatch(
+          link,
+          prepared.nextSeq,
+          (link.ledger_chain_hash || GENESIS_LEDGER_HASH).toLowerCase(),
+          prepared.expectedChainHash,
+        );
+      }
+      throw error;
+    }
 
     await this.ledgerEntryRepo.insertIfNotExists({
       edge_key: edgeKey,
@@ -547,12 +559,13 @@ export class ClearingReconciliationService {
     );
     this.assertEdgeKeyMatchesPeer(peer, body.edge_key);
 
-    const link = await this.requireLink(peer.edge_key);
+    const link = await this.requireWritableLink(peer.edge_key);
     const incomingSeq = BigInt(body.seq);
     const incomingHash = body.ledger_chain_hash.toLowerCase();
 
-    const localHash = await this.resolveLocalHashForConfirm(link, body, incomingSeq);
-    const matched = localHash === incomingHash;
+    const resolved = await this.resolveLocalHashForConfirm(link, body, incomingSeq);
+    const localHash = resolved.localHash;
+    const matched = !resolved.payloadMismatch && localHash === incomingHash;
 
     if (!matched) {
       await this.registerIntegrityMismatch(link, incomingSeq, localHash, incomingHash);
@@ -695,6 +708,19 @@ export class ClearingReconciliationService {
     const edgeKey = this.normalizeHex64(input.edgeKey, IntercoopErrorCode.INTERCOOP_LINK_NOT_FOUND, 'edgeKey');
     const link = await this.requireWritableLink(edgeKey);
     await this.assertNoIntegrityMismatch(edgeKey);
+    const existingPeriod = await this.reconciliationRepo.findByEdgeAndPeriod(edgeKey, input.periodId);
+    if (
+      existingPeriod &&
+      (existingPeriod.status === IntercoopReconciliationStatus.RECONCILED ||
+        existingPeriod.status === IntercoopReconciliationStatus.SETTLED ||
+        existingPeriod.status === IntercoopReconciliationStatus.MISMATCH)
+    ) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Period "${input.periodId}" is already closed or blocked (status ${existingPeriod.status})`,
+        { retryable: false },
+      );
+    }
 
     const breakdown = await this.getPeriodBreakdown(edgeKey, null);
     const actDocHash = await this.generateAndSignReconciliationAct(edgeKey, input.periodId, breakdown);
@@ -838,9 +864,23 @@ export class ClearingReconciliationService {
     const link = await this.requireWritableLink(peer.edge_key);
     await this.assertNoIntegrityMismatch(peer.edge_key);
     const localHash = await this.assertReconcileHashMatches(link, body.expected_ledger_hash);
+    const existingPeriod = await this.reconciliationRepo.findByEdgeAndPeriod(peer.edge_key, body.period_id);
+    if (
+      existingPeriod &&
+      (existingPeriod.status === IntercoopReconciliationStatus.RECONCILED ||
+        existingPeriod.status === IntercoopReconciliationStatus.SETTLED ||
+        existingPeriod.status === IntercoopReconciliationStatus.MISMATCH)
+    ) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Period "${body.period_id}" is already closed or blocked (status ${existingPeriod.status})`,
+        { retryable: false },
+      );
+    }
 
+    const breakdown = await this.getPeriodBreakdown(peer.edge_key, null);
     const actHash = body.reconcile_act_hash.toLowerCase();
-    await this.documentBundleService.fetchFromPeer(
+    const fetched = await this.documentBundleService.fetchFromPeer(
       {
         chain_id: peer.chain_id,
         account: peer.account,
@@ -848,12 +888,17 @@ export class ClearingReconciliationService {
       },
       actHash,
     );
+    const actMeta =
+      fetched.meta && typeof fetched.meta === 'object' && !Array.isArray(fetched.meta)
+        ? (fetched.meta as Record<string, unknown>)
+        : {};
+    this.assertReconcileActMeta({ meta: actMeta, peer, link, localHash, body, breakdown });
+
     await this.documentBundleService.countersignAsCoop(actHash, {
       expected_signers: [peer.account],
       meta: { role: 'reconciliation_counterparty', period_id: body.period_id },
     });
 
-    const breakdown = await this.getPeriodBreakdown(peer.edge_key, null);
     await this.reconciliationRepo.upsertPeriod({
       edge_key: peer.edge_key,
       period_id: body.period_id,
@@ -865,7 +910,7 @@ export class ClearingReconciliationService {
       outbound_total: breakdown.outbound_total,
       inbound_total: breakdown.inbound_total,
       net_amount: breakdown.net_amount,
-      unit: body.net_amount.unit,
+      unit: breakdown.unit,
       settlement_reference: body.settlement_reference ?? null,
       settled_at: null,
     });
@@ -876,6 +921,78 @@ export class ClearingReconciliationService {
       reconcile_act_hash: actHash,
       accepted: true,
     });
+  }
+
+  private assertReconcileActMeta(params: {
+    meta: Record<string, unknown>;
+    peer: AuthenticatedIntercoopPeer;
+    link: IntercoopLinkDomainEntity;
+    localHash: string;
+    body: z.infer<typeof clearingReconcileRequestSchema>;
+    breakdown: ClearingPeriodBreakdown;
+  }): void {
+    const { meta, peer, link, localHash, body, breakdown } = params;
+    const fail = (detail: string): never => {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Reconcile act semantic verification failed: ${detail}`,
+        { retryable: false, params: { edge_key: peer.edge_key, period_id: body.period_id } },
+      );
+    };
+
+    const expectedMirrorEdgeKey = edgeKeyOf(config.blockchain.id, config.coopname).toLowerCase();
+    if (String(meta.period_id ?? '').trim() !== body.period_id) fail('period_id mismatch');
+    if (String(meta.edge_key ?? '').trim().toLowerCase() !== expectedMirrorEdgeKey) fail('edge_key mismatch');
+    if (String(meta.coopname ?? '').trim().toLowerCase() !== peer.account.trim().toLowerCase()) {
+      fail('coopname mismatch');
+    }
+    if (String(meta.peer_account ?? '').trim().toLowerCase() !== config.coopname.toLowerCase()) {
+      fail('peer_account mismatch');
+    }
+    if (String(meta.peer_chain_id ?? '').trim().toLowerCase() !== config.blockchain.id.toLowerCase()) {
+      fail('peer_chain_id mismatch');
+    }
+    if (String(meta.expected_ledger_hash ?? '').trim().toLowerCase() !== localHash.toLowerCase()) {
+      fail('expected_ledger_hash mismatch');
+    }
+    if (String(meta.from_seq ?? '') !== breakdown.from_seq || String(meta.to_seq ?? '') !== breakdown.to_seq) {
+      fail('ledger sequence range mismatch');
+    }
+
+    const precision = this.resolveEdgePrecision(link);
+    const metaUnit = String(meta.unit ?? '').trim().toUpperCase();
+    const bodyUnit = body.net_amount.unit.trim().toUpperCase();
+    if (!metaUnit || metaUnit !== bodyUnit || metaUnit !== breakdown.unit.toUpperCase()) {
+      fail('currency unit mismatch');
+    }
+
+    const decimalRe = /^\d+(?:\.\d+)?$/;
+    const readAmount = (raw: unknown, field: string): bigint => {
+      const text = String(raw ?? '').trim();
+      if (!decimalRe.test(text)) fail(`invalid ${field}`);
+      return parseDecimalToMinorUnits(text, precision);
+    };
+    const metaOut = readAmount(meta.outbound_total, 'outbound_total');
+    const metaIn = readAmount(meta.inbound_total, 'inbound_total');
+    const metaNet = readAmount(meta.net_amount, 'net_amount');
+    const metaOffset = readAmount(meta.offset_amount, 'offset_amount');
+    const computedNet = metaOut >= metaIn ? metaOut - metaIn : metaIn - metaOut;
+    const computedOffset = metaOut <= metaIn ? metaOut : metaIn;
+    if (computedNet !== metaNet) fail('net_amount inconsistent with totals');
+    if (computedOffset !== metaOffset) fail('offset_amount inconsistent with totals');
+
+    const bodyNet = parseDecimalToMinorUnits(body.net_amount.amount, precision);
+    if (metaNet !== bodyNet) fail('net_amount mismatch with request');
+
+    // На встречной стороне направления зеркальны: исходящие инициатора = входящие получателя.
+    const localOut = parseDecimalToMinorUnits(breakdown.outbound_total, precision);
+    const localIn = parseDecimalToMinorUnits(breakdown.inbound_total, precision);
+    if (localOut !== metaIn || localIn !== metaOut) {
+      fail('totals do not match local ledger breakdown');
+    }
+    if (parseDecimalToMinorUnits(breakdown.net_amount, precision) !== metaNet) {
+      fail('net amount does not match local ledger breakdown');
+    }
   }
 
   private async assertReconcileHashMatches(
@@ -912,6 +1029,13 @@ export class ClearingReconciliationService {
     await this.assertNoIntegrityMismatch(edgeKey);
 
     const period = await this.requireReconciliationWithAct(edgeKey, input.periodId);
+    if (period.status !== IntercoopReconciliationStatus.PENDING_SIGN) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Period "${input.periodId}" cannot be finalized from status ${period.status}`,
+        { retryable: false },
+      );
+    }
     const currentHash = await this.assertReconcileHashMatches(link, period.expected_ledger_hash);
 
     const requiredSigners = [config.coopname, link.peer_account].filter(Boolean) as string[];
@@ -920,13 +1044,25 @@ export class ClearingReconciliationService {
       requiredSigners,
     );
 
-    await this.transactIntercoopAction(IntercoopContract.Actions.Reconcile.actionName, {
-      coopname: config.coopname,
-      edge_key: edgeKey,
-      expected_ledger_hash: currentHash,
-      reconcile_act_hash: chainDoc.hash,
-      reconcile_act: chainDoc as unknown as IntercoopContract.Actions.Reconcile.IReconcile['reconcile_act'],
-    } satisfies IntercoopContract.Actions.Reconcile.IReconcile);
+    try {
+      await this.transactIntercoopAction(IntercoopContract.Actions.Reconcile.actionName, {
+        coopname: config.coopname,
+        edge_key: edgeKey,
+        expected_ledger_hash: currentHash,
+        reconcile_act_hash: chainDoc.hash,
+        reconcile_act: chainDoc as unknown as IntercoopContract.Actions.Reconcile.IReconcile['reconcile_act'],
+      } satisfies IntercoopContract.Actions.Reconcile.IReconcile);
+    } catch (error: unknown) {
+      if (this.isLedgerHashMismatchError(error)) {
+        await this.safeRegisterChainHashMismatch(
+          link,
+          BigInt(link.ledger_seq ?? '0'),
+          currentHash,
+          'unknown',
+        );
+      }
+      throw error;
+    }
 
     return this.completeFinalizedPeriod(link, period, currentHash);
   }
@@ -957,7 +1093,8 @@ export class ClearingReconciliationService {
       await this.ledgerEntryRepo.assignPeriod(edgeKey, BigInt(period.from_seq), BigInt(period.to_seq), period.period_id);
     }
 
-    const isZeroNet = parseDecimalToMinorUnits(period.net_amount, DEFAULT_PRECISION) === 0n;
+    const precision = this.resolveEdgePrecision(link);
+    const isZeroNet = parseDecimalToMinorUnits(period.net_amount, precision) === 0n;
     const nextStatus = isZeroNet
       ? IntercoopReconciliationStatus.SETTLED
       : IntercoopReconciliationStatus.RECONCILED;
@@ -970,8 +1107,8 @@ export class ClearingReconciliationService {
 
     await this.dispatchPeriodClosedHooks(link, period.period_id, actHash, currentHash, closedAt);
 
-    const outMinor = parseDecimalToMinorUnits(period.outbound_total, DEFAULT_PRECISION);
-    const inMinor = parseDecimalToMinorUnits(period.inbound_total, DEFAULT_PRECISION);
+    const outMinor = parseDecimalToMinorUnits(period.outbound_total, precision);
+    const inMinor = parseDecimalToMinorUnits(period.inbound_total, precision);
     const offsetMinor = outMinor <= inMinor ? outMinor : inMinor;
 
     return {
@@ -984,7 +1121,7 @@ export class ClearingReconciliationService {
       edge_key: edgeKey,
       period_id: period.period_id,
       reconcile_act_hash: actHash,
-      offset_amount: formatMinorUnitsToDecimal(offsetMinor, DEFAULT_PRECISION),
+      offset_amount: formatMinorUnitsToDecimal(offsetMinor, precision),
       net_amount: period.net_amount,
       unit: period.unit,
     };
@@ -1051,13 +1188,10 @@ export class ClearingReconciliationService {
     periodId: string,
   ): Promise<IntercoopReconciliationItem> {
     const period = await this.reconciliationRepo.findByEdgeAndPeriod(edgeKey, periodId);
-    const allowed =
-      period?.status === IntercoopReconciliationStatus.RECONCILED ||
-      period?.status === IntercoopReconciliationStatus.SETTLED;
-    if (!period || !allowed) {
+    if (!period || period.status !== IntercoopReconciliationStatus.RECONCILED) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_RECONCILE_REQUIRED,
-        `Period "${periodId}" must be reconciled before settlement`,
+        `Period "${periodId}" must be reconciled and not yet settled before settlement (status ${period?.status ?? 'missing'})`,
         { retryable: false },
       );
     }
@@ -1281,17 +1415,20 @@ export class ClearingReconciliationService {
     link: IntercoopLinkDomainEntity,
     body: z.infer<typeof clearingConfirmRequestSchema>,
     incomingSeq: bigint,
-  ): Promise<string> {
+  ): Promise<{ localHash: string; payloadMismatch: boolean }> {
     const edgeKey = String(link.edge_key).toLowerCase();
     const storedEntry = await this.ledgerEntryRepo.findByEdgeAndSeq(edgeKey, incomingSeq);
     if (storedEntry) {
-      return storedEntry.ledger_chain_hash.toLowerCase();
+      return {
+        localHash: storedEntry.ledger_chain_hash.toLowerCase(),
+        payloadMismatch: !this.confirmPayloadMatchesEntry(storedEntry, body),
+      };
     }
 
     const currentSeq = BigInt(link.ledger_seq ?? '0');
     const currentHash = (link.ledger_chain_hash || GENESIS_LEDGER_HASH).toLowerCase();
     if (incomingSeq === currentSeq) {
-      return currentHash;
+      return { localHash: currentHash, payloadMismatch: false };
     }
 
     // Если партнёр записал на полшага раньше нас, вычисляем ожидаемый H_n из текущего локального H_{n-1}
@@ -1299,7 +1436,7 @@ export class ClearingReconciliationService {
       const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
       const precision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
       const assetStr = formatMoneyAmountToAsset(body.amount, precision);
-      return this.computeExpectedObligationHash({
+      const localHash = this.computeExpectedObligationHash({
         prevHash: currentHash,
         amountAsset: assetStr,
         app: body.app,
@@ -1310,9 +1447,23 @@ export class ClearingReconciliationService {
         opRef: body.op_ref,
         seq: incomingSeq,
       });
+      return { localHash, payloadMismatch: false };
     }
 
-    return currentHash;
+    return { localHash: currentHash, payloadMismatch: false };
+  }
+
+  private confirmPayloadMatchesEntry(
+    entry: IntercoopLedgerEntryItem,
+    body: z.infer<typeof clearingConfirmRequestSchema>,
+  ): boolean {
+    if (entry.op_ref.toLowerCase() !== body.op_ref.toLowerCase()) return false;
+    if (entry.doc_hash.toLowerCase() !== body.doc_hash.toLowerCase()) return false;
+    if (entry.app.toLowerCase() !== body.app.toLowerCase()) return false;
+    if (entry.direction !== body.direction) return false;
+    const storedMoney = parseAssetToMinorUnits(`${entry.amount} ${entry.unit}`);
+    const bodyAsset = parseAssetToMinorUnits(formatMoneyAmountToAsset(body.amount, storedMoney.precision));
+    return storedMoney.unit === bodyAsset.unit && storedMoney.minor === bodyAsset.minor;
   }
 
   /**
@@ -1475,6 +1626,33 @@ export class ClearingReconciliationService {
       coopname: config.coopname,
       ...data,
     } satisfies IntercoopContract.Actions.RecordOblg.IRecordOblg);
+  }
+
+  private resolveEdgePrecision(link: IntercoopLinkDomainEntity): number {
+    const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
+    return limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
+  }
+
+  private isLedgerHashMismatchError(error: unknown): boolean {
+    return (
+      error instanceof IntercoopError &&
+      error.code === IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH
+    );
+  }
+
+  private async safeRegisterChainHashMismatch(
+    link: IntercoopLinkDomainEntity,
+    seq: bigint,
+    localHash: string,
+    peerHash: string,
+  ): Promise<void> {
+    try {
+      await this.registerIntegrityMismatch(link, seq, localHash, peerHash);
+    } catch (error: unknown) {
+      this.logger.error(
+        `Failed to register chain ledger hash mismatch for edge ${link.edge_key}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private async transactIntercoopAction(actionName: string, data: Record<string, unknown>): Promise<void> {

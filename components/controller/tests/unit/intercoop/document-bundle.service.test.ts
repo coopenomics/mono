@@ -310,13 +310,137 @@ describe('DocumentBundleService & IntercoopDocumentsController (99D-8)', () => {
     expect(fetched.format_version).toBe(IntercoopDocumentFormatVersion.V2);
     expect(fetched.doc_hash).toBe(docHash);
 
-    // Также проверяем ASN.1 DER CMS/PKCS#7 бинарный .sig (начинается с 0x30)
+    // Также проверяем ASN.1 DER CMS/PKCS#7 бинарный .sig (ContentInfo с OID SignedData)
+    const cmsSignedDataOid = Buffer.from('2a864886f70d010702', 'hex');
+    const cmsContentInfo = Buffer.concat([
+      Buffer.from([0x30, 2 + cmsSignedDataOid.length, 0x06, cmsSignedDataOid.length]),
+      cmsSignedDataOid,
+    ]);
     const derSigBundle: DocumentBundle = {
       ...bundleV2,
-      sig_file_base64: Buffer.from([0x30, 0x06, 0x02, 0x01, 0x01, 0x05, 0x00]).toString('base64'),
+      sig_file_base64: cmsContentInfo.toString('base64'),
     };
     const verifiedDer = await service.verifyDocumentBundle(derSigBundle, docHash);
     expect(verifiedDer.doc_hash).toBe(docHash);
+
+    // Мусор с 0x30, но не CMS ContentInfo — отклоняется
+    await expect(
+      service.verifyDocumentBundle(
+        {
+          ...bundleV2,
+          sig_file_base64: Buffer.from([0x30, 0x06, 0x02, 0x01, 0x01, 0x05, 0x00]).toString('base64'),
+        },
+        docHash,
+      ),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE });
+  });
+
+  it('отклоняет комплект без проверяемых подписей и SigFile с подменённым meta', async () => {
+    const html = '<html><body>Акт</body></html>';
+    const htmlBuf = Buffer.from(html, 'utf-8');
+    const docHash = fastSha256Hex(htmlBuf);
+    const meta = { title: 'Акт', registry_id: 2003, coopname: PEER_ACCOUNT };
+    const { service } = createHarness();
+
+    await expect(
+      service.verifyDocumentBundle(
+        {
+          format_version: IntercoopDocumentFormatVersion.V2,
+          doc_hash: docHash,
+          meta,
+          html_base64: htmlBuf.toString('base64'),
+          signatures: [],
+        },
+        docHash,
+      ),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE });
+
+    const signedDoc = await new Classes.Document(peerWif).signDocument(
+      {
+        full_title: meta.title,
+        html,
+        hash: docHash.toUpperCase(),
+        meta,
+        binary: htmlBuf.toString('base64'),
+      },
+      PEER_ACCOUNT,
+      1,
+    );
+    const sigFile: Cooperative.Document.SigFile = {
+      v: '2.0',
+      canonicalization: 'jcs-1.0',
+      algorithm: { name: 'ECDSA-secp256k1', oid: Cooperative.Document.SIG_ALGORITHM_OID_SECP256K1 },
+      hash: { name: 'SHA-256', oid: Cooperative.Document.SIG_HASH_OID_SHA256 },
+      content: { filename: `${docHash}.html`, mime: 'text/html' },
+      canonical: {
+        doc_hash: docHash.toUpperCase(),
+        meta_hash: signedDoc.meta_hash,
+        hash: signedDoc.hash,
+      },
+      meta: meta as never,
+      signatures: [],
+    };
+    await expect(
+      service.verifyDocumentBundle(
+        {
+          format_version: IntercoopDocumentFormatVersion.V2,
+          doc_hash: docHash,
+          meta: { ...meta, title: 'Подменённый заголовок' },
+          html_base64: htmlBuf.toString('base64'),
+          sig_file_base64: Buffer.from(canonicalJcs(sigFile), 'utf-8').toString('base64'),
+          signatures: [],
+        },
+        docHash,
+      ),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_DOCUMENT_HASH_MISMATCH });
+  });
+
+  it('сохраняет версию 1.0.0 подписи при fetchFromPeer и countersignAsCoop, не ломая цепочку SigFile', async () => {
+    const html = '<html><body>Документ legacy 1.0.0</body></html>';
+    const htmlBuf = Buffer.from(html, 'utf-8');
+    const docHash = fastSha256Hex(htmlBuf);
+    const meta = { title: 'Legacy 1.0.0', registry_id: 3000, coopname: PEER_ACCOUNT };
+    const signedAt = '2026-12-30T10:00:00';
+    const legacyHashes = await Classes.Document.calculateDocumentHashes(
+      meta,
+      docHash.toUpperCase(),
+      signedAt,
+      '1.0.0',
+    );
+    const legacySignature = peerKey.signDigest(legacyHashes.signed_hash);
+    const peerBundle: DocumentBundle = {
+      format_version: IntercoopDocumentFormatVersion.V2,
+      doc_hash: docHash,
+      meta,
+      html_base64: htmlBuf.toString('base64'),
+      signatures: [
+        {
+          id: 1,
+          signer: PEER_ACCOUNT,
+          public_key: peerKey.toPublic().toString(),
+          signature: legacySignature.toString(),
+          signed_at: signedAt,
+          signed_hash: legacyHashes.signed_hash.toLowerCase(),
+        },
+      ],
+    };
+
+    const { service } = createHarness({ httpRequestJson: jest.fn().mockResolvedValue(peerBundle) });
+    await service.fetchFromPeer({ chain_id: PEER_CHAIN, account: PEER_ACCOUNT }, docHash);
+
+    const beforeCountersign = await service.getDocumentBundle(docHash);
+    const verifiedBefore = await service.verifyDocumentBundle(beforeCountersign, docHash);
+    expect(verifiedBefore.signatures).toHaveLength(1);
+    const sigFileBefore = JSON.parse(
+      Buffer.from(beforeCountersign.sig_file_base64 as string, 'base64').toString('utf-8'),
+    ) as { canonicalization: string };
+    expect(sigFileBefore.canonicalization).toBe('legacy-node-stringify');
+
+    await service.countersignAsCoop(docHash);
+    const afterCountersign = await service.getDocumentBundle(docHash);
+    expect(afterCountersign.signatures).toHaveLength(2);
+    const verifiedAfter = await service.verifyDocumentBundle(afterCountersign, docHash);
+    expect(verifiedAfter.signatures.map((item) => item.signer)).toEqual([PEER_ACCOUNT, config.coopname]);
   });
 
   it('отклоняет подмену хэша, поддельную подпись, чужую подпись от другого документа и анкетные ПДн (NFR10)', async () => {

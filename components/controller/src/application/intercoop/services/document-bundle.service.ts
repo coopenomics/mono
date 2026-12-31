@@ -32,14 +32,19 @@ import { wifPermissions } from '~/domain/vault/types/vault.types';
 import type { DB } from '~/infrastructure/database/kysely/database.types';
 import { KYSELY } from '~/infrastructure/database/kysely/kysely.tokens';
 import { PgFactoryStorage } from '~/infrastructure/generator/pg-factory-storage';
-import { fastSha256Hex } from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
+import {
+  fastSha256Hex,
+  signDocumentDigestWithKey,
+} from '~/infrastructure/intercoop/crypto/intercoop-signature.util';
 import { IntercoopHttpClient } from '~/infrastructure/intercoop/http/intercoop-http.client';
 
 const HEX64_RE = /^[0-9a-f]{64}$/;
 const SIGNATURES_COLLECTION = 'signatures' as const;
 const SIG_FILE_VERSION = '2.0' as const;
 const CANONICAL_MODE_JCS = 'jcs-1.0' as const;
+const CANONICAL_MODE_LEGACY = 'legacy-node-stringify' as const;
 const LEGACY_DOC_VERSION = '1.0.0' as const;
+const CMS_SIGNED_DATA_OID_HEX = '2a864886f70d010702';
 const MODERN_DOC_VERSION = Classes.CURRENT_DOCUMENT_VERSION;
 
 type SigFile = Cooperative.Document.SigFile;
@@ -51,6 +56,7 @@ interface StoredSignatureRecord {
   sig_file_base64?: string;
   document_version?: string;
   signatures?: DocumentSignatureEntry[];
+  bundle_meta?: Record<string, unknown>;
   updated_at?: string;
 }
 
@@ -135,6 +141,9 @@ export class DocumentBundleService {
       format_version: formatVersion,
       document_version: MODERN_DOC_VERSION,
       signatures: [],
+      ...(documentMetaKey(input.meta) !== stored.meta_key
+        ? { bundle_meta: input.meta as Record<string, unknown> }
+        : {}),
     });
 
     return { doc_hash: docHashLower, format_version: formatVersion, stored };
@@ -155,10 +164,10 @@ export class DocumentBundleService {
       );
     }
 
-    const meta = this.asRecord(stored.meta);
+    const sigState = await this.loadMergedSignatureState(docHash, stored);
+    const meta = sigState.bundleMeta ?? this.asRecord(stored.meta);
     assertNoPersonalData(meta, `GET /intercoop/documents/${docHash} meta`);
 
-    const sigState = await this.loadMergedSignatureState(docHash, stored);
     const formatVersion = this.resolveFormatVersion(docHash, stored, sigState.formatVersion);
     const htmlBase64 = stored.html ? Buffer.from(stored.html, 'utf-8').toString('base64') : undefined;
     const pdfBase64 = this.extractPdfBase64(stored, formatVersion);
@@ -185,7 +194,15 @@ export class DocumentBundleService {
     };
 
     assertNoPersonalData(bundle, `GET /intercoop/documents/${docHash}`);
-    return documentBundleSchema.parse(bundle);
+    const parsed = documentBundleSchema.safeParse(bundle);
+    if (!parsed.success) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Stored document bundle ${docHash} failed schema validation: ${parsed.error.issues[0]?.message ?? 'schema mismatch'}`,
+        { retryable: false },
+      );
+    }
+    return parsed.data;
   }
 
   /**
@@ -255,7 +272,14 @@ export class DocumentBundleService {
 
     const sigFile = this.parseAndValidateSigFile(bundle.sig_file_base64, normalizedHash);
     this.verifyOriginalContentHash(bundle, normalizedHash, sigFile);
-    await this.verifyBundleSignatures(bundle, normalizedHash, sigFile);
+    const verifiedSignatures = await this.verifyBundleSignatures(bundle, normalizedHash, sigFile);
+    if (verifiedSignatures === 0) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Document bundle ${normalizedHash} has no verifiable signatures`,
+        { retryable: false, params: { doc_hash: normalizedHash } },
+      );
+    }
 
     return {
       ...bundle,
@@ -274,14 +298,31 @@ export class DocumentBundleService {
   ): Promise<InnerCountersignedDocument> {
     const docHash = this.normalizeDocHash(rawDocHash);
     const stored = await this.requireStoredDocument(docHash);
-    const meta = this.asRecord(stored.meta);
     const sigState = await this.loadMergedSignatureState(docHash, stored);
+    const meta = sigState.bundleMeta ?? this.asRecord(stored.meta);
+    assertNoPersonalData(meta, `countersignAsCoop ${docHash} meta`);
     await this.assertExpectedSignersPresent(docHash, meta, sigState.signatures, options?.expected_signers);
 
     const wif = await this.resolveCountersignWif(options?.permission);
     const nextId = this.nextSignatureId(sigState.signatures);
-    const newEntry = await this.createCountersignEntry(docHash, stored, meta, wif, nextId, options);
-    await this.persistCountersignEntry(docHash, stored, meta, sigState, newEntry);
+    const documentVersion = sigState.documentVersion || MODERN_DOC_VERSION;
+    const newEntry = await this.createCountersignEntry(
+      docHash,
+      stored,
+      meta,
+      wif,
+      nextId,
+      documentVersion,
+      options,
+    );
+    await this.persistCountersignEntry(
+      docHash,
+      stored,
+      meta,
+      sigState,
+      newEntry,
+      documentVersion,
+    );
 
     return {
       doc_hash: docHash,
@@ -311,42 +352,41 @@ export class DocumentBundleService {
     meta: Record<string, unknown>,
     wif: string,
     nextSignatureId: number,
+    documentVersion: string,
     options?: InnerCountersignOptions,
   ): Promise<DocumentSignatureEntry> {
-    const generatedDoc = {
-      full_title: stored.full_title ?? '',
-      html: stored.html ?? '',
-      hash: stored.hash,
+    // Подпись считается по версии документа, чтобы не ломать ранее подписанные
+    // документы (1.0.0) при добавлении серверной подписи кооператива.
+    const signedAt = new Date().toISOString().split('.')[0];
+    const { signed_hash } = await Classes.Document.calculateDocumentHashes(
       meta,
-      binary: Buffer.from(stored.binary).toString('base64'),
-    };
-    const signedDoc = await new Classes.Document(wif).signDocument(
-      generatedDoc,
-      config.coopname,
-      nextSignatureId,
+      stored.hash,
+      signedAt,
+      documentVersion,
     );
-    const createdSig = signedDoc.signatures[signedDoc.signatures.length - 1];
-    if (!createdSig || !Classes.Document.validateSignature(createdSig)) {
+    const signed = signDocumentDigestWithKey(signed_hash, wif);
+
+    const signatureMeta = options?.meta
+      ? JSON.stringify({ law: '63-FZ-art12-p5', ...options.meta })
+      : JSON.stringify({ law: '63-FZ-art12-p5', role: 'cooperative_countersign' });
+
+    const createdSig: DocumentSignatureEntry = {
+      id: nextSignatureId,
+      signer: config.coopname,
+      public_key: signed.public_key,
+      signature: signed.signature,
+      signed_at: signedAt,
+      signed_hash: signed_hash.toLowerCase(),
+      meta: signatureMeta,
+    };
+    if (!Classes.Document.validateSignature(createdSig)) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         `Cooperative countersign verification failed for document ${docHash}`,
         { retryable: false },
       );
     }
-
-    const signatureMeta = options?.meta
-      ? JSON.stringify({ law: '63-FZ-art12-p5', ...options.meta })
-      : JSON.stringify({ law: '63-FZ-art12-p5', role: 'cooperative_countersign' });
-
-    return {
-      id: nextSignatureId,
-      signer: createdSig.signer,
-      public_key: createdSig.public_key,
-      signature: createdSig.signature,
-      signed_at: createdSig.signed_at,
-      signed_hash: createdSig.signed_hash.toLowerCase(),
-      meta: signatureMeta,
-    };
+    return createdSig;
   }
 
   private async persistCountersignEntry(
@@ -358,6 +398,7 @@ export class DocumentBundleService {
       formatVersion?: IntercoopDocumentFormatVersion;
     },
     newEntry: DocumentSignatureEntry,
+    documentVersion: string,
   ): Promise<void> {
     const merged = this.deduplicateSignatures([...sigState.signatures, newEntry]);
     const formatVersion = this.resolveFormatVersion(docHash, stored, sigState.formatVersion);
@@ -365,16 +406,17 @@ export class DocumentBundleService {
       docHash: stored.hash,
       meta,
       formatVersion,
-      documentVersion: MODERN_DOC_VERSION,
+      documentVersion,
       signatures: merged,
     });
 
     await this.appendSignatureRecord({
       intercoop_doc_hash: docHash,
       format_version: formatVersion,
-      document_version: MODERN_DOC_VERSION,
+      document_version: documentVersion,
       sig_file_base64: sigFileBase64,
       signatures: merged,
+      ...(documentMetaKey(meta) !== stored.meta_key ? { bundle_meta: meta } : {}),
     });
   }
 
@@ -396,8 +438,9 @@ export class DocumentBundleService {
       );
     }
 
-    const meta = this.asRecord(stored.meta);
     const sigState = await this.loadMergedSignatureState(docHash, stored);
+    const meta = sigState.bundleMeta ?? this.asRecord(stored.meta);
+    assertNoPersonalData(meta, `buildChainDocumentForContract ${docHash} meta`);
     if (sigState.signatures.length === 0) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
@@ -486,13 +529,61 @@ export class DocumentBundleService {
     }
 
     // Бинарный ASN.1 DER CMS/PKCS#7 (SEQUENCE = 0x30) допустим в Фабрике подписей v2.
-    if (rawBuf[0] === 0x30 && rawBuf.length >= 2) {
+    // Проверяем, что это действительно ContentInfo с SignedData, а не любой мусор с 0x30.
+    if (rawBuf[0] === 0x30) {
+      this.assertValidDerCmsSignature(rawBuf);
       return null;
     }
 
     const parsed = this.parseJsonSigFileBuffer(rawBuf);
     assertNoPersonalData(parsed, 'DocumentBundle.sig_file');
     return this.assertValidSigFileShape(parsed as Partial<SigFile>, expectedDocHashLower);
+  }
+
+  private assertValidDerCmsSignature(rawBuf: Buffer): void {
+    const top = this.readDerTlv(rawBuf, 0);
+    const firstChild = top ? this.readDerTlv(rawBuf, top.contentStart) : null;
+    const valid =
+      top !== null &&
+      firstChild !== null &&
+      top.tag === 0x30 &&
+      top.end === rawBuf.length &&
+      firstChild.tag === 0x06 &&
+      firstChild.end <= top.end &&
+      rawBuf.subarray(firstChild.contentStart, firstChild.end).toString('hex') === CMS_SIGNED_DATA_OID_HEX;
+    if (!valid) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'sig_file_base64 is not a valid DER CMS/PKCS#7 SignedData ContentInfo',
+        { retryable: false },
+      );
+    }
+  }
+
+  private readDerTlv(
+    buf: Buffer,
+    offset: number,
+  ): { tag: number; contentStart: number; end: number } | null {
+    if (offset + 2 > buf.length) return null;
+    const tag = buf[offset];
+    const lengthByte = buf[offset + 1];
+    let length = lengthByte;
+    let contentStart = offset + 2;
+    if ((lengthByte & 0x80) !== 0) {
+      const lengthBytes = lengthByte & 0x7f;
+      if (lengthBytes === 0 || lengthBytes > 4 || offset + 2 + lengthBytes > buf.length) {
+        return null;
+      }
+      length = 0;
+      for (let index = 0; index < lengthBytes; index += 1) {
+        length = length * 256 + buf[offset + 2 + index];
+      }
+      contentStart = offset + 2 + lengthBytes;
+    }
+    if (!Number.isSafeInteger(length) || length < 0 || contentStart + length > buf.length) {
+      return null;
+    }
+    return { tag, contentStart, end: contentStart + length };
   }
 
   private parseJsonSigFileBuffer(rawBuf: Buffer): unknown {
@@ -513,7 +604,18 @@ export class DocumentBundleService {
       typeof canonical?.doc_hash === 'string' &&
       typeof canonical?.meta_hash === 'string' &&
       typeof canonical?.hash === 'string';
-    if (sigFile.v !== SIG_FILE_VERSION || !hasCanonicalFields) {
+    const hasKnownCanonicalization =
+      sigFile.canonicalization === CANONICAL_MODE_JCS ||
+      sigFile.canonicalization === CANONICAL_MODE_LEGACY;
+    const hasMetaObject = Boolean(sigFile.meta) && typeof sigFile.meta === 'object';
+    const hasSignatureList = Array.isArray(sigFile.signatures);
+    if (
+      sigFile.v !== SIG_FILE_VERSION ||
+      !hasCanonicalFields ||
+      !hasKnownCanonicalization ||
+      !hasMetaObject ||
+      !hasSignatureList
+    ) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         'Malformed JSON SigFile v2.0 structure',
@@ -587,20 +689,34 @@ export class DocumentBundleService {
     bundle: DocumentBundle,
     normalizedHash: string,
     sigFile: SigFile | null,
-  ): Promise<void> {
+  ): Promise<number> {
+    let verifiedCount = 0;
     if (sigFile) {
-      await this.verifySigFileConsistency(sigFile, normalizedHash);
+      verifiedCount += await this.verifySigFileConsistency(sigFile, bundle.meta, normalizedHash);
     }
 
     for (const sig of bundle.signatures) {
       await this.verifySingleSignature(sig, bundle.meta, normalizedHash);
+      verifiedCount += 1;
     }
+    return verifiedCount;
   }
 
-  private async verifySigFileConsistency(sigFile: SigFile, normalizedHash: string): Promise<void> {
-    const version = sigFile.canonicalization === CANONICAL_MODE_JCS ? MODERN_DOC_VERSION : LEGACY_DOC_VERSION;
+  private async verifySigFileConsistency(
+    sigFile: SigFile,
+    bundleMeta: Record<string, unknown>,
+    normalizedHash: string,
+  ): Promise<number> {
+    const version =
+      sigFile.canonicalization === CANONICAL_MODE_JCS ? MODERN_DOC_VERSION : LEGACY_DOC_VERSION;
     const { meta_hash, hash } = await Classes.Document.calculateDocumentHashes(
       sigFile.meta,
+      sigFile.canonical.doc_hash,
+      '',
+      version,
+    );
+    const bundleChain = await Classes.Document.calculateDocumentHashes(
+      bundleMeta,
       sigFile.canonical.doc_hash,
       '',
       version,
@@ -608,6 +724,8 @@ export class DocumentBundleService {
     if (
       meta_hash.toLowerCase() !== sigFile.canonical.meta_hash.toLowerCase() ||
       hash.toLowerCase() !== sigFile.canonical.hash.toLowerCase() ||
+      bundleChain.meta_hash.toLowerCase() !== sigFile.canonical.meta_hash.toLowerCase() ||
+      bundleChain.hash.toLowerCase() !== sigFile.canonical.hash.toLowerCase() ||
       sigFile.canonical.doc_hash.toLowerCase() !== normalizedHash
     ) {
       throw new IntercoopError(
@@ -618,8 +736,24 @@ export class DocumentBundleService {
     }
 
     for (const entry of sigFile.signatures ?? []) {
+      const fieldsPresent =
+        typeof entry?.public_key === 'string' &&
+        entry.public_key.length > 0 &&
+        typeof entry.signature === 'string' &&
+        entry.signature.length > 0 &&
+        typeof entry.signed_at === 'string' &&
+        entry.signed_at.length > 0 &&
+        typeof entry.signed_hash === 'string' &&
+        entry.signed_hash.length > 0;
+      if (!fieldsPresent) {
+        throw new IntercoopError(
+          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+          'Malformed SigFile signature entry',
+          { retryable: false },
+        );
+      }
       const expectedSignedHash = fastSha256Hex(`${sigFile.canonical.hash}${entry.signed_at}`);
-      if (expectedSignedHash.toLowerCase() !== String(entry.signed_hash ?? '').toLowerCase()) {
+      if (expectedSignedHash.toLowerCase() !== String(entry.signed_hash).toLowerCase()) {
         throw new IntercoopError(
           IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
           'SigFile signature signed_hash mismatch',
@@ -643,6 +777,7 @@ export class DocumentBundleService {
         );
       }
     }
+    return (sigFile.signatures ?? []).length;
   }
 
   private async verifySingleSignature(
@@ -714,15 +849,15 @@ export class DocumentBundleService {
     const binary = bundle.pdf_base64
       ? Buffer.from(bundle.pdf_base64, 'base64')
       : Buffer.from(html, 'utf-8');
-    const meta = this.ensureMetaRegistryId(bundle.meta);
+    const storageMeta = this.ensureMetaRegistryId(bundle.meta);
 
     // Бессрочное сохранение подлинника в PgFactoryStorage (без удаления, NFR8)
     await this.pgStorage.saveDocument({
       hash: docHashLower.toUpperCase(),
-      meta_key: documentMetaKey(meta),
-      full_title: typeof meta.title === 'string' ? meta.title : '',
+      meta_key: documentMetaKey(storageMeta),
+      full_title: typeof bundle.meta.title === 'string' ? bundle.meta.title : '',
       html,
-      meta: meta as unknown as StoredDocument['meta'],
+      meta: storageMeta as unknown as StoredDocument['meta'],
       binary: new Uint8Array(binary),
     });
 
@@ -731,14 +866,65 @@ export class DocumentBundleService {
       ...existingState.signatures,
       ...bundle.signatures,
     ]);
+    const documentVersion =
+      existingState.documentVersion ??
+      (await this.detectDocumentVersion(bundle.meta, docHashLower, bundle.signatures)) ??
+      this.detectVersionFromSigFile(bundle.sig_file_base64) ??
+      MODERN_DOC_VERSION;
+
+    let sigFileBase64 = bundle.sig_file_base64 ?? existingState.sigFileBase64;
+    if (
+      mergedSignatures.length > 0 &&
+      !this.sigFileCoversSignatures(sigFileBase64, mergedSignatures) &&
+      !this.isDerCmsSigFile(sigFileBase64)
+    ) {
+      sigFileBase64 = await this.buildDetachedSigFileBase64({
+        docHash: docHashLower.toUpperCase(),
+        meta: bundle.meta,
+        formatVersion: bundle.format_version,
+        documentVersion,
+        signatures: mergedSignatures,
+      });
+    }
 
     await this.appendSignatureRecord({
       intercoop_doc_hash: docHashLower,
       format_version: bundle.format_version,
-      sig_file_base64: bundle.sig_file_base64 ?? existingState.sigFileBase64,
-      document_version: existingState.documentVersion,
+      sig_file_base64: sigFileBase64,
+      document_version: documentVersion,
       signatures: mergedSignatures,
+      ...(documentMetaKey(bundle.meta) !== documentMetaKey(storageMeta)
+        ? { bundle_meta: bundle.meta }
+        : {}),
     });
+  }
+
+  private isDerCmsSigFile(rawSigFileBase64: string | undefined): boolean {
+    if (!rawSigFileBase64) return false;
+    const buf = Buffer.from(rawSigFileBase64, 'base64');
+    return buf.length >= 2 && buf[0] === 0x30;
+  }
+
+  private sigFileCoversSignatures(
+    rawSigFileBase64: string | undefined,
+    signatures: DocumentSignatureEntry[],
+  ): boolean {
+    if (!rawSigFileBase64) return false;
+    if (this.isDerCmsSigFile(rawSigFileBase64)) return true;
+    try {
+      const parsed = JSON.parse(Buffer.from(rawSigFileBase64, 'base64').toString('utf-8')) as {
+        signatures?: Array<{ signature?: unknown }>;
+      };
+      if (!Array.isArray(parsed.signatures)) return false;
+      const present = new Set(
+        parsed.signatures
+          .map((item) => (typeof item?.signature === 'string' ? item.signature : ''))
+          .filter((item) => item.length > 0),
+      );
+      return signatures.every((sig) => present.has(sig.signature));
+    } catch {
+      return false;
+    }
   }
 
   private async appendSignatureRecord(record: StoredSignatureRecord): Promise<void> {
@@ -752,7 +938,8 @@ export class DocumentBundleService {
     signatures: DocumentSignatureEntry[];
     formatVersion?: IntercoopDocumentFormatVersion;
     sigFileBase64?: string;
-    documentVersion: string;
+    documentVersion?: string;
+    bundleMeta?: Record<string, unknown>;
   }> {
     const records = await this.pgStorage.findAll<StoredSignatureRecord & { _id?: string }>(
       SIGNATURES_COLLECTION,
@@ -762,13 +949,17 @@ export class DocumentBundleService {
     const allSigs: DocumentSignatureEntry[] = [];
     let formatVersion: IntercoopDocumentFormatVersion | undefined;
     let sigFileBase64: string | undefined;
-    let documentVersion: string = MODERN_DOC_VERSION;
+    let documentVersion: string | undefined;
+    let bundleMeta: Record<string, unknown> | undefined;
 
     // findAll возвращает от новых к старым: берём свежие метаданные и собираем все подписи.
     for (const rec of records) {
       if (!formatVersion && rec.format_version) formatVersion = rec.format_version;
       if (!sigFileBase64 && rec.sig_file_base64) sigFileBase64 = rec.sig_file_base64;
-      if (rec.document_version) documentVersion = rec.document_version;
+      if (!documentVersion && rec.document_version) documentVersion = rec.document_version;
+      if (!bundleMeta && rec.bundle_meta && typeof rec.bundle_meta === 'object') {
+        bundleMeta = rec.bundle_meta;
+      }
       if (Array.isArray(rec.signatures)) {
         allSigs.push(...rec.signatures);
       }
@@ -779,6 +970,7 @@ export class DocumentBundleService {
       formatVersion,
       sigFileBase64,
       documentVersion,
+      bundleMeta,
     };
   }
 
@@ -790,16 +982,62 @@ export class DocumentBundleService {
     formatVersion?: IntercoopDocumentFormatVersion;
     sigFileBase64?: string;
     documentVersion: string;
+    bundleMeta?: Record<string, unknown>;
   }> {
     const fromFactory = await this.loadStoredSignatureRecords(docHashLower);
     const fromRegistry = await this.loadSignaturesFromSignedDocuments(docHashLower, stored.hash);
+    const signatures = this.deduplicateSignatures([
+      ...fromRegistry.signatures,
+      ...fromFactory.signatures,
+    ]);
+    const meta = fromFactory.bundleMeta ?? this.asRecord(stored.meta);
+    const detected = await this.detectDocumentVersion(meta, docHashLower, signatures);
+    const documentVersion =
+      fromFactory.documentVersion ?? fromRegistry.documentVersion ?? detected ?? MODERN_DOC_VERSION;
 
     return {
-      signatures: this.deduplicateSignatures([...fromRegistry.signatures, ...fromFactory.signatures]),
+      signatures,
       formatVersion: fromFactory.formatVersion,
       sigFileBase64: fromFactory.sigFileBase64,
-      documentVersion: fromFactory.documentVersion || fromRegistry.documentVersion || MODERN_DOC_VERSION,
+      documentVersion,
+      bundleMeta: fromFactory.bundleMeta,
     };
+  }
+
+  private async detectDocumentVersion(
+    meta: Record<string, unknown>,
+    docHashLower: string,
+    signatures: DocumentSignatureEntry[],
+  ): Promise<string | undefined> {
+    if (signatures.length === 0) return undefined;
+    const probe = signatures[0];
+    for (const version of [MODERN_DOC_VERSION, LEGACY_DOC_VERSION]) {
+      for (const candidateDocHash of [docHashLower.toUpperCase(), docHashLower]) {
+        const computed = await Classes.Document.calculateDocumentHashes(
+          meta,
+          candidateDocHash,
+          probe.signed_at,
+          version,
+        );
+        if (computed.signed_hash.toLowerCase() === probe.signed_hash.toLowerCase()) {
+          return version;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  private detectVersionFromSigFile(rawSigFileBase64: string | undefined): string | undefined {
+    if (!rawSigFileBase64) return undefined;
+    try {
+      const raw = Buffer.from(rawSigFileBase64, 'base64').toString('utf-8');
+      const parsed = JSON.parse(raw) as { canonicalization?: unknown };
+      if (parsed.canonicalization === CANONICAL_MODE_LEGACY) return LEGACY_DOC_VERSION;
+      if (parsed.canonicalization === CANONICAL_MODE_JCS) return MODERN_DOC_VERSION;
+    } catch {
+      // Бинарный DER CMS/PKCS#7 — версия подписи определяется по signatures[] или остаётся текущей.
+    }
+    return undefined;
   }
 
   private async loadSignaturesFromSignedDocuments(

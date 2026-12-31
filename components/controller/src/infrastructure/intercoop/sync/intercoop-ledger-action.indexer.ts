@@ -124,7 +124,14 @@ export class IntercoopLedgerActionIndexer {
       return null;
     }
 
-    const money = assetStringToMoneyAmount(String(data.amount ?? ''));
+    const rawAmount = String(data.amount ?? '').trim();
+    const money = assetStringToMoneyAmount(rawAmount, '');
+    if (!rawAmount || !money.unit) {
+      this.logger.warn(
+        `Skipping intercoop::recordoblg action with malformed amount (block=${action.block_num}, trx=${action.transaction_id})`,
+      );
+      return null;
+    }
     const direction =
       Number(data.direction) === IntercoopContract.ObligationDirection.INBOUND
         ? IntercoopObligationDirection.INBOUND
@@ -206,10 +213,15 @@ export class IntercoopLedgerActionIndexer {
     expectedHash: string,
   ): Promise<void> {
     const openEntries = await this.ledgerEntryRepo.findByEdge(edgeKey, null);
-    const summary = this.summarizeEntries(openEntries);
-    const periodId = `chain-${actDocHash.slice(0, 16)}`;
     const link = await this.linkRepo.findByEdgeKey(edgeKey);
-    const linkUnit = parseAssetToMinorUnits(link?.open_balance_limit).unit || summary.unit;
+    const limitParsed = parseAssetToMinorUnits(link?.open_balance_limit);
+    const summary = this.summarizeEntries(
+      openEntries,
+      limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION,
+      limitParsed.unit || 'RUB',
+    );
+    const periodId = `chain-${actDocHash.slice(0, 16)}`;
+    const linkUnit = limitParsed.unit || summary.unit;
     const isZeroNet = summary.netMinor === 0n;
     const nextStatus = isZeroNet
       ? IntercoopReconciliationStatus.SETTLED
@@ -244,10 +256,16 @@ export class IntercoopLedgerActionIndexer {
   ): Promise<void> {
     const settledMoney = parseAssetToMinorUnits(rawAmount);
     const link = await this.linkRepo.findByEdgeKey(edgeKey);
+    const limitParsed = parseAssetToMinorUnits(link?.open_balance_limit);
     const zeroBalances =
-      parseAssetToMinorUnits(link?.outbound_balance).minor === 0n &&
-      parseAssetToMinorUnits(link?.inbound_balance).minor === 0n;
-    const precision = settledMoney.unit ? settledMoney.precision : DEFAULT_PRECISION;
+      link !== null &&
+      parseAssetToMinorUnits(link.outbound_balance).minor === 0n &&
+      parseAssetToMinorUnits(link.inbound_balance).minor === 0n;
+    const precision = limitParsed.unit
+      ? limitParsed.precision
+      : settledMoney.unit
+        ? settledMoney.precision
+        : DEFAULT_PRECISION;
     const periodNetMinor = parseDecimalToMinorUnits(target.net_amount, precision);
 
     if (zeroBalances || settledMoney.minor >= periodNetMinor) {
@@ -287,7 +305,11 @@ export class IntercoopLedgerActionIndexer {
     return open[0] ?? null;
   }
 
-  private summarizeEntries(entries: IntercoopLedgerEntryItem[]): {
+  private summarizeEntries(
+    entries: IntercoopLedgerEntryItem[],
+    fallbackPrecision: number = DEFAULT_PRECISION,
+    fallbackUnit = 'RUB',
+  ): {
     fromSeq: bigint;
     toSeq: bigint;
     outboundTotal: string;
@@ -297,14 +319,15 @@ export class IntercoopLedgerActionIndexer {
     unit: string;
   } {
     if (entries.length === 0) {
+      const zero = formatMinorUnitsToDecimal(0n, fallbackPrecision);
       return {
         fromSeq: 0n,
         toSeq: 0n,
-        outboundTotal: '0.0000',
-        inboundTotal: '0.0000',
-        netAmount: '0.0000',
+        outboundTotal: zero,
+        inboundTotal: zero,
+        netAmount: zero,
         netMinor: 0n,
-        unit: 'RUB',
+        unit: fallbackUnit || 'RUB',
       };
     }
 
@@ -312,13 +335,15 @@ export class IntercoopLedgerActionIndexer {
     let inbound = 0n;
     let fromSeq = BigInt(entries[0].seq);
     let toSeq = fromSeq;
-    const unit = entries[0].unit || 'RUB';
+    const firstParsed = parseAssetToMinorUnits(`${entries[0].amount} ${entries[0].unit}`);
+    const precision = firstParsed.unit ? firstParsed.precision : fallbackPrecision;
+    const unit = firstParsed.unit || entries[0].unit || fallbackUnit || 'RUB';
 
     for (const entry of entries) {
       const seq = BigInt(entry.seq);
       if (seq < fromSeq) fromSeq = seq;
       if (seq > toSeq) toSeq = seq;
-      const minor = parseDecimalToMinorUnits(entry.amount, DEFAULT_PRECISION);
+      const minor = parseDecimalToMinorUnits(entry.amount, precision);
       if (entry.direction === IntercoopObligationDirection.OUTBOUND) {
         outbound += minor;
       } else {
@@ -330,9 +355,9 @@ export class IntercoopLedgerActionIndexer {
     return {
       fromSeq,
       toSeq,
-      outboundTotal: formatMinorUnitsToDecimal(outbound, DEFAULT_PRECISION),
-      inboundTotal: formatMinorUnitsToDecimal(inbound, DEFAULT_PRECISION),
-      netAmount: formatMinorUnitsToDecimal(netMinor, DEFAULT_PRECISION),
+      outboundTotal: formatMinorUnitsToDecimal(outbound, precision),
+      inboundTotal: formatMinorUnitsToDecimal(inbound, precision),
+      netAmount: formatMinorUnitsToDecimal(netMinor, precision),
       netMinor,
       unit,
     };

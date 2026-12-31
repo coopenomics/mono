@@ -7,6 +7,7 @@ import {
   edgeIdOf,
   edgeKeyOf,
   GENESIS_LEDGER_HASH,
+  IntercoopDocumentFormatVersion,
   IntercoopErrorCode,
   IntercoopLinkStatus,
   IntercoopManifestMode,
@@ -569,6 +570,184 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH });
   });
 
+  it('регистрирует ошибку целостности и блокирует запись, если цепь отклонила recordoblg по INTERCOOP_LEDGER_HASH_MISMATCH', async () => {
+    const blockchainTransact = jest.fn(async (action: { name: string }) => {
+      if (action.name === IntercoopContract.Actions.RecordOblg.actionName) {
+        throw new Error(
+          'assertion failure with message: INTERCOOP_LEDGER_HASH_MISMATCH: Бегущий контрольный хэш книги ребра расходится с ожидаемым',
+        );
+      }
+      return { transaction_id: 'tx-degraded' };
+    });
+    const h = createServiceHarness({ blockchainTransact });
+
+    await expect(
+      h.service.recordObligation({
+        peer: { chain_id: PEER_CHAIN, account: PEER_ACCOUNT },
+        direction: IntercoopObligationDirection.OUTBOUND,
+        app: 'marketplace',
+        amount: { amount: '100.0000', unit: 'RUB' },
+        op_ref: 'a'.repeat(64),
+        doc_hash: 'b'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH });
+
+    expect(await h.reconciliationRepo.hasUnresolvedMismatch(EDGE_KEY)).toBe(true);
+    expect(h.notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          reasonCode: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
+        }),
+      }),
+    );
+    expect(await h.ledgerEntryRepo.findByEdgeAndSeq(EDGE_KEY, 1n)).toBeNull();
+    await expect(
+      h.service.initiatePeriodReconciliation({ edgeKey: EDGE_KEY, periodId: '2026-12-chain' }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH });
+  });
+
+  it('handleClearingReconcile проверяет семантику Акта сверки по локальной книге до подписания', async () => {
+    const makePeerBundle = async (override: Record<string, unknown> = {}) => {
+      const actHtml = '<!DOCTYPE html><html><body>Акт сверки</body></html>';
+      const htmlBuf = Buffer.from(actHtml, 'utf-8');
+      const docHash = createHash('sha256').update(htmlBuf).digest('hex');
+      const actMeta = {
+        title: 'Акт сверки и зачёта обязательств (2026-12b)',
+        registry_id: 0,
+        period_id: '2026-12b',
+        edge_key: edgeKeyOf(config.blockchain.id, config.coopname),
+        coopname: PEER_ACCOUNT,
+        peer_account: config.coopname,
+        peer_chain_id: config.blockchain.id,
+        limit_mode: 'clearing',
+        from_seq: '1',
+        to_seq: '2',
+        expected_ledger_hash: 'a'.repeat(64),
+        outbound_total: '10000.0000',
+        inbound_total: '6000.0000',
+        offset_amount: '6000.0000',
+        net_amount: '4000.0000',
+        unit: 'RUB',
+        apps: ['edubridge', 'marketplace'],
+        ...override,
+      };
+      const signed = await new Classes.Document(peerWif).signDocument(
+        {
+          full_title: actMeta.title,
+          html: actHtml,
+          hash: docHash.toUpperCase(),
+          meta: actMeta,
+          binary: htmlBuf.toString('base64'),
+        },
+        PEER_ACCOUNT,
+        1,
+      );
+      const bundle = {
+        format_version: IntercoopDocumentFormatVersion.V2,
+        doc_hash: docHash,
+        meta: actMeta,
+        html_base64: htmlBuf.toString('base64'),
+        signatures: [
+          {
+            id: signed.signatures[0].id,
+            signer: signed.signatures[0].signer,
+            public_key: signed.signatures[0].public_key,
+            signature: signed.signatures[0].signature,
+            signed_at: signed.signatures[0].signed_at,
+            signed_hash: signed.signatures[0].signed_hash.toLowerCase(),
+          },
+        ],
+      };
+      return { docHash, bundle };
+    };
+    const createReceiveHarness = async (bundleDocHash: string, bundle: unknown) => {
+      const link = makeLink({
+        outbound_balance: '0.0000 RUB',
+        inbound_balance: '0.0000 RUB',
+        ledger_seq: '2',
+        ledger_chain_hash: 'a'.repeat(64),
+      });
+      const h = createServiceHarness({
+        links: [link],
+        httpRequestJson: jest.fn(async () => bundle),
+      });
+      await h.ledgerEntryRepo.insertIfNotExists({
+        edge_key: EDGE_KEY,
+        seq: '1',
+        direction: IntercoopObligationDirection.INBOUND,
+        app: 'marketplace',
+        amount: '10000.0000',
+        unit: 'RUB',
+        op_ref: '1'.repeat(64),
+        doc_hash: '2'.repeat(64),
+        ledger_chain_hash: '8'.repeat(64),
+        reconcile_period_id: null,
+        block_num: 10,
+        trx_id: 't1',
+      });
+      await h.ledgerEntryRepo.insertIfNotExists({
+        edge_key: EDGE_KEY,
+        seq: '2',
+        direction: IntercoopObligationDirection.OUTBOUND,
+        app: 'edubridge',
+        amount: '6000.0000',
+        unit: 'RUB',
+        op_ref: '3'.repeat(64),
+        doc_hash: '4'.repeat(64),
+        ledger_chain_hash: 'a'.repeat(64),
+        reconcile_period_id: null,
+        block_num: 11,
+        trx_id: 't2',
+      });
+      return { h, bundleDocHash };
+    };
+    const peerAuth: AuthenticatedIntercoopPeer = {
+      chain_id: PEER_CHAIN,
+      account: PEER_ACCOUNT,
+      edge_key: EDGE_KEY,
+      public_key: peerKey.toPublic().toString(),
+    };
+
+    const validBundle = await makePeerBundle();
+    const validAgent = await createReceiveHarness(validBundle.docHash, validBundle.bundle);
+    const accepted = await validAgent.h.controller.reconcile(
+      { intercoopPeer: peerAuth } as IntercoopAuthenticatedRequest,
+      {
+        edge_key: EDGE_KEY,
+        period_id: '2026-12b',
+        expected_ledger_hash: 'a'.repeat(64),
+        reconcile_act_hash: validBundle.docHash,
+        net_amount: { amount: '4000.0000', unit: 'RUB' },
+      },
+    );
+    expect(accepted.accepted).toBe(true);
+    const countersigned = await validAgent.h.docService.getDocumentBundle(validBundle.docHash);
+    expect(countersigned.signatures.map((sig) => sig.signer)).toEqual([
+      PEER_ACCOUNT,
+      config.coopname,
+    ]);
+    const storedPeriod = await validAgent.h.reconciliationRepo.findByEdgeAndPeriod(EDGE_KEY, '2026-12b');
+    expect(storedPeriod?.status).toBe(IntercoopReconciliationStatus.PENDING_SIGN);
+
+    // Подделанное нетто-сальдо в подписанном инициатором акте отклоняется до нашей подписи
+    const forgedBundle = await makePeerBundle({ net_amount: '9999.0000' });
+    const forgedAgent = await createReceiveHarness(forgedBundle.docHash, forgedBundle.bundle);
+    await expect(
+      forgedAgent.h.controller.reconcile(
+        { intercoopPeer: peerAuth } as IntercoopAuthenticatedRequest,
+        {
+          edge_key: EDGE_KEY,
+          period_id: '2026-12b',
+          expected_ledger_hash: 'a'.repeat(64),
+          reconcile_act_hash: forgedBundle.docHash,
+          net_amount: { amount: '9999.0000', unit: 'RUB' },
+        },
+      ),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
+    const notCountersigned = await forgedAgent.h.docService.getDocumentBundle(forgedBundle.docHash);
+    expect(notCountersigned.signatures).toHaveLength(1);
+  });
+
   it('проводит полный цикл: расшифровка по приложениям → двусторонний Акт сверки → intercoop::reconcile → onClearingEvent → банковское погашение intercoop::settle', async () => {
     const link = makeLink({
       outbound_balance: '10000.0000 RUB',
@@ -741,6 +920,19 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
         }),
       }),
     );
+
+    // Повторное погашение уже закрытого периода запрещено
+    const transactCalls = (h.blockchain.transact as jest.Mock).mock.calls.length;
+    await expect(
+      h.service.recordBankSettlement({
+        edgeKey: EDGE_KEY,
+        periodId: '2026-12',
+        direction: IntercoopObligationDirection.OUTBOUND,
+        amount: { amount: '4000.0000', unit: 'RUB' },
+        settlementReference: 'ПП № 123 от 31.12.2026',
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_RECONCILE_REQUIRED });
+    expect((h.blockchain.transact as jest.Mock).mock.calls.length).toBe(transactCalls);
   });
 
   it('плановый cron tickdecay обрабатывает строго ОДНО активное ребро за вызов (самое старое decay_updated_at)', async () => {

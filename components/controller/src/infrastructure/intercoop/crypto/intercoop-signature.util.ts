@@ -126,6 +126,31 @@ export function signIntercoopDigest(digestHex: string, wif: string): string {
   return privateKey.signDigest(Checksum256.from(digestHex.toLowerCase())).toString();
 }
 
+/**
+ * Подписывает 32-байтный hex-дайджест документа WIF-ключом кооператива и
+ * возвращает `{ public_key, signature }` без раскрытия приватного ключа наружу.
+ * Используется серверным удостоверением документов (`DOCUMENT_PORT.countersignAsCoop`).
+ */
+export function signDocumentDigestWithKey(
+  digestHex: string,
+  wif: string,
+): { public_key: string; signature: string } {
+  const privateKey = PrivateKey.fromString(wif);
+  const digest = Checksum256.from(digestHex.toLowerCase());
+  const signed = privateKey.signDigest(digest);
+  if (!signed.verifyDigest(digest, privateKey.toPublic())) {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+      'Digital signature self-verification failed',
+      { retryable: false },
+    );
+  }
+  return {
+    public_key: privateKey.toPublic().toString(),
+    signature: signed.toString(),
+  };
+}
+
 /** Нормализует публичный ключ EOSIO/Antelope (`EOS…` или `PUB_K1_…`) в канонический `PUB_K1_…`. */
 export function normalizeAntelopePublicKey(publicKey: string): string {
   return PublicKey.from(publicKey.trim()).toString();
