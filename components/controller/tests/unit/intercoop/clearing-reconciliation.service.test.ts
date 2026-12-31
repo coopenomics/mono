@@ -483,6 +483,17 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     });
     expect(dup).toEqual(rec);
     expect((clearing.blockchain.transact as jest.Mock).mock.calls.length).toBe(callsBefore);
+    // Повтор op_ref с другим содержимым — отказ, а не выдача чужой записи
+    await expect(
+      clearing.portAdapter.recordObligation({
+        peer: { chain_id: PEER_CHAIN, account: PEER_ACCOUNT },
+        direction: IntercoopObligationDirection.OUTBOUND,
+        app: 'marketplace',
+        amount: { amount: '9999.0000', unit: 'RUB' },
+        op_ref: '5'.repeat(64),
+        doc_hash: '6'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_OP_REF });
 
     // getConversionRate на Фазе 1 = 1:1 при совпадении валют и отказ при разных
     const quote = await clearing.portAdapter.getConversionRate({ from_unit: 'RUB', to_unit: 'RUB' });

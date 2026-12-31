@@ -207,14 +207,21 @@ export class ClearingReconciliationService {
     const opRef = input.op_ref.trim().toLowerCase();
     const docHash = input.doc_hash.trim().toLowerCase();
 
-    const existing = await this.ledgerEntryRepo.findByEdgeAndOpRef(edgeKey, opRef);
-    if (existing) {
-      return { edge_key: edgeKey, seq: existing.seq, ledger_chain_hash: existing.ledger_chain_hash };
-    }
-
     const link = await this.requireWritableLink(edgeKey);
     await this.assertNoIntegrityMismatch(edgeKey);
     this.assertAppEnabledOnLink(link, input.app);
+
+    const existing = await this.ledgerEntryRepo.findByEdgeAndOpRef(edgeKey, opRef);
+    if (existing) {
+      if (!this.obligationMatchesExisting(existing, input, docHash)) {
+        throw new IntercoopError(
+          IntercoopErrorCode.INTERCOOP_INVALID_OP_REF,
+          `op_ref ${opRef} is already used for another obligation on edge ${edgeKey}`,
+          { retryable: false, params: { edge_key: edgeKey, op_ref: opRef } },
+        );
+      }
+      return { edge_key: edgeKey, seq: existing.seq, ledger_chain_hash: existing.ledger_chain_hash };
+    }
 
     const prepared = this.prepareObligationCalculation(link, input, edgeKey, opRef, docHash);
     await this.commitObligationAndPersist({ link, input, edgeKey, opRef, docHash, prepared });
@@ -224,6 +231,21 @@ export class ClearingReconciliationService {
       seq: prepared.nextSeq.toString(),
       ledger_chain_hash: prepared.expectedChainHash,
     };
+  }
+
+  private obligationMatchesExisting(
+    existing: IntercoopLedgerEntryItem,
+    input: RecordObligationInput,
+    docHash: string,
+  ): boolean {
+    if (existing.doc_hash.toLowerCase() !== docHash) return false;
+    if (existing.app.toLowerCase() !== input.app.toLowerCase()) return false;
+    if (existing.direction !== input.direction) return false;
+    const storedMoney = parseAssetToMinorUnits(`${existing.amount} ${existing.unit}`);
+    const inputMoney = parseAssetToMinorUnits(
+      formatMoneyAmountToAsset(input.amount, storedMoney.precision),
+    );
+    return storedMoney.unit === inputMoney.unit && storedMoney.minor === inputMoney.minor;
   }
 
   private prepareObligationCalculation(
