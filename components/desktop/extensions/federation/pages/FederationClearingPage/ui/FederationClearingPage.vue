@@ -439,7 +439,7 @@ const entryColumns = computed<BaseTableColumn<IFederationLedgerEntry>[]>(() => [
   { key: 'direction', label: t('federation.clearingPage.colDirection'), width: '130px', nowrap: true },
   { key: 'app', label: t('federation.clearingPage.colApp'), width: '140px' },
   { key: 'amount', label: t('federation.clearingPage.colAmount'), width: '160px', nowrap: true, numeric: true },
-  { key: 'docHash', label: t('federation.clearingPage.colDocHash'), nowrap: true },
+  { key: 'docHash', label: t('federation.clearingPage.colDocHash'), width: '180px', nowrap: true },
   { key: 'period', label: t('federation.clearingPage.colPeriod'), width: '110px', nowrap: true },
   { key: 'date', label: t('federation.clearingPage.colDate'), width: '115px', nowrap: true },
 ]);

@@ -186,13 +186,19 @@ export class ProbeHooksService implements IIntercoopHooksProvider {
 }
 ```
 
-Подключение в корневом `AppModule` приложения:
+Подключение в корневом `AppModule` приложения (класс провайдера также регистрируется в `providers`):
 
 ```typescript
-IntercoopHooksModule.forRoot({
-  inboundToken: process.env.APP_PORTS_INBOUND_TOKEN,
-  provider: ProbeHooksService,
-});
+@Module({
+  imports: [
+    IntercoopHooksModule.forRoot({
+      inboundToken: process.env.APP_PORTS_INBOUND_TOKEN,
+      provider: ProbeHooksService,
+    }),
+  ],
+  providers: [ProbeHooksService],
+})
+export class AppModule {}
 ```
 
 Эталонная полная реализация контейнерного приложения с транзакционным резервом, `SOVIET_ROBOT_PORT` и двусторонними документами находится в `components/boot/fixtures/intercoop-probe/`.
