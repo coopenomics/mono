@@ -51,13 +51,31 @@ function signatures(hash: string, signers: Who[]) {
  * Документ в формате цепи, подписанный ключами участников. Контракт сверяет
  * подпись с ключом аккаунта подписанта — чужим ключом его не подписать.
  */
+function documentHashes(metaJson: string, docHash: string) {
+  const meta_hash = createHash('sha256').update(metaJson).digest('hex')
+  const hash = createHash('sha256').update(meta_hash + docHash).digest('hex')
+  return { meta_hash, hash }
+}
+
+function chainDocument(signers: Who[], hash: string, meta: string, metaValue: unknown) {
+  const { meta_hash, hash: documentHash } = documentHashes(meta, hash)
+  return {
+    version: '1.0.0',
+    hash: documentHash,
+    doc_hash: hash,
+    meta_hash,
+    meta: metaValue,
+    signatures: signatures(documentHash, signers),
+  }
+}
+
 export function chainDoc(signers: Who[], hash = randomHash()) {
-  return { version: '1.0.0', hash, doc_hash: hash, meta_hash: hash, meta: '{}', signatures: signatures(hash, signers) }
+  return chainDocument(signers, hash, '{}', '{}')
 }
 
 /** Тот же документ в формате входа GraphQL (мета — объект). */
 export function apiDoc(signers: Who[], hash = randomHash()) {
-  return { version: '1.0.0', hash, doc_hash: hash, meta_hash: hash, meta: {}, signatures: signatures(hash, signers) }
+  return chainDocument(signers, hash, '{}', {})
 }
 
 /** Подписанный SDK документ — в цепь (мета строкой). */

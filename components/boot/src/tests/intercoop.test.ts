@@ -9,6 +9,8 @@ import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { computeSignedHash } from '../utils/signedHash'
 import { signWalletAgreement } from './wallet/signWalletAgreement'
+import { signVote } from './shared/signVote'
+import { signProtocol } from './shared/signProtocol'
 import { ThreeCoopEnv } from './intercoop/three-coop-client'
 import {
   runScenario1MembershipAndAttestation,
@@ -107,26 +109,20 @@ async function transact(actor: string, account: string, name: string, data: unkn
   }, { blocksBehind: 3, expireSeconds: 30 })
 }
 
-async function approveLatestDecision(coopname: string, hash: string, doc: any) {
+async function approveLatestDecision(coopname: string, hash: string) {
   const decisions = await blockchain.getTableRows(SovietContract.contractName.production, coopname, 'decisions', 200)
   const decision = (decisions as any[]).find(d => d.hash === hash)
   expect(decision, `повестка совета с hash=${hash} не найдена`).toBeDefined()
 
-  await transact(coopname, SovietContract.contractName.production, 'votefor', {
-    coopname,
-    member: CHAIRMAN,
-    decision_id: decision.id,
-    signed_at: new Date().toISOString().slice(0, 19),
-    signed_hash: doc.signatures[0].signed_hash,
-    signature: doc.signatures[0].signature,
-    public_key: doc.signatures[0].public_key,
-  })
+  const vote = await signVote(coopname, CHAIRMAN, decision.id, defaultWif)
+  await transact(coopname, SovietContract.contractName.production, 'votefor', vote)
 
+  const protocol = await signProtocol(CHAIRMAN, decision.id, defaultWif)
   await transact(coopname, SovietContract.contractName.production, 'authorize', {
     coopname,
     chairman: CHAIRMAN,
     decision_id: decision.id,
-    document: doc,
+    document: protocol,
     permission: 'active',
   })
 
@@ -245,7 +241,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
     })).rejects.toThrow(/INTERCOOP_INVALID_LINK_STATUS/)
 
     // Совет утверждает связь → ACTIVE
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
     const active = await getLink(COOP, edgeKey)
     expect(active?.status).toBe(IntercoopContract.LinkStatus.ACTIVE)
 
@@ -353,7 +349,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
       edge_key: edgeKey,
       statement: makeSignedDoc(CHAIRMAN, defaultWif),
     })
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
     expect((await getLink(COOP, edgeKey))?.status).toBe(IntercoopContract.LinkStatus.PAUSED)
 
     await expect(transact(COOP, INTERCOOP, 'setdegraded', {
@@ -370,7 +366,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
       edge_key: edgeKey,
       statement: makeSignedDoc(CHAIRMAN, defaultWif),
     })
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
     expect((await getLink(COOP, edgeKey))?.status).toBe(IntercoopContract.LinkStatus.ACTIVE)
   }, 240_000)
 
@@ -454,7 +450,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
       endpoint_url: 'https://prepaid.example.coop',
       peer_rpc_url: 'https://rpc.prepaid.example.coop',
     })
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
     await transact(COOP, INTERCOOP, 'enableapp', { coopname: COOP, edge_key: edgeKey, app: 'marketplace' })
 
     await expect(transact(COOP, INTERCOOP, 'recordoblg', {
@@ -519,7 +515,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
       endpoint_url: 'https://clear.example.coop',
       peer_rpc_url: 'https://rpc.clear.example.coop',
     })
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
     await transact(COOP, INTERCOOP, 'enableapp', { coopname: COOP, edge_key: edgeKey, app: 'marketplace' })
 
     // 1. Клиринговое финансирование w.wal.share + w.ico.clear (BLOCKER)
@@ -647,7 +643,7 @@ describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка regis
       edge_key: edgeKey,
       statement: makeSignedDoc(CHAIRMAN, defaultWif),
     })
-    await approveLatestDecision(COOP, edgeKey, makeSignedDoc(CHAIRMAN, defaultWif))
+    await approveLatestDecision(COOP, edgeKey)
 
     await expect(transact(COOP, INTERCOOP, 'closelink', {
       coopname: COOP,
