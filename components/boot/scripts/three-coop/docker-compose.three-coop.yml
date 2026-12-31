@@ -21,7 +21,7 @@ services:
       - ../../../../.three-coop/subnet1/data:/mnt/dev/data
       - ../../../../.three-coop/subnet1/wallet:/root/eosio-wallet
       - ../../../contracts/build/contracts:/contracts:ro
-      - ../../../../.three-coop/subnet1/config:/mnt/dev/config:ro
+      - ../../../../.three-coop/subnet1/config:/mnt/dev/config
     command: >
       /bin/bash -c "/usr/local/bin/nodeos -d /mnt/dev/data --config-dir /mnt/dev/config --genesis-json /mnt/dev/config/genesis.json"
     networks:
@@ -42,7 +42,7 @@ services:
       - ../../../../.three-coop/subnet2/data:/mnt/dev/data
       - ../../../../.three-coop/subnet2/wallet:/root/eosio-wallet
       - ../../../contracts/build/contracts:/contracts:ro
-      - ../../../../.three-coop/subnet2/config:/mnt/dev/config:ro
+      - ../../../../.three-coop/subnet2/config:/mnt/dev/config
     command: >
       /bin/bash -c "/usr/local/bin/nodeos -d /mnt/dev/data --config-dir /mnt/dev/config --genesis-json /mnt/dev/config/genesis.json"
     networks:
