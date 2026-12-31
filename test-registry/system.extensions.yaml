@@ -170,6 +170,23 @@ cases:
     api: components/api-tests/src/edubridge/admin.test.ts
     status: written   # прогон — CI на полигоне ci/tests
 
+  # 31.12.2026 (ночной аудит mono:domain:extension): отказ фонового перезапуска после
+  # обновления настроек расширения не должен уходить в unhandledRejection (он гасит контроллер).
+  - id: sys.ext.side.09
+    level: backend
+    kind: side
+    scenario: >
+      Председатель сохраняет настройки включённого расширения, а фоновый перезапуск
+      расширения после обновления падает на инициализации
+    expect: >
+      ответ мутации возвращается с обновлённой записью, отказ перезапуска пишется в журнал
+      с именем расширения и причиной, процесс не получает unhandledRejection; выключение
+      по-прежнему дожидается остановки
+    test: components/controller/tests/unit/appstore/extension-interactor-update.test.ts
+    status: written
+    external: unreachable
+    external_reason: "отказ инициализации расширения при фоновом перезапуске — внутренний сбой, через API стенда его не подложить"
+
   # 24.11.2026 (487-28): мягкое удаление расширения
   - id: ext.soft.happy.01
     level: backend
