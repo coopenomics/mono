@@ -435,13 +435,13 @@ const tabs = computed(() => [
 ]);
 
 const entryColumns = computed<BaseTableColumn<IFederationLedgerEntry>[]>(() => [
-  { key: 'seq', label: t('federation.clearingPage.colSeq'), width: '72px', nowrap: true, numeric: true },
-  { key: 'direction', label: t('federation.clearingPage.colDirection'), width: '130px', nowrap: true },
-  { key: 'app', label: t('federation.clearingPage.colApp'), width: '140px' },
-  { key: 'amount', label: t('federation.clearingPage.colAmount'), width: '160px', nowrap: true, numeric: true },
-  { key: 'docHash', label: t('federation.clearingPage.colDocHash'), width: '180px', nowrap: true },
-  { key: 'period', label: t('federation.clearingPage.colPeriod'), width: '110px', nowrap: true },
-  { key: 'date', label: t('federation.clearingPage.colDate'), width: '115px', nowrap: true },
+  { key: 'seq', label: t('federation.clearingPage.colSeq'), width: '55px', nowrap: true, numeric: true },
+  { key: 'direction', label: t('federation.clearingPage.colDirection'), width: '125px', nowrap: true },
+  { key: 'app', label: t('federation.clearingPage.colApp'), width: '125px' },
+  { key: 'amount', label: t('federation.clearingPage.colAmount'), width: '145px', nowrap: true, numeric: true },
+  { key: 'docHash', label: t('federation.clearingPage.colDocHash'), width: '150px', nowrap: true },
+  { key: 'period', label: t('federation.clearingPage.colPeriod'), width: '95px', nowrap: true },
+  { key: 'date', label: t('federation.clearingPage.colDate'), width: '100px', nowrap: true },
 ]);
 
 const reconciliationColumns = computed<BaseTableColumn<IFederationReconciliation>[]>(() => [
