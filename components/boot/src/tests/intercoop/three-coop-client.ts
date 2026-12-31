@@ -5,6 +5,7 @@
  * контейнерным приложением `@coopenomics/intercoop-probe` (через orchestrator),
  * подписанными HTTP-запросами `intercoop` v1, PostgreSQL и прокси `traffic-tap`.
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -468,6 +469,23 @@ export class ThreeCoopEnv {
     await axios.put(this.state.manifest_url_host, signedManifest, {
       headers: { 'content-type': 'application/json' },
     })
+  }
+
+  /**
+   * Сдвигает Redis-водяной знак компактизации `intercoop_changelog` на узле,
+   * не удаляя живые строки журнала: имитирует переход горизонта 30 дней без
+   * фактической потери актуальных сущностей (NFR4).
+   */
+  async setCompactionFloor(coopName: CoopName, seq: string | bigint): Promise<void> {
+    const container = `three-coop-${coopName}-redis-1`
+    const out = execFileSync(
+      'docker',
+      ['exec', container, 'redis-cli', 'SET', 'intercoop:changelog:compacted_floor_seq', String(seq)],
+      { encoding: 'utf8' },
+    )
+    if (!out.includes('OK')) {
+      throw new Error(`Failed to set compaction floor on ${container}: ${out.trim()}`)
+    }
   }
 
   async tapGetAudit(): Promise<{ count: number, entries: any[] }> {

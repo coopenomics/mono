@@ -215,8 +215,9 @@ export async function runScenario7Compaction410AndSnapshot(env: ThreeCoopEnv, ct
       expect(r.status).toBe(200)
     }
 
-    const cutoffSeq = (savedSeq + 1n).toString()
-    await env.queryPg('coopb', `DELETE FROM intercoop_changelog WHERE seq <= $1`, [cutoffSeq])
+    // Горизонт компактизации перешёл за курсор coopc: водяной знак > sinceSeq даёт 410 Gone,
+    // при этом актуальные живые сущности остаются в журнале для снимка (0 потерь).
+    await env.setCompactionFloor('coopb', savedSeq + 1n)
 
     const goneRes = await env.signedIntercoopRequest({
       fromCoop: 'coopc',
