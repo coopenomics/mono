@@ -25,11 +25,18 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+function inRange(value: number, min: number, max: number): boolean {
+  return value >= min && value <= max;
+}
+
 function isValidDateTime(year: number, month: number, day: number, hours = 0, minutes = 0, seconds = 0): boolean {
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > daysInMonth(year, month)) return false;
-  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59 && seconds >= 0 && seconds <= 59;
+  if (![year, month, day, hours, minutes, seconds].every((value) => Number.isInteger(value))) return false;
+  if (!inRange(month, 1, 12)) return false;
+  if (!inRange(day, 1, daysInMonth(year, month))) return false;
+  if (!inRange(hours, 0, 23)) return false;
+  if (!inRange(minutes, 0, 59)) return false;
+  if (!inRange(seconds, 0, 59)) return false;
+  return true;
 }
 
 export function toChainTimePoint(decisionDate: string | undefined | null): string | null {
