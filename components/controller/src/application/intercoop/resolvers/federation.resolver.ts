@@ -252,18 +252,7 @@ export class FederationResolver {
     data: FederationDiscoverPeerInputDTO,
   ): Promise<FederationDiscoveryResultDTO> {
     const descriptor = await this.discoveryService.discoverPeer(data.domainOrUrl);
-    const manifestMode = data.manifestMode ?? descriptor.manifest_mode;
-    if (manifestMode === IntercoopManifestMode.PINNED_CUSTOM && !data.customManifestHash?.trim()) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-        'customManifestHash is required for PINNED_CUSTOM manifest mode',
-        { retryable: false },
-      );
-    }
-    const manifestHash =
-      manifestMode === IntercoopManifestMode.PINNED_CUSTOM && data.customManifestHash
-        ? data.customManifestHash.trim().toLowerCase()
-        : descriptor.manifest_hash;
+    const { manifestMode, manifestHash } = this.resolveDiscoveryManifest(data, descriptor);
 
     const [attestation, membership] = await Promise.all([
       this.discoveryService.attestPeerLevel1({
@@ -670,6 +659,25 @@ export class FederationResolver {
       reconcileActHash: res.settlement_hash,
       peerAccepted: true,
     };
+  }
+
+  private resolveDiscoveryManifest(
+    data: FederationDiscoverPeerInputDTO,
+    descriptor: Awaited<ReturnType<DiscoveryAttestationService['discoverPeer']>>,
+  ): { manifestMode: IntercoopManifestMode; manifestHash: string } {
+    const manifestMode = data.manifestMode ?? descriptor.manifest_mode;
+    if (manifestMode === IntercoopManifestMode.PINNED_CUSTOM && !data.customManifestHash?.trim()) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        'customManifestHash is required for PINNED_CUSTOM manifest mode',
+        { retryable: false },
+      );
+    }
+    const manifestHash =
+      manifestMode === IntercoopManifestMode.PINNED_CUSTOM && data.customManifestHash
+        ? data.customManifestHash.trim().toLowerCase()
+        : descriptor.manifest_hash;
+    return { manifestMode, manifestHash };
   }
 
   private async requireLink(edgeKey: string): Promise<IntercoopLinkDomainEntity> {

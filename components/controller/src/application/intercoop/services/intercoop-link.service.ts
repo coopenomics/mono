@@ -410,24 +410,7 @@ export class IntercoopLinkService {
     const unit = input.accountingUnit.trim().toUpperCase();
     const limitAmount = input.openBalanceLimitAmount.trim();
     this.assertProposeLinkInput(limitAmount, unit, input.protocolMin, input.protocolMax);
-
-    // Совет не должен утверждать связь с неаттестованным узлом: аттестация
-    // Уровня 1 повторяется на сервере, даже если мастер уже выполнил discovery.
-    const level1 = await this.attestation.attestPeerLevel1({
-      peerChainId,
-      peerRpcUrl,
-      manifestMode: input.manifestMode,
-      manifestHash: input.manifestHash.trim().toLowerCase(),
-      protocolMin: input.protocolMin,
-      protocolMax: input.protocolMax,
-    });
-    if (!level1.ok) {
-      throw new IntercoopError(
-        level1.reasonCode ?? IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
-        'Level 1 contract attestation failed for peer proposal',
-        { retryable: false, params: level1.details },
-      );
-    }
+    await this.assertPeerLevel1ForProposal(input, peerChainId, peerRpcUrl);
 
     const openBalanceLimit = formatMoneyAmountToAsset({ amount: limitAmount, unit }, 4);
     const statement = await this.buildGovernanceStatement(input.statementDocHash, {
@@ -470,6 +453,29 @@ export class IntercoopLinkService {
     });
 
     return { edge_key: edgeKey, transaction_id: tx };
+  }
+
+  /** Совет не должен утверждать связь с неаттестованным узлом: аттестация Уровня 1 повторяется на сервере. */
+  private async assertPeerLevel1ForProposal(
+    input: ProposeLinkOnChainInput,
+    peerChainId: string,
+    peerRpcUrl: string,
+  ): Promise<void> {
+    const level1 = await this.attestation.attestPeerLevel1({
+      peerChainId,
+      peerRpcUrl,
+      manifestMode: input.manifestMode,
+      manifestHash: input.manifestHash.trim().toLowerCase(),
+      protocolMin: input.protocolMin,
+      protocolMax: input.protocolMax,
+    });
+    if (!level1.ok) {
+      throw new IntercoopError(
+        level1.reasonCode ?? IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
+        'Level 1 contract attestation failed for peer proposal',
+        { retryable: false, params: level1.details },
+      );
+    }
   }
 
   private assertProposeLinkInput(
