@@ -46,7 +46,7 @@ describe('IntercoopMetricsService (NFR20)', () => {
       decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
       ledger_chain_hash: 'c'.repeat(64),
       ledger_seq: '5',
-      last_reconcile_hash: null,
+      last_reconcile_hash: undefined,
       last_reconcile_at: null,
       enabled_apps: ['marketplace'],
       endpoint_url: 'https://partner.example',
@@ -122,14 +122,14 @@ describe('IntercoopMetricsService (NFR20)', () => {
     service.recordVerifyFailure(
       'partnercoop',
       IntercoopVerifyFailureKind.ATTESTATION,
-      IntercoopErrorCode.INTERCOOP_CODE_HASH_MISMATCH,
+      IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
       { contract: 'intercoop' },
     );
 
     expect(logger.warn).toHaveBeenCalledTimes(1);
     const loggedLine = String(logger.warn.mock.calls[0][0]);
     expect(loggedLine).toContain('intercoop_audit');
-    expect(loggedLine).toContain(IntercoopErrorCode.INTERCOOP_CODE_HASH_MISMATCH);
+    expect(loggedLine).toContain(IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH);
     expect(loggedLine).toContain('"subsystem":"intercoop"');
     expect(loggedLine).toContain('"outcome":"error"');
   });

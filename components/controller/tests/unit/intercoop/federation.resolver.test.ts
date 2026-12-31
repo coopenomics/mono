@@ -32,7 +32,7 @@ describe('FederationResolver', () => {
       decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
       ledger_chain_hash: 'd'.repeat(64),
       ledger_seq: '3',
-      last_reconcile_hash: null,
+      last_reconcile_hash: undefined,
       last_reconcile_at: null,
       enabled_apps: ['marketplace'],
       endpoint_url: 'https://partner1.example',
