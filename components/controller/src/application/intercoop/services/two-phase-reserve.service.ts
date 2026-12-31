@@ -86,6 +86,11 @@ import type { AuthenticatedIntercoopPeer } from '../guards/intercoop-auth.guard'
 import { DiscoveryAttestationService } from './discovery-attestation.service';
 import { DocumentBundleService } from './document-bundle.service';
 import { GraphRouterService, type RankedRoute } from './graph-router.service';
+import {
+  IntercoopHoldMetricResult,
+  IntercoopMetricsService,
+  IntercoopVerifyFailureKind,
+} from './intercoop-metrics.service';
 
 export type RouteReserveRequest = z.infer<typeof routeReserveRequestSchema>;
 export type RouteCommitRequest = z.infer<typeof routeCommitRequestSchema>;
@@ -174,6 +179,9 @@ export class TwoPhaseReserveService {
     @Optional()
     @Inject(NOTIFICATION_PORT)
     private readonly notifications: INotificationPort | null = null,
+    @Optional()
+    @Inject(IntercoopMetricsService)
+    private readonly metrics: IntercoopMetricsService | null = null,
   ) {
     this.logger.setContext(TwoPhaseReserveService.name);
   }
@@ -317,6 +325,10 @@ export class TwoPhaseReserveService {
         IntercoopHoldStatus.RELEASED,
       );
       if (transitioned) {
+        this.metrics?.recordHoldOutcome(
+          hold.edge_key ?? 'unknown',
+          IntercoopHoldMetricResult.RELEASED,
+        );
         await this.forwardReleaseDownstream(hold, input.reason);
       }
       return { hold_id: hold.hold_id, released: true };
@@ -549,6 +561,11 @@ export class TwoPhaseReserveService {
           IntercoopHoldStatus.EXPIRED,
         );
         if (ok) {
+          this.metrics?.recordHoldOutcome(
+            hold.edge_key ?? 'unknown',
+            IntercoopHoldMetricResult.EXPIRED,
+            IntercoopErrorCode.INTERCOOP_HOLD_EXPIRED,
+          );
           await this.releaseHoldResources(hold, 'ttl_expired');
         }
         return ok;
@@ -694,8 +711,18 @@ export class TwoPhaseReserveService {
         fx_quotes: signedTicket.fx_quotes,
         expires_at: new Date(signedTicket.expires_at),
       });
+      this.metrics?.recordHoldOutcome(
+        outLink.peer_account ?? outLink.edge_key ?? 'unknown',
+        IntercoopHoldMetricResult.RESERVED,
+      );
       return signedTicket;
     } catch (error: unknown) {
+      const code = error instanceof IntercoopError ? error.code : undefined;
+      this.metrics?.recordHoldOutcome(
+        outLink.peer_account ?? outLink.edge_key ?? 'unknown',
+        IntercoopHoldMetricResult.REJECTED,
+        code,
+      );
       await this.rollbackLocalAndDownstreamReserve(input.hold_id, input.app, outLink, error);
       throw error;
     }
@@ -993,6 +1020,10 @@ export class TwoPhaseReserveService {
       await this.holdRepo.transitionStatus(hold.hold_id, IntercoopHoldStatus.RESERVED, IntercoopHoldStatus.COMMITTED, {
         proof_json: response.proof ?? null,
       });
+      this.metrics?.recordHoldOutcome(
+        hold.edge_key ?? 'unknown',
+        IntercoopHoldMetricResult.COMMITTED,
+      );
       return {
         hold_id: hold.hold_id,
         committed: true,
@@ -1260,7 +1291,13 @@ export class TwoPhaseReserveService {
           current.status,
           IntercoopHoldStatus.COMPENSATED,
         );
-        if (changed) return 'compensated';
+        if (changed) {
+          this.metrics?.recordHoldOutcome(
+            current.edge_key ?? 'unknown',
+            IntercoopHoldMetricResult.COMPENSATED,
+          );
+          return 'compensated';
+        }
       }
       current = await this.holdRepo.findById(hold.hold_id);
     }
@@ -1437,6 +1474,12 @@ export class TwoPhaseReserveService {
     const attempt = await this.rateLimitStore.recordReserveAttempt(edgeKey, limitPerMin, nowMs);
     if (attempt.allowed) return;
 
+    this.metrics?.recordVerifyFailure(
+      inLink.peer_account ?? edgeKey,
+      IntercoopVerifyFailureKind.RATE_LIMIT,
+      IntercoopErrorCode.INTERCOOP_RATE_LIMIT_EXCEEDED,
+      { edge_key: edgeKey, count: attempt.count, limit: limitPerMin },
+    );
     await this.recordViolationAndReject(inLink, edgeKey, nowMs, {
       reason: 'reserve_rate_limit',
       count: attempt.count,

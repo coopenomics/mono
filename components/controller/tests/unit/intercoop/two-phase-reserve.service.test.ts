@@ -188,6 +188,12 @@ function createInMemoryHoldRepo(): IntercoopHoldRepository & { items: Map<string
         (h) => h.edge_key === norm && h.status === IntercoopHoldStatus.RESERVED && h.expires_at.getTime() > now,
       ).length;
     },
+    async countActiveTotal() {
+      const now = Date.now();
+      return [...items.values()].filter(
+        (h) => h.status === IntercoopHoldStatus.RESERVED && h.expires_at.getTime() > now,
+      ).length;
+    },
     async countActiveIncomingByEdge(edgeKey, now = new Date()) {
       const norm = edgeKey.toLowerCase();
       return [...items.values()].filter(

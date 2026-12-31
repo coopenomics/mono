@@ -10932,6 +10932,17 @@ sberpollResolveUnmatchedTransaction?: [{	data: ValueTypes["SberpollResolveUnmatc
 	sberpollTestConnection?:ValueTypes["SberpollTestConnectionResult"],
 sberpollTriggerSync?: [{	data?: ValueTypes["SberpollTriggerSyncInput"] | undefined | null | Variable<any, string>},ValueTypes["SberpollSyncResult"]],
 sberpollUploadCertificate?: [{	data: ValueTypes["SberpollUploadCertificateInput"] | Variable<any, string>},ValueTypes["SberpollStatus"]],
+
+federationCloseLink?: [{	data: ValueTypes["FederationEdgeKeyInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationEnableApp?: [{	data: ValueTypes["FederationEnableAppInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationFinalizeReconciliation?: [{	data: ValueTypes["FederationFinalizeReconciliationInput"] | Variable<any, string>},ValueTypes["FederationReconcileActionResult"]],
+federationInitiateReconciliation?: [{	data: ValueTypes["FederationInitiateReconciliationInput"] | Variable<any, string>},ValueTypes["FederationReconcileActionResult"]],
+federationProposeLink?: [{	data: ValueTypes["FederationProposeLinkInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationProposePause?: [{	data: ValueTypes["FederationGovernanceProposalInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationProposeResume?: [{	data: ValueTypes["FederationGovernanceProposalInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationProposeSuspend?: [{	data: ValueTypes["FederationGovernanceProposalInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationRecheckAttestation?: [{	data: ValueTypes["FederationEdgeKeyInput"] | Variable<any, string>},ValueTypes["FederationActionResult"]],
+federationRecordBankSettlement?: [{	data: ValueTypes["FederationRecordSettlementInput"] | Variable<any, string>},ValueTypes["FederationReconcileActionResult"]],
 }>;
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]:NodeSyncOutage;
@@ -13316,6 +13327,16 @@ verificationReviews?: [{	data?: ValueTypes["VerificationReviewsInput"] | undefin
 	['...on Query']?: Omit<ValueTypes["Query"], "...on Query">
 	sberpollStatus?:ValueTypes["SberpollStatus"],
 sberpollUnmatchedTransactions?: [{	filter?: ValueTypes["SberpollUnmatchedFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedSberpollUnmatchedTransactions"]],
+
+federationClearingSummary?: [{	data: ValueTypes["FederationEdgeKeyInput"] | Variable<any, string>},ValueTypes["FederationClearingSummary"]],
+federationDiscoverPeer?: [{	data: ValueTypes["FederationDiscoverPeerInput"] | Variable<any, string>},ValueTypes["FederationDiscoveryResult"]],
+federationGovernanceSummary?: [{	data: ValueTypes["FederationEdgeKeyInput"] | Variable<any, string>},ValueTypes["FederationGovernanceSummary"]],
+	/** Получить актуальную карту графа федерации, узлы, рёбра и сводные показатели */
+	federationGraph?:ValueTypes["FederationGraph"],
+federationLedgerEntries?: [{	filter: ValueTypes["FederationLedgerEntriesFilterInput"] | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedFederationLedgerEntriesPaginationResult"]],
+federationLink?: [{	data: ValueTypes["FederationEdgeKeyInput"] | Variable<any, string>},ValueTypes["FederationLink"]],
+federationLinks?: [{	filter?: ValueTypes["FederationLinksFilterInput"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedFederationLinksPaginationResult"]],
+federationReconciliations?: [{	filter: ValueTypes["FederationReconciliationFilterInput"] | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedFederationReconciliationsPaginationResult"]],
 }>;
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: AliasType<{
@@ -15972,7 +15993,547 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 	/** Пароль от контейнера сертификата .p12 */
 	passphrase: string | Variable<any, string>
 };
-  }
+  
+	/** Результат выполнения управленческого действия по федеративной связи */
+["FederationActionResult"]: AliasType<{
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Пояснение к результату действия */
+	message?:boolean | `@${string}`,
+	/** Состояние связи после выполнения действия */
+	status?:boolean | `@${string}`,
+	/** Идентификатор транзакции в блокчейне */
+	transactionId?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationActionResult']?: Omit<ValueTypes["FederationActionResult"], "...on FederationActionResult">
+}>;
+	/** Подключённое на узле федеративное приложение и поддерживаемые версии обмена */
+["FederationAppDescriptor"]: AliasType<{
+	/** Код прикладного приложения */
+	app?:boolean | `@${string}`,
+	/** Поддерживаемые версии формата обмена данными */
+	dtoVersions?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationAppDescriptor']?: Omit<ValueTypes["FederationAppDescriptor"], "...on FederationAppDescriptor">
+}>;
+	/** Агрегированные он-чейн показатели клиринга и сверки по выбранному ребру */
+["FederationClearingSummary"]: AliasType<{
+	/** Количество активных резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Доступный лимит для новых исходящих операций */
+	availableOutboundLimit?:boolean | `@${string}`,
+	/** Актуальный экспоненциально затухающий вес клиринга */
+	clearingWeight?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Есть ли расхождение контрольного хэша, блокирующее закрытие периода */
+	hasUnresolvedMismatch?:boolean | `@${string}`,
+	/** Текущий он-чейн остаток входящих обязательств */
+	inboundBalance?:boolean | `@${string}`,
+	/** Текущий бегущий контрольный хэш книги обязательств */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Порядковый номер последней записи обязательств */
+	ledgerSeq?:boolean | `@${string}`,
+	/** Режим расчётов: предоплата или клиринг */
+	limitMode?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению за открытый период */
+	netAmount?:boolean | `@${string}`,
+	/** Направление нетто-сальдо открытого периода */
+	netDirection?:boolean | `@${string}`,
+	/** Сумма встречных обязательств к автоматическому зачёту за открытый период */
+	offsetAmount?:boolean | `@${string}`,
+	/** Установленный лимит открытого сальдо */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Текущий он-чейн остаток исходящих обязательств */
+	outboundBalance?:boolean | `@${string}`,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId?:boolean | `@${string}`,
+	/** Код учётной валюты ребра */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationClearingSummary']?: Omit<ValueTypes["FederationClearingSummary"], "...on FederationClearingSummary">
+}>;
+	/** Параметры поиска кооператива-партнёра по домену узла */
+["FederationDiscoverPeerInput"]: {
+	/** Контрольный хэш собственного манифеста при парном закреплении */
+	customManifestHash?: string | undefined | null | Variable<any, string>,
+	/** Домен или публичный адрес узла кооператива-партнёра */
+	domainOrUrl: string | Variable<any, string>,
+	/** Режим проверки манифеста совместимости (по умолчанию — подписанный манифест АНО) */
+	manifestMode?: ValueTypes["IntercoopManifestMode"] | undefined | null | Variable<any, string>
+};
+	/** Сведения об узле партнёра, полученные по его домену с результатом первичной аттестации */
+["FederationDiscoveryResult"]: AliasType<{
+	/** Учётное имя кооператива-партнёра в цепи */
+	account?:boolean | `@${string}`,
+	/** Установленные федеративные приложения узла */
+	apps?:ValueTypes["FederationAppDescriptor"],
+	/** Код причины отказа аттестации при наличии */
+	attestationReasonCode?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	chainId?:boolean | `@${string}`,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl?:boolean | `@${string}`,
+	/** Пройдена ли криптографическая аттестация системных контрактов */
+	level1Attested?:boolean | `@${string}`,
+	/** Является ли наш кооператив пайщиком-организацией у партнёра */
+	localIsMemberAtPeer?:boolean | `@${string}`,
+	/** Контрольный хэш активного манифеста совместимости */
+	manifestHash?:boolean | `@${string}`,
+	/** Режим проверки совместимости контрактов */
+	manifestMode?:boolean | `@${string}`,
+	/** Оформлено ли взаимное членство между кооперативами */
+	mutualMembership?:boolean | `@${string}`,
+	/** Реквизиты организации партнёра */
+	organization?:ValueTypes["FederationOrgMeta"],
+	/** Является ли партнёр пайщиком-организацией нашего кооператива */
+	peerIsMemberLocally?:boolean | `@${string}`,
+	/** Максимальная поддерживаемая версия протокола обмена */
+	protocolMax?:boolean | `@${string}`,
+	/** Минимальная поддерживаемая версия протокола обмена */
+	protocolMin?:boolean | `@${string}`,
+	/** Адрес публичной ноды чтения блокчейн-подсети партнёра */
+	publicRpcUrl?:boolean | `@${string}`,
+	/** Работают ли оба кооператива в одной подсети */
+	sameChain?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationDiscoveryResult']?: Omit<ValueTypes["FederationDiscoveryResult"], "...on FederationDiscoveryResult">
+}>;
+	/** Обращение к конкретному ребру федерации по ключу */
+["FederationEdgeKeyInput"]: {
+	/** Уникальный ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>
+};
+	/** Параметры подключения и аттестации прикладного приложения на активном ребре */
+["FederationEnableAppInput"]: {
+	/** Код подключаемого прикладного приложения */
+	app: string | Variable<any, string>,
+	/** Согласованная версия формата обмена данными приложения */
+	dtoVersion: string | Variable<any, string>,
+	/** Ключ активного федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Хэш подписанной оферты целевой потребительской программы */
+	offerDocHash: string | Variable<any, string>
+};
+	/** Параметры фиксации подписанного обеими сторонами Акта сверки в цепи */
+["FederationFinalizeReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Наименование закрываемого расчётного периода */
+	periodId: string | Variable<any, string>
+};
+	/** Параметры вынесения паузы, возобновления или выхода из связи на Совет кооператива */
+["FederationGovernanceProposalInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Обоснование решения для повестки Совета */
+	reason?: string | undefined | null | Variable<any, string>,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null | Variable<any, string>
+};
+	/** Сводка открытых операций и сальдо перед управленческим решением Совета */
+["FederationGovernanceSummary"]: AliasType<{
+	/** Количество активных незавершённых резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Выполнены ли условия для окончательного закрытия ребра */
+	canCloseLink?:boolean | `@${string}`,
+	/** Уникальный ключ ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Есть ли неразрешённое расхождение контрольного хэша книги */
+	hasUnresolvedMismatch?:boolean | `@${string}`,
+	/** Сумма входящих обязательств */
+	inboundBalance?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению или получению */
+	netBalance?:boolean | `@${string}`,
+	/** Сумма исходящих обязательств */
+	outboundBalance?:boolean | `@${string}`,
+	/** Текущее состояние связи */
+	status?:boolean | `@${string}`,
+	/** Код учётной валюты ребра */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationGovernanceSummary']?: Omit<ValueTypes["FederationGovernanceSummary"], "...on FederationGovernanceSummary">
+}>;
+	/** Сводка и топология графа федерации для интерактивной карты */
+["FederationGraph"]: AliasType<{
+	/** Число активных прямых связей */
+	activeLinksCount?:boolean | `@${string}`,
+	/** Число связей в состоянии деградации */
+	degradedLinksCount?:boolean | `@${string}`,
+	/** Рёбра графа федерации */
+	edges?:ValueTypes["FederationGraphEdge"],
+	/** Учётное имя текущего кооператива */
+	localAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети текущего кооператива */
+	localChainId?:boolean | `@${string}`,
+	/** Идентификатор текущего узла кооператива */
+	localNodeId?:boolean | `@${string}`,
+	/** Узлы графа федерации */
+	nodes?:ValueTypes["FederationGraphNode"],
+	/** Число связей на паузе */
+	pausedLinksCount?:boolean | `@${string}`,
+	/** Число остановленных связей в процессе выхода */
+	suspendedLinksCount?:boolean | `@${string}`,
+	/** Количество активных двухфазных резервов */
+	totalActiveHolds?:boolean | `@${string}`,
+	/** Общее число узлов в связном графе федерации */
+	totalNodes?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationGraph']?: Omit<ValueTypes["FederationGraph"], "...on FederationGraph">
+}>;
+	/** Связь между двумя кооперативами на карте графа федерации */
+["FederationGraphEdge"]: AliasType<{
+	/** Актуальный вес клиринга по ребру */
+	clearingWeight?:boolean | `@${string}`,
+	/** Код причины деградации при наличии */
+	degradedReason?:boolean | `@${string}`,
+	/** Ключ прямого ребра нашего узла */
+	edgeKey?:boolean | `@${string}`,
+	/** Аттестованные приложения на ребре */
+	enabledApps?:boolean | `@${string}`,
+	/** Уникальный идентификатор ребра на карте графа */
+	id?:boolean | `@${string}`,
+	/** Входящие обязательства по ребру */
+	inboundBalance?:boolean | `@${string}`,
+	/** Признак прямого ребра текущего кооператива */
+	isDirect?:boolean | `@${string}`,
+	/** Задержка синхронизации по прямому ребру в секундах */
+	lagSeconds?:boolean | `@${string}`,
+	/** Лимит открытого сальдо по ребру */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Исходящие обязательства по ребру */
+	outboundBalance?:boolean | `@${string}`,
+	/** Согласованный диапазон версий протокола */
+	protocolRange?:boolean | `@${string}`,
+	/** Идентификатор исходного узла */
+	sourceNodeId?:boolean | `@${string}`,
+	/** Состояние ребра */
+	status?:boolean | `@${string}`,
+	/** Идентификатор целевого узла */
+	targetNodeId?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationGraphEdge']?: Omit<ValueTypes["FederationGraphEdge"], "...on FederationGraphEdge">
+}>;
+	/** Смежный кооператив в объявлении топологии узла */
+["FederationGraphNeighbor"]: AliasType<{
+	/** Подключённые приложения на этом ребре */
+	apps?:boolean | `@${string}`,
+	/** Учётное имя кооператива-соседа */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети соседа */
+	peerChainId?:boolean | `@${string}`,
+	/** Состояние ребра с соседом */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationGraphNeighbor']?: Omit<ValueTypes["FederationGraphNeighbor"], "...on FederationGraphNeighbor">
+}>;
+	/** Кооператив-участник на карте связного графа федерации */
+["FederationGraphNode"]: AliasType<{
+	/** Учётное имя кооператива */
+	account?:boolean | `@${string}`,
+	/** Время публикации объявления топологии */
+	announcedAt?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети кооператива */
+	chainId?:boolean | `@${string}`,
+	/** Признак текущего кооператива узла */
+	isLocal?:boolean | `@${string}`,
+	/** Прямые соседи узла в графе */
+	neighbors?:ValueTypes["FederationGraphNeighbor"],
+	/** Уникальный идентификатор узла в формате подсеть:аккаунт */
+	nodeId?:boolean | `@${string}`,
+	/** Порядковый номер объявления состояния узла */
+	seq?:boolean | `@${string}`,
+	/** Отображаемое название кооператива */
+	shortName?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationGraphNode']?: Omit<ValueTypes["FederationGraphNode"], "...on FederationGraphNode">
+}>;
+	/** Параметры формирования двустороннего Акта сверки за расчётный период */
+["FederationInitiateReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Направить Акт сверки партнёру для встречного подписания сразу */
+	notifyPeer?: boolean | undefined | null | Variable<any, string>,
+	/** Наименование закрываемого расчётного периода (например, 2026-12) */
+	periodId: string | Variable<any, string>
+};
+	/** Условия отбора построчных записей обязательств по ребру */
+["FederationLedgerEntriesFilterInput"]: {
+	/** Отбор по коду приложения */
+	app?: string | undefined | null | Variable<any, string>,
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Идентификатор закрытого периода (если не указан — все записи ребра) */
+	periodId?: string | undefined | null | Variable<any, string>
+};
+	/** Построчная запись обязательства в книге расчётов по ребру */
+["FederationLedgerEntry"]: AliasType<{
+	/** Сумма обязательства */
+	amount?:boolean | `@${string}`,
+	/** Прикладное приложение, породившее операцию */
+	app?:boolean | `@${string}`,
+	/** Номер блока подтверждения в цепи */
+	blockNum?:boolean | `@${string}`,
+	/** Дата и время отражения операции */
+	createdAt?:boolean | `@${string}`,
+	/** Направление обязательства */
+	direction?:boolean | `@${string}`,
+	/** Хэш подписанного первичного документа (АПП) */
+	docHash?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Бегущий контрольный хэш книги после данной записи */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Идентификатор исходной операции */
+	opRef?:boolean | `@${string}`,
+	/** Идентификатор закрытого расчётного периода */
+	reconcilePeriodId?:boolean | `@${string}`,
+	/** Порядковый номер записи в книге ребра */
+	seq?:boolean | `@${string}`,
+	/** Идентификатор транзакции в цепи */
+	trxId?:boolean | `@${string}`,
+	/** Код учётной валюты */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationLedgerEntry']?: Omit<ValueTypes["FederationLedgerEntry"], "...on FederationLedgerEntry">
+}>;
+	/** Федеративная связь (ребро) с кооперативом-партнёром */
+["FederationLink"]: AliasType<{
+	/** Количество активных временных резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Учётное имя нашего кооператива */
+	coopname?:boolean | `@${string}`,
+	/** Актуальный вес клиринга с учётом временного затухания */
+	currentClearingWeight?:boolean | `@${string}`,
+	/** Время последнего пересчёта веса клиринга */
+	decayUpdatedAt?:boolean | `@${string}`,
+	/** Накопленный вес клиринга по состоянию последнего пересчёта */
+	decayedClearingVol?:boolean | `@${string}`,
+	/** Код причины деградации связи при наличии */
+	degradedReason?:boolean | `@${string}`,
+	/** Уникальный ключ ребра между двумя кооперативами */
+	edgeKey?:boolean | `@${string}`,
+	/** Перечень подключённых на ребре прикладных приложений */
+	enabledApps?:boolean | `@${string}`,
+	/** Адрес межкооперативного шлюза партнёра */
+	endpointUrl?:boolean | `@${string}`,
+	/** Наличие неразрешённого расхождения контрольного хэша книги */
+	hasLedgerMismatch?:boolean | `@${string}`,
+	/** Сумма входящих обязательств по ребру */
+	inboundBalance?:boolean | `@${string}`,
+	/** Задержка синхронизации репликации в секундах */
+	lagSeconds?:boolean | `@${string}`,
+	/** Время последней успешной аттестации */
+	lastAttestedAt?:boolean | `@${string}`,
+	/** Время последнего закрытия периода */
+	lastReconcileAt?:boolean | `@${string}`,
+	/** Хэш последнего подписанного Акта сверки */
+	lastReconcileHash?:boolean | `@${string}`,
+	/** Бегущий контрольный хэш книги обязательств по ребру */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Порядковый номер последней записи обязательства */
+	ledgerSeq?:boolean | `@${string}`,
+	/** Идентификатор записи связи в реестре цепи */
+	linkId?:boolean | `@${string}`,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash?:boolean | `@${string}`,
+	/** Режим проверки совместимости контрактов */
+	manifestMode?:boolean | `@${string}`,
+	/** Согласованный лимит открытого сальдо по ребру */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Сумма исходящих обязательств по ребру */
+	outboundBalance?:boolean | `@${string}`,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId?:boolean | `@${string}`,
+	/** Реквизиты организации партнёра */
+	peerOrgMeta?:ValueTypes["FederationOrgMeta"],
+	/** Адрес ноды чтения подсети партнёра */
+	peerRpcUrl?:boolean | `@${string}`,
+	/** Максимальная согласованная версия протокола */
+	protocolMax?:boolean | `@${string}`,
+	/** Минимальная согласованная версия протокола */
+	protocolMin?:boolean | `@${string}`,
+	/** Текущее состояние федеративной связи */
+	status?:boolean | `@${string}`,
+	/** Момент начала недоступности узла партнёра */
+	unreachableSince?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationLink']?: Omit<ValueTypes["FederationLink"], "...on FederationLink">
+}>;
+	/** Условия отбора федеративных связей */
+["FederationLinksFilterInput"]: {
+	/** Отбор по коду подключённого приложения */
+	app?: string | undefined | null | Variable<any, string>,
+	/** Поиск по имени аккаунта или названию кооператива */
+	search?: string | undefined | null | Variable<any, string>,
+	/** Отбор по состоянию связи */
+	status?: ValueTypes["IntercoopLinkStatus"] | undefined | null | Variable<any, string>
+};
+	/** Реквизиты организации кооператива-партнёра */
+["FederationOrgMeta"]: AliasType<{
+	/** Полное наименование кооператива */
+	fullName?:boolean | `@${string}`,
+	/** ИНН организации */
+	inn?:boolean | `@${string}`,
+	/** Юрисдикция кооператива */
+	jurisdiction?:boolean | `@${string}`,
+	/** ОГРН организации */
+	ogrn?:boolean | `@${string}`,
+	/** Краткое наименование кооператива */
+	shortName?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationOrgMeta']?: Omit<ValueTypes["FederationOrgMeta"], "...on FederationOrgMeta">
+}>;
+	/** Параметры предложения о создании федеративной связи для вынесения на Совет */
+["FederationProposeLinkInput"]: {
+	/** Код государственной учётной валюты ребра (например, RUB) */
+	accountingUnit: string | Variable<any, string>,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string | Variable<any, string>,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string | Variable<any, string>,
+	/** Режим проверки манифеста совместимости */
+	manifestMode: ValueTypes["IntercoopManifestMode"] | Variable<any, string>,
+	/** Сумма лимита открытого сальдо (0 — режим предоплаты) */
+	openBalanceLimitAmount: string | Variable<any, string>,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string | Variable<any, string>,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string | Variable<any, string>,
+	/** Адрес публичной ноды чтения подсети партнёра */
+	peerRpcUrl: string | Variable<any, string>,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number | Variable<any, string>,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number | Variable<any, string>,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null | Variable<any, string>
+};
+	/** Результат формирования или фиксации Акта сверки за расчётный период */
+["FederationReconcileActionResult"]: AliasType<{
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Подтверждён ли обмен Актом сверки с узлом партнёра */
+	peerAccepted?:boolean | `@${string}`,
+	/** Наименование расчётного периода */
+	periodId?:boolean | `@${string}`,
+	/** Хэш подписанного Акта сверки */
+	reconcileActHash?:boolean | `@${string}`,
+	/** Состояние периода после операции */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationReconcileActionResult']?: Omit<ValueTypes["FederationReconcileActionResult"], "...on FederationReconcileActionResult">
+}>;
+	/** Расчётный период, двусторонний Акт сверки и отметка банковского погашения */
+["FederationReconciliation"]: AliasType<{
+	/** Дата создания записи сверки */
+	createdAt?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Контрольный бегущий хэш книги на конец периода */
+	expectedLedgerHash?:boolean | `@${string}`,
+	/** Начальный порядковый номер операций периода */
+	fromSeq?:boolean | `@${string}`,
+	/** Идентификатор записи сверки */
+	id?:boolean | `@${string}`,
+	/** Итого входящих обязательств за период */
+	inboundTotal?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению после взаимозачёта */
+	netAmount?:boolean | `@${string}`,
+	/** Итого исходящих обязательств за период */
+	outboundTotal?:boolean | `@${string}`,
+	/** Наименование расчётного периода */
+	periodId?:boolean | `@${string}`,
+	/** Хэш подписанного двустороннего Акта сверки */
+	reconcileActHash?:boolean | `@${string}`,
+	/** Дата подтверждения банковского погашения */
+	settledAt?:boolean | `@${string}`,
+	/** Реквизиты банковского платёжного поручения */
+	settlementReference?:boolean | `@${string}`,
+	/** Состояние сверки периода */
+	status?:boolean | `@${string}`,
+	/** Конечный порядковый номер операций периода */
+	toSeq?:boolean | `@${string}`,
+	/** Код учётной валюты */
+	unit?:boolean | `@${string}`,
+	/** Дата последнего обновления записи сверки */
+	updatedAt?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on FederationReconciliation']?: Omit<ValueTypes["FederationReconciliation"], "...on FederationReconciliation">
+}>;
+	/** Условия отбора расчётных периодов и Актов сверки по ребру */
+["FederationReconciliationFilterInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Отбор по состоянию периода */
+	status?: ValueTypes["IntercoopReconciliationStatus"] | undefined | null | Variable<any, string>
+};
+	/** Реквизиты банковского погашения нетто-сальдо по закрытому расчётному периоду */
+["FederationRecordSettlementInput"]: {
+	/** Сумма банковского погашения */
+	amount: string | Variable<any, string>,
+	/** Направление банковского платежа */
+	direction: ValueTypes["IntercoopObligationDirection"] | Variable<any, string>,
+	/** Ключ федеративного ребра */
+	edgeKey: string | Variable<any, string>,
+	/** Наименование расчётного периода */
+	periodId: string | Variable<any, string>,
+	/** Номер и дата банковского платёжного поручения */
+	settlementReference: string | Variable<any, string>,
+	/** Код учётной валюты платежа */
+	unit: string | Variable<any, string>
+};
+	/** Режим расчётов по ребру: предоплата или клиринговый лимит */
+["IntercoopClearingLimitMode"]:IntercoopClearingLimitMode;
+	/** Состояние федеративной связи между кооперативами */
+["IntercoopLinkStatus"]:IntercoopLinkStatus;
+	/** Режим проверки совместимости смарт-контрактов партнёра */
+["IntercoopManifestMode"]:IntercoopManifestMode;
+	/** Направление встречного обязательства или банковского погашения */
+["IntercoopObligationDirection"]:IntercoopObligationDirection;
+	/** Состояние расчётного периода и Акта сверки по ребру */
+["IntercoopReconciliationStatus"]:IntercoopReconciliationStatus;
+	["PaginatedFederationLedgerEntriesPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["FederationLedgerEntry"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedFederationLedgerEntriesPaginationResult']?: Omit<ValueTypes["PaginatedFederationLedgerEntriesPaginationResult"], "...on PaginatedFederationLedgerEntriesPaginationResult">
+}>;
+	["PaginatedFederationLinksPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["FederationLink"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedFederationLinksPaginationResult']?: Omit<ValueTypes["PaginatedFederationLinksPaginationResult"], "...on PaginatedFederationLinksPaginationResult">
+}>;
+	["PaginatedFederationReconciliationsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["FederationReconciliation"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedFederationReconciliationsPaginationResult']?: Omit<ValueTypes["PaginatedFederationReconciliationsPaginationResult"], "...on PaginatedFederationReconciliationsPaginationResult">
+}>;
+}
 
 export type ResolverInputTypes = {
     ["AccessGrant"]: AliasType<{
@@ -25523,6 +26084,17 @@ sberpollResolveUnmatchedTransaction?: [{	data: ResolverInputTypes["SberpollResol
 	sberpollTestConnection?:ResolverInputTypes["SberpollTestConnectionResult"],
 sberpollTriggerSync?: [{	data?: ResolverInputTypes["SberpollTriggerSyncInput"] | undefined | null},ResolverInputTypes["SberpollSyncResult"]],
 sberpollUploadCertificate?: [{	data: ResolverInputTypes["SberpollUploadCertificateInput"]},ResolverInputTypes["SberpollStatus"]],
+
+federationCloseLink?: [{	data: ResolverInputTypes["FederationEdgeKeyInput"]},ResolverInputTypes["FederationActionResult"]],
+federationEnableApp?: [{	data: ResolverInputTypes["FederationEnableAppInput"]},ResolverInputTypes["FederationActionResult"]],
+federationFinalizeReconciliation?: [{	data: ResolverInputTypes["FederationFinalizeReconciliationInput"]},ResolverInputTypes["FederationReconcileActionResult"]],
+federationInitiateReconciliation?: [{	data: ResolverInputTypes["FederationInitiateReconciliationInput"]},ResolverInputTypes["FederationReconcileActionResult"]],
+federationProposeLink?: [{	data: ResolverInputTypes["FederationProposeLinkInput"]},ResolverInputTypes["FederationActionResult"]],
+federationProposePause?: [{	data: ResolverInputTypes["FederationGovernanceProposalInput"]},ResolverInputTypes["FederationActionResult"]],
+federationProposeResume?: [{	data: ResolverInputTypes["FederationGovernanceProposalInput"]},ResolverInputTypes["FederationActionResult"]],
+federationProposeSuspend?: [{	data: ResolverInputTypes["FederationGovernanceProposalInput"]},ResolverInputTypes["FederationActionResult"]],
+federationRecheckAttestation?: [{	data: ResolverInputTypes["FederationEdgeKeyInput"]},ResolverInputTypes["FederationActionResult"]],
+federationRecordBankSettlement?: [{	data: ResolverInputTypes["FederationRecordSettlementInput"]},ResolverInputTypes["FederationReconcileActionResult"]],
 }>;
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]:NodeSyncOutage;
@@ -27807,6 +28379,16 @@ verificationReviews?: [{	data?: ResolverInputTypes["VerificationReviewsInput"] |
 		__typename?: boolean | `@${string}`
 	sberpollStatus?:ResolverInputTypes["SberpollStatus"],
 sberpollUnmatchedTransactions?: [{	filter?: ResolverInputTypes["SberpollUnmatchedFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedSberpollUnmatchedTransactions"]],
+
+federationClearingSummary?: [{	data: ResolverInputTypes["FederationEdgeKeyInput"]},ResolverInputTypes["FederationClearingSummary"]],
+federationDiscoverPeer?: [{	data: ResolverInputTypes["FederationDiscoverPeerInput"]},ResolverInputTypes["FederationDiscoveryResult"]],
+federationGovernanceSummary?: [{	data: ResolverInputTypes["FederationEdgeKeyInput"]},ResolverInputTypes["FederationGovernanceSummary"]],
+	/** Получить актуальную карту графа федерации, узлы, рёбра и сводные показатели */
+	federationGraph?:ResolverInputTypes["FederationGraph"],
+federationLedgerEntries?: [{	filter: ResolverInputTypes["FederationLedgerEntriesFilterInput"],	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedFederationLedgerEntriesPaginationResult"]],
+federationLink?: [{	data: ResolverInputTypes["FederationEdgeKeyInput"]},ResolverInputTypes["FederationLink"]],
+federationLinks?: [{	filter?: ResolverInputTypes["FederationLinksFilterInput"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedFederationLinksPaginationResult"]],
+federationReconciliations?: [{	filter: ResolverInputTypes["FederationReconciliationFilterInput"],	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedFederationReconciliationsPaginationResult"]],
 }>;
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: AliasType<{
@@ -30391,7 +30973,530 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 	/** Пароль от контейнера сертификата .p12 */
 	passphrase: string
 };
-  }
+  
+	/** Результат выполнения управленческого действия по федеративной связи */
+["FederationActionResult"]: AliasType<{
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Пояснение к результату действия */
+	message?:boolean | `@${string}`,
+	/** Состояние связи после выполнения действия */
+	status?:boolean | `@${string}`,
+	/** Идентификатор транзакции в блокчейне */
+	transactionId?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Подключённое на узле федеративное приложение и поддерживаемые версии обмена */
+["FederationAppDescriptor"]: AliasType<{
+	/** Код прикладного приложения */
+	app?:boolean | `@${string}`,
+	/** Поддерживаемые версии формата обмена данными */
+	dtoVersions?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Агрегированные он-чейн показатели клиринга и сверки по выбранному ребру */
+["FederationClearingSummary"]: AliasType<{
+	/** Количество активных резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Доступный лимит для новых исходящих операций */
+	availableOutboundLimit?:boolean | `@${string}`,
+	/** Актуальный экспоненциально затухающий вес клиринга */
+	clearingWeight?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Есть ли расхождение контрольного хэша, блокирующее закрытие периода */
+	hasUnresolvedMismatch?:boolean | `@${string}`,
+	/** Текущий он-чейн остаток входящих обязательств */
+	inboundBalance?:boolean | `@${string}`,
+	/** Текущий бегущий контрольный хэш книги обязательств */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Порядковый номер последней записи обязательств */
+	ledgerSeq?:boolean | `@${string}`,
+	/** Режим расчётов: предоплата или клиринг */
+	limitMode?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению за открытый период */
+	netAmount?:boolean | `@${string}`,
+	/** Направление нетто-сальдо открытого периода */
+	netDirection?:boolean | `@${string}`,
+	/** Сумма встречных обязательств к автоматическому зачёту за открытый период */
+	offsetAmount?:boolean | `@${string}`,
+	/** Установленный лимит открытого сальдо */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Текущий он-чейн остаток исходящих обязательств */
+	outboundBalance?:boolean | `@${string}`,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId?:boolean | `@${string}`,
+	/** Код учётной валюты ребра */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Параметры поиска кооператива-партнёра по домену узла */
+["FederationDiscoverPeerInput"]: {
+	/** Контрольный хэш собственного манифеста при парном закреплении */
+	customManifestHash?: string | undefined | null,
+	/** Домен или публичный адрес узла кооператива-партнёра */
+	domainOrUrl: string,
+	/** Режим проверки манифеста совместимости (по умолчанию — подписанный манифест АНО) */
+	manifestMode?: ResolverInputTypes["IntercoopManifestMode"] | undefined | null
+};
+	/** Сведения об узле партнёра, полученные по его домену с результатом первичной аттестации */
+["FederationDiscoveryResult"]: AliasType<{
+	/** Учётное имя кооператива-партнёра в цепи */
+	account?:boolean | `@${string}`,
+	/** Установленные федеративные приложения узла */
+	apps?:ResolverInputTypes["FederationAppDescriptor"],
+	/** Код причины отказа аттестации при наличии */
+	attestationReasonCode?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	chainId?:boolean | `@${string}`,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl?:boolean | `@${string}`,
+	/** Пройдена ли криптографическая аттестация системных контрактов */
+	level1Attested?:boolean | `@${string}`,
+	/** Является ли наш кооператив пайщиком-организацией у партнёра */
+	localIsMemberAtPeer?:boolean | `@${string}`,
+	/** Контрольный хэш активного манифеста совместимости */
+	manifestHash?:boolean | `@${string}`,
+	/** Режим проверки совместимости контрактов */
+	manifestMode?:boolean | `@${string}`,
+	/** Оформлено ли взаимное членство между кооперативами */
+	mutualMembership?:boolean | `@${string}`,
+	/** Реквизиты организации партнёра */
+	organization?:ResolverInputTypes["FederationOrgMeta"],
+	/** Является ли партнёр пайщиком-организацией нашего кооператива */
+	peerIsMemberLocally?:boolean | `@${string}`,
+	/** Максимальная поддерживаемая версия протокола обмена */
+	protocolMax?:boolean | `@${string}`,
+	/** Минимальная поддерживаемая версия протокола обмена */
+	protocolMin?:boolean | `@${string}`,
+	/** Адрес публичной ноды чтения блокчейн-подсети партнёра */
+	publicRpcUrl?:boolean | `@${string}`,
+	/** Работают ли оба кооператива в одной подсети */
+	sameChain?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Обращение к конкретному ребру федерации по ключу */
+["FederationEdgeKeyInput"]: {
+	/** Уникальный ключ федеративного ребра */
+	edgeKey: string
+};
+	/** Параметры подключения и аттестации прикладного приложения на активном ребре */
+["FederationEnableAppInput"]: {
+	/** Код подключаемого прикладного приложения */
+	app: string,
+	/** Согласованная версия формата обмена данными приложения */
+	dtoVersion: string,
+	/** Ключ активного федеративного ребра */
+	edgeKey: string,
+	/** Хэш подписанной оферты целевой потребительской программы */
+	offerDocHash: string
+};
+	/** Параметры фиксации подписанного обеими сторонами Акта сверки в цепи */
+["FederationFinalizeReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование закрываемого расчётного периода */
+	periodId: string
+};
+	/** Параметры вынесения паузы, возобновления или выхода из связи на Совет кооператива */
+["FederationGovernanceProposalInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Обоснование решения для повестки Совета */
+	reason?: string | undefined | null,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Сводка открытых операций и сальдо перед управленческим решением Совета */
+["FederationGovernanceSummary"]: AliasType<{
+	/** Количество активных незавершённых резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Выполнены ли условия для окончательного закрытия ребра */
+	canCloseLink?:boolean | `@${string}`,
+	/** Уникальный ключ ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Есть ли неразрешённое расхождение контрольного хэша книги */
+	hasUnresolvedMismatch?:boolean | `@${string}`,
+	/** Сумма входящих обязательств */
+	inboundBalance?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению или получению */
+	netBalance?:boolean | `@${string}`,
+	/** Сумма исходящих обязательств */
+	outboundBalance?:boolean | `@${string}`,
+	/** Текущее состояние связи */
+	status?:boolean | `@${string}`,
+	/** Код учётной валюты ребра */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Сводка и топология графа федерации для интерактивной карты */
+["FederationGraph"]: AliasType<{
+	/** Число активных прямых связей */
+	activeLinksCount?:boolean | `@${string}`,
+	/** Число связей в состоянии деградации */
+	degradedLinksCount?:boolean | `@${string}`,
+	/** Рёбра графа федерации */
+	edges?:ResolverInputTypes["FederationGraphEdge"],
+	/** Учётное имя текущего кооператива */
+	localAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети текущего кооператива */
+	localChainId?:boolean | `@${string}`,
+	/** Идентификатор текущего узла кооператива */
+	localNodeId?:boolean | `@${string}`,
+	/** Узлы графа федерации */
+	nodes?:ResolverInputTypes["FederationGraphNode"],
+	/** Число связей на паузе */
+	pausedLinksCount?:boolean | `@${string}`,
+	/** Число остановленных связей в процессе выхода */
+	suspendedLinksCount?:boolean | `@${string}`,
+	/** Количество активных двухфазных резервов */
+	totalActiveHolds?:boolean | `@${string}`,
+	/** Общее число узлов в связном графе федерации */
+	totalNodes?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Связь между двумя кооперативами на карте графа федерации */
+["FederationGraphEdge"]: AliasType<{
+	/** Актуальный вес клиринга по ребру */
+	clearingWeight?:boolean | `@${string}`,
+	/** Код причины деградации при наличии */
+	degradedReason?:boolean | `@${string}`,
+	/** Ключ прямого ребра нашего узла */
+	edgeKey?:boolean | `@${string}`,
+	/** Аттестованные приложения на ребре */
+	enabledApps?:boolean | `@${string}`,
+	/** Уникальный идентификатор ребра на карте графа */
+	id?:boolean | `@${string}`,
+	/** Входящие обязательства по ребру */
+	inboundBalance?:boolean | `@${string}`,
+	/** Признак прямого ребра текущего кооператива */
+	isDirect?:boolean | `@${string}`,
+	/** Задержка синхронизации по прямому ребру в секундах */
+	lagSeconds?:boolean | `@${string}`,
+	/** Лимит открытого сальдо по ребру */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Исходящие обязательства по ребру */
+	outboundBalance?:boolean | `@${string}`,
+	/** Согласованный диапазон версий протокола */
+	protocolRange?:boolean | `@${string}`,
+	/** Идентификатор исходного узла */
+	sourceNodeId?:boolean | `@${string}`,
+	/** Состояние ребра */
+	status?:boolean | `@${string}`,
+	/** Идентификатор целевого узла */
+	targetNodeId?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Смежный кооператив в объявлении топологии узла */
+["FederationGraphNeighbor"]: AliasType<{
+	/** Подключённые приложения на этом ребре */
+	apps?:boolean | `@${string}`,
+	/** Учётное имя кооператива-соседа */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети соседа */
+	peerChainId?:boolean | `@${string}`,
+	/** Состояние ребра с соседом */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Кооператив-участник на карте связного графа федерации */
+["FederationGraphNode"]: AliasType<{
+	/** Учётное имя кооператива */
+	account?:boolean | `@${string}`,
+	/** Время публикации объявления топологии */
+	announcedAt?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети кооператива */
+	chainId?:boolean | `@${string}`,
+	/** Признак текущего кооператива узла */
+	isLocal?:boolean | `@${string}`,
+	/** Прямые соседи узла в графе */
+	neighbors?:ResolverInputTypes["FederationGraphNeighbor"],
+	/** Уникальный идентификатор узла в формате подсеть:аккаунт */
+	nodeId?:boolean | `@${string}`,
+	/** Порядковый номер объявления состояния узла */
+	seq?:boolean | `@${string}`,
+	/** Отображаемое название кооператива */
+	shortName?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Параметры формирования двустороннего Акта сверки за расчётный период */
+["FederationInitiateReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Направить Акт сверки партнёру для встречного подписания сразу */
+	notifyPeer?: boolean | undefined | null,
+	/** Наименование закрываемого расчётного периода (например, 2026-12) */
+	periodId: string
+};
+	/** Условия отбора построчных записей обязательств по ребру */
+["FederationLedgerEntriesFilterInput"]: {
+	/** Отбор по коду приложения */
+	app?: string | undefined | null,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Идентификатор закрытого периода (если не указан — все записи ребра) */
+	periodId?: string | undefined | null
+};
+	/** Построчная запись обязательства в книге расчётов по ребру */
+["FederationLedgerEntry"]: AliasType<{
+	/** Сумма обязательства */
+	amount?:boolean | `@${string}`,
+	/** Прикладное приложение, породившее операцию */
+	app?:boolean | `@${string}`,
+	/** Номер блока подтверждения в цепи */
+	blockNum?:boolean | `@${string}`,
+	/** Дата и время отражения операции */
+	createdAt?:boolean | `@${string}`,
+	/** Направление обязательства */
+	direction?:boolean | `@${string}`,
+	/** Хэш подписанного первичного документа (АПП) */
+	docHash?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Бегущий контрольный хэш книги после данной записи */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Идентификатор исходной операции */
+	opRef?:boolean | `@${string}`,
+	/** Идентификатор закрытого расчётного периода */
+	reconcilePeriodId?:boolean | `@${string}`,
+	/** Порядковый номер записи в книге ребра */
+	seq?:boolean | `@${string}`,
+	/** Идентификатор транзакции в цепи */
+	trxId?:boolean | `@${string}`,
+	/** Код учётной валюты */
+	unit?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Федеративная связь (ребро) с кооперативом-партнёром */
+["FederationLink"]: AliasType<{
+	/** Количество активных временных резервов по ребру */
+	activeHoldsCount?:boolean | `@${string}`,
+	/** Учётное имя нашего кооператива */
+	coopname?:boolean | `@${string}`,
+	/** Актуальный вес клиринга с учётом временного затухания */
+	currentClearingWeight?:boolean | `@${string}`,
+	/** Время последнего пересчёта веса клиринга */
+	decayUpdatedAt?:boolean | `@${string}`,
+	/** Накопленный вес клиринга по состоянию последнего пересчёта */
+	decayedClearingVol?:boolean | `@${string}`,
+	/** Код причины деградации связи при наличии */
+	degradedReason?:boolean | `@${string}`,
+	/** Уникальный ключ ребра между двумя кооперативами */
+	edgeKey?:boolean | `@${string}`,
+	/** Перечень подключённых на ребре прикладных приложений */
+	enabledApps?:boolean | `@${string}`,
+	/** Адрес межкооперативного шлюза партнёра */
+	endpointUrl?:boolean | `@${string}`,
+	/** Наличие неразрешённого расхождения контрольного хэша книги */
+	hasLedgerMismatch?:boolean | `@${string}`,
+	/** Сумма входящих обязательств по ребру */
+	inboundBalance?:boolean | `@${string}`,
+	/** Задержка синхронизации репликации в секундах */
+	lagSeconds?:boolean | `@${string}`,
+	/** Время последней успешной аттестации */
+	lastAttestedAt?:boolean | `@${string}`,
+	/** Время последнего закрытия периода */
+	lastReconcileAt?:boolean | `@${string}`,
+	/** Хэш последнего подписанного Акта сверки */
+	lastReconcileHash?:boolean | `@${string}`,
+	/** Бегущий контрольный хэш книги обязательств по ребру */
+	ledgerChainHash?:boolean | `@${string}`,
+	/** Порядковый номер последней записи обязательства */
+	ledgerSeq?:boolean | `@${string}`,
+	/** Идентификатор записи связи в реестре цепи */
+	linkId?:boolean | `@${string}`,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash?:boolean | `@${string}`,
+	/** Режим проверки совместимости контрактов */
+	manifestMode?:boolean | `@${string}`,
+	/** Согласованный лимит открытого сальдо по ребру */
+	openBalanceLimit?:boolean | `@${string}`,
+	/** Сумма исходящих обязательств по ребру */
+	outboundBalance?:boolean | `@${string}`,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount?:boolean | `@${string}`,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId?:boolean | `@${string}`,
+	/** Реквизиты организации партнёра */
+	peerOrgMeta?:ResolverInputTypes["FederationOrgMeta"],
+	/** Адрес ноды чтения подсети партнёра */
+	peerRpcUrl?:boolean | `@${string}`,
+	/** Максимальная согласованная версия протокола */
+	protocolMax?:boolean | `@${string}`,
+	/** Минимальная согласованная версия протокола */
+	protocolMin?:boolean | `@${string}`,
+	/** Текущее состояние федеративной связи */
+	status?:boolean | `@${string}`,
+	/** Момент начала недоступности узла партнёра */
+	unreachableSince?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Условия отбора федеративных связей */
+["FederationLinksFilterInput"]: {
+	/** Отбор по коду подключённого приложения */
+	app?: string | undefined | null,
+	/** Поиск по имени аккаунта или названию кооператива */
+	search?: string | undefined | null,
+	/** Отбор по состоянию связи */
+	status?: ResolverInputTypes["IntercoopLinkStatus"] | undefined | null
+};
+	/** Реквизиты организации кооператива-партнёра */
+["FederationOrgMeta"]: AliasType<{
+	/** Полное наименование кооператива */
+	fullName?:boolean | `@${string}`,
+	/** ИНН организации */
+	inn?:boolean | `@${string}`,
+	/** Юрисдикция кооператива */
+	jurisdiction?:boolean | `@${string}`,
+	/** ОГРН организации */
+	ogrn?:boolean | `@${string}`,
+	/** Краткое наименование кооператива */
+	shortName?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Параметры предложения о создании федеративной связи для вынесения на Совет */
+["FederationProposeLinkInput"]: {
+	/** Код государственной учётной валюты ребра (например, RUB) */
+	accountingUnit: string,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки манифеста совместимости */
+	manifestMode: ResolverInputTypes["IntercoopManifestMode"],
+	/** Сумма лимита открытого сальдо (0 — режим предоплаты) */
+	openBalanceLimitAmount: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Адрес публичной ноды чтения подсети партнёра */
+	peerRpcUrl: string,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Результат формирования или фиксации Акта сверки за расчётный период */
+["FederationReconcileActionResult"]: AliasType<{
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Подтверждён ли обмен Актом сверки с узлом партнёра */
+	peerAccepted?:boolean | `@${string}`,
+	/** Наименование расчётного периода */
+	periodId?:boolean | `@${string}`,
+	/** Хэш подписанного Акта сверки */
+	reconcileActHash?:boolean | `@${string}`,
+	/** Состояние периода после операции */
+	status?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Расчётный период, двусторонний Акт сверки и отметка банковского погашения */
+["FederationReconciliation"]: AliasType<{
+	/** Дата создания записи сверки */
+	createdAt?:boolean | `@${string}`,
+	/** Ключ федеративного ребра */
+	edgeKey?:boolean | `@${string}`,
+	/** Контрольный бегущий хэш книги на конец периода */
+	expectedLedgerHash?:boolean | `@${string}`,
+	/** Начальный порядковый номер операций периода */
+	fromSeq?:boolean | `@${string}`,
+	/** Идентификатор записи сверки */
+	id?:boolean | `@${string}`,
+	/** Итого входящих обязательств за период */
+	inboundTotal?:boolean | `@${string}`,
+	/** Нетто-сальдо к перечислению после взаимозачёта */
+	netAmount?:boolean | `@${string}`,
+	/** Итого исходящих обязательств за период */
+	outboundTotal?:boolean | `@${string}`,
+	/** Наименование расчётного периода */
+	periodId?:boolean | `@${string}`,
+	/** Хэш подписанного двустороннего Акта сверки */
+	reconcileActHash?:boolean | `@${string}`,
+	/** Дата подтверждения банковского погашения */
+	settledAt?:boolean | `@${string}`,
+	/** Реквизиты банковского платёжного поручения */
+	settlementReference?:boolean | `@${string}`,
+	/** Состояние сверки периода */
+	status?:boolean | `@${string}`,
+	/** Конечный порядковый номер операций периода */
+	toSeq?:boolean | `@${string}`,
+	/** Код учётной валюты */
+	unit?:boolean | `@${string}`,
+	/** Дата последнего обновления записи сверки */
+	updatedAt?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Условия отбора расчётных периодов и Актов сверки по ребру */
+["FederationReconciliationFilterInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Отбор по состоянию периода */
+	status?: ResolverInputTypes["IntercoopReconciliationStatus"] | undefined | null
+};
+	/** Реквизиты банковского погашения нетто-сальдо по закрытому расчётному периоду */
+["FederationRecordSettlementInput"]: {
+	/** Сумма банковского погашения */
+	amount: string,
+	/** Направление банковского платежа */
+	direction: ResolverInputTypes["IntercoopObligationDirection"],
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Номер и дата банковского платёжного поручения */
+	settlementReference: string,
+	/** Код учётной валюты платежа */
+	unit: string
+};
+	/** Режим расчётов по ребру: предоплата или клиринговый лимит */
+["IntercoopClearingLimitMode"]:IntercoopClearingLimitMode;
+	/** Состояние федеративной связи между кооперативами */
+["IntercoopLinkStatus"]:IntercoopLinkStatus;
+	/** Режим проверки совместимости смарт-контрактов партнёра */
+["IntercoopManifestMode"]:IntercoopManifestMode;
+	/** Направление встречного обязательства или банковского погашения */
+["IntercoopObligationDirection"]:IntercoopObligationDirection;
+	/** Состояние расчётного периода и Акта сверки по ребру */
+["IntercoopReconciliationStatus"]:IntercoopReconciliationStatus;
+	["PaginatedFederationLedgerEntriesPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["FederationLedgerEntry"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["PaginatedFederationLinksPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["FederationLink"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	["PaginatedFederationReconciliationsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["FederationReconciliation"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+}
 
 export type ModelTypes = {
     ["AccessGrant"]: {
@@ -39897,6 +41002,27 @@ export type ModelTypes = {
 	sberpollTestConnection: ModelTypes["SberpollTestConnectionResult"],
 	sberpollTriggerSync: ModelTypes["SberpollSyncResult"],
 	sberpollUploadCertificate: ModelTypes["SberpollStatus"],
+
+	/** Завершить закрытие остановленного ребра после обнуления сальдо и подписания Акта сверки */
+	federationCloseLink: ModelTypes["FederationActionResult"],
+	/** Подключить и аттестовать прикладное приложение на активном ребре федерации */
+	federationEnableApp: ModelTypes["FederationActionResult"],
+	/** Зафиксировать двусторонне подписанный Акт сверки в блокчейне и закрыть период */
+	federationFinalizeReconciliation: ModelTypes["FederationReconcileActionResult"],
+	/** Сформировать и подписать единый двусторонний Акт сверки за расчётный период */
+	federationInitiateReconciliation: ModelTypes["FederationReconcileActionResult"],
+	/** Вынести предложение о создании федеративной связи с параметрами валюты и лимита на Совет */
+	federationProposeLink: ModelTypes["FederationActionResult"],
+	/** Вынести временную паузу федеративной связи на голосование Совета */
+	federationProposePause: ModelTypes["FederationActionResult"],
+	/** Вынести возобновление работы федеративной связи на голосование Совета */
+	federationProposeResume: ModelTypes["FederationActionResult"],
+	/** Вынести окончательный выход из федеративной связи на голосование Совета */
+	federationProposeSuspend: ModelTypes["FederationActionResult"],
+	/** Провести внеочередную криптографическую переаттестацию контрактов партнёра по ребру */
+	federationRecheckAttestation: ModelTypes["FederationActionResult"],
+	/** Зафиксировать реквизиты банковского погашения нетто-сальдо по закрытому периоду */
+	federationRecordBankSettlement: ModelTypes["FederationReconcileActionResult"],
 };
 	["NodeSyncOutage"]:NodeSyncOutage;
 	/** Насколько узел кооператива отстал от цепи и когда догонит */
@@ -42231,6 +43357,23 @@ export type ModelTypes = {
 	verificationReviews: Array<ModelTypes["VerificationReview"]>
 	sberpollStatus: ModelTypes["SberpollStatus"],
 	sberpollUnmatchedTransactions: ModelTypes["PaginatedSberpollUnmatchedTransactions"],
+
+	/** Получить он-чейн остатки, вес клиринга и статус целостности книги по выбранному ребру */
+	federationClearingSummary: ModelTypes["FederationClearingSummary"],
+	/** Выполнить поиск кооператива-партнёра по домену, первичную аттестацию и проверку взаимного членства */
+	federationDiscoverPeer: ModelTypes["FederationDiscoveryResult"],
+	/** Получить сводку открытых операций и сальдо ребра перед решением Совета */
+	federationGovernanceSummary: ModelTypes["FederationGovernanceSummary"],
+	/** Получить актуальную карту графа федерации, узлы, рёбра и сводные показатели */
+	federationGraph: ModelTypes["FederationGraph"],
+	/** Получить постраничную расшифровку операций и ссылок на первичные документы по ребру */
+	federationLedgerEntries: ModelTypes["PaginatedFederationLedgerEntriesPaginationResult"],
+	/** Получить подробные сведения о федеративной связи по ключу ребра */
+	federationLink?: ModelTypes["FederationLink"] | undefined | null,
+	/** Получить постраничный список федеративных связей кооператива */
+	federationLinks: ModelTypes["PaginatedFederationLinksPaginationResult"],
+	/** Получить постраничный список расчётных периодов и Актов сверки по ребру */
+	federationReconciliations: ModelTypes["PaginatedFederationReconciliationsPaginationResult"],
 };
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: {
@@ -44708,7 +45851,508 @@ export type ModelTypes = {
 	/** Пароль от контейнера сертификата .p12 */
 	passphrase: string
 };
-    }
+    
+	/** Результат выполнения управленческого действия по федеративной связи */
+["FederationActionResult"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Пояснение к результату действия */
+	message?: string | undefined | null,
+	/** Состояние связи после выполнения действия */
+	status: ModelTypes["IntercoopLinkStatus"],
+	/** Идентификатор транзакции в блокчейне */
+	transactionId?: string | undefined | null
+};
+	/** Подключённое на узле федеративное приложение и поддерживаемые версии обмена */
+["FederationAppDescriptor"]: {
+		/** Код прикладного приложения */
+	app: string,
+	/** Поддерживаемые версии формата обмена данными */
+	dtoVersions: Array<string>
+};
+	/** Агрегированные он-чейн показатели клиринга и сверки по выбранному ребру */
+["FederationClearingSummary"]: {
+		/** Количество активных резервов по ребру */
+	activeHoldsCount: number,
+	/** Доступный лимит для новых исходящих операций */
+	availableOutboundLimit: string,
+	/** Актуальный экспоненциально затухающий вес клиринга */
+	clearingWeight: string,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Есть ли расхождение контрольного хэша, блокирующее закрытие периода */
+	hasUnresolvedMismatch: boolean,
+	/** Текущий он-чейн остаток входящих обязательств */
+	inboundBalance: string,
+	/** Текущий бегущий контрольный хэш книги обязательств */
+	ledgerChainHash: string,
+	/** Порядковый номер последней записи обязательств */
+	ledgerSeq: string,
+	/** Режим расчётов: предоплата или клиринг */
+	limitMode: ModelTypes["IntercoopClearingLimitMode"],
+	/** Нетто-сальдо к перечислению за открытый период */
+	netAmount: string,
+	/** Направление нетто-сальдо открытого периода */
+	netDirection?: ModelTypes["IntercoopObligationDirection"] | undefined | null,
+	/** Сумма встречных обязательств к автоматическому зачёту за открытый период */
+	offsetAmount: string,
+	/** Установленный лимит открытого сальдо */
+	openBalanceLimit: string,
+	/** Текущий он-чейн остаток исходящих обязательств */
+	outboundBalance: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Код учётной валюты ребра */
+	unit: string
+};
+	/** Параметры поиска кооператива-партнёра по домену узла */
+["FederationDiscoverPeerInput"]: {
+	/** Контрольный хэш собственного манифеста при парном закреплении */
+	customManifestHash?: string | undefined | null,
+	/** Домен или публичный адрес узла кооператива-партнёра */
+	domainOrUrl: string,
+	/** Режим проверки манифеста совместимости (по умолчанию — подписанный манифест АНО) */
+	manifestMode?: ModelTypes["IntercoopManifestMode"] | undefined | null
+};
+	/** Сведения об узле партнёра, полученные по его домену с результатом первичной аттестации */
+["FederationDiscoveryResult"]: {
+		/** Учётное имя кооператива-партнёра в цепи */
+	account: string,
+	/** Установленные федеративные приложения узла */
+	apps: Array<ModelTypes["FederationAppDescriptor"]>,
+	/** Код причины отказа аттестации при наличии */
+	attestationReasonCode?: string | undefined | null,
+	/** Идентификатор блокчейн-подсети партнёра */
+	chainId: string,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string,
+	/** Пройдена ли криптографическая аттестация системных контрактов */
+	level1Attested: boolean,
+	/** Является ли наш кооператив пайщиком-организацией у партнёра */
+	localIsMemberAtPeer: boolean,
+	/** Контрольный хэш активного манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки совместимости контрактов */
+	manifestMode: ModelTypes["IntercoopManifestMode"],
+	/** Оформлено ли взаимное членство между кооперативами */
+	mutualMembership: boolean,
+	/** Реквизиты организации партнёра */
+	organization?: ModelTypes["FederationOrgMeta"] | undefined | null,
+	/** Является ли партнёр пайщиком-организацией нашего кооператива */
+	peerIsMemberLocally: boolean,
+	/** Максимальная поддерживаемая версия протокола обмена */
+	protocolMax: number,
+	/** Минимальная поддерживаемая версия протокола обмена */
+	protocolMin: number,
+	/** Адрес публичной ноды чтения блокчейн-подсети партнёра */
+	publicRpcUrl: string,
+	/** Работают ли оба кооператива в одной подсети */
+	sameChain: boolean
+};
+	/** Обращение к конкретному ребру федерации по ключу */
+["FederationEdgeKeyInput"]: {
+	/** Уникальный ключ федеративного ребра */
+	edgeKey: string
+};
+	/** Параметры подключения и аттестации прикладного приложения на активном ребре */
+["FederationEnableAppInput"]: {
+	/** Код подключаемого прикладного приложения */
+	app: string,
+	/** Согласованная версия формата обмена данными приложения */
+	dtoVersion: string,
+	/** Ключ активного федеративного ребра */
+	edgeKey: string,
+	/** Хэш подписанной оферты целевой потребительской программы */
+	offerDocHash: string
+};
+	/** Параметры фиксации подписанного обеими сторонами Акта сверки в цепи */
+["FederationFinalizeReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование закрываемого расчётного периода */
+	periodId: string
+};
+	/** Параметры вынесения паузы, возобновления или выхода из связи на Совет кооператива */
+["FederationGovernanceProposalInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Обоснование решения для повестки Совета */
+	reason?: string | undefined | null,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Сводка открытых операций и сальдо перед управленческим решением Совета */
+["FederationGovernanceSummary"]: {
+		/** Количество активных незавершённых резервов по ребру */
+	activeHoldsCount: number,
+	/** Выполнены ли условия для окончательного закрытия ребра */
+	canCloseLink: boolean,
+	/** Уникальный ключ ребра */
+	edgeKey: string,
+	/** Есть ли неразрешённое расхождение контрольного хэша книги */
+	hasUnresolvedMismatch: boolean,
+	/** Сумма входящих обязательств */
+	inboundBalance: string,
+	/** Нетто-сальдо к перечислению или получению */
+	netBalance: string,
+	/** Сумма исходящих обязательств */
+	outboundBalance: string,
+	/** Текущее состояние связи */
+	status: ModelTypes["IntercoopLinkStatus"],
+	/** Код учётной валюты ребра */
+	unit: string
+};
+	/** Сводка и топология графа федерации для интерактивной карты */
+["FederationGraph"]: {
+		/** Число активных прямых связей */
+	activeLinksCount: number,
+	/** Число связей в состоянии деградации */
+	degradedLinksCount: number,
+	/** Рёбра графа федерации */
+	edges: Array<ModelTypes["FederationGraphEdge"]>,
+	/** Учётное имя текущего кооператива */
+	localAccount: string,
+	/** Идентификатор блокчейн-подсети текущего кооператива */
+	localChainId: string,
+	/** Идентификатор текущего узла кооператива */
+	localNodeId: string,
+	/** Узлы графа федерации */
+	nodes: Array<ModelTypes["FederationGraphNode"]>,
+	/** Число связей на паузе */
+	pausedLinksCount: number,
+	/** Число остановленных связей в процессе выхода */
+	suspendedLinksCount: number,
+	/** Количество активных двухфазных резервов */
+	totalActiveHolds: number,
+	/** Общее число узлов в связном графе федерации */
+	totalNodes: number
+};
+	/** Связь между двумя кооперативами на карте графа федерации */
+["FederationGraphEdge"]: {
+		/** Актуальный вес клиринга по ребру */
+	clearingWeight?: string | undefined | null,
+	/** Код причины деградации при наличии */
+	degradedReason?: string | undefined | null,
+	/** Ключ прямого ребра нашего узла */
+	edgeKey?: string | undefined | null,
+	/** Аттестованные приложения на ребре */
+	enabledApps: Array<string>,
+	/** Уникальный идентификатор ребра на карте графа */
+	id: string,
+	/** Входящие обязательства по ребру */
+	inboundBalance?: string | undefined | null,
+	/** Признак прямого ребра текущего кооператива */
+	isDirect: boolean,
+	/** Задержка синхронизации по прямому ребру в секундах */
+	lagSeconds?: number | undefined | null,
+	/** Лимит открытого сальдо по ребру */
+	openBalanceLimit?: string | undefined | null,
+	/** Исходящие обязательства по ребру */
+	outboundBalance?: string | undefined | null,
+	/** Согласованный диапазон версий протокола */
+	protocolRange?: string | undefined | null,
+	/** Идентификатор исходного узла */
+	sourceNodeId: string,
+	/** Состояние ребра */
+	status: ModelTypes["IntercoopLinkStatus"],
+	/** Идентификатор целевого узла */
+	targetNodeId: string
+};
+	/** Смежный кооператив в объявлении топологии узла */
+["FederationGraphNeighbor"]: {
+		/** Подключённые приложения на этом ребре */
+	apps: Array<string>,
+	/** Учётное имя кооператива-соседа */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети соседа */
+	peerChainId: string,
+	/** Состояние ребра с соседом */
+	status: ModelTypes["IntercoopLinkStatus"]
+};
+	/** Кооператив-участник на карте связного графа федерации */
+["FederationGraphNode"]: {
+		/** Учётное имя кооператива */
+	account: string,
+	/** Время публикации объявления топологии */
+	announcedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Идентификатор блокчейн-подсети кооператива */
+	chainId: string,
+	/** Признак текущего кооператива узла */
+	isLocal: boolean,
+	/** Прямые соседи узла в графе */
+	neighbors: Array<ModelTypes["FederationGraphNeighbor"]>,
+	/** Уникальный идентификатор узла в формате подсеть:аккаунт */
+	nodeId: string,
+	/** Порядковый номер объявления состояния узла */
+	seq: string,
+	/** Отображаемое название кооператива */
+	shortName?: string | undefined | null
+};
+	/** Параметры формирования двустороннего Акта сверки за расчётный период */
+["FederationInitiateReconciliationInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Направить Акт сверки партнёру для встречного подписания сразу */
+	notifyPeer?: boolean | undefined | null,
+	/** Наименование закрываемого расчётного периода (например, 2026-12) */
+	periodId: string
+};
+	/** Условия отбора построчных записей обязательств по ребру */
+["FederationLedgerEntriesFilterInput"]: {
+	/** Отбор по коду приложения */
+	app?: string | undefined | null,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Идентификатор закрытого периода (если не указан — все записи ребра) */
+	periodId?: string | undefined | null
+};
+	/** Построчная запись обязательства в книге расчётов по ребру */
+["FederationLedgerEntry"]: {
+		/** Сумма обязательства */
+	amount: string,
+	/** Прикладное приложение, породившее операцию */
+	app: string,
+	/** Номер блока подтверждения в цепи */
+	blockNum?: number | undefined | null,
+	/** Дата и время отражения операции */
+	createdAt: ModelTypes["DateTime"],
+	/** Направление обязательства */
+	direction: ModelTypes["IntercoopObligationDirection"],
+	/** Хэш подписанного первичного документа (АПП) */
+	docHash: string,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Бегущий контрольный хэш книги после данной записи */
+	ledgerChainHash: string,
+	/** Идентификатор исходной операции */
+	opRef: string,
+	/** Идентификатор закрытого расчётного периода */
+	reconcilePeriodId?: string | undefined | null,
+	/** Порядковый номер записи в книге ребра */
+	seq: string,
+	/** Идентификатор транзакции в цепи */
+	trxId?: string | undefined | null,
+	/** Код учётной валюты */
+	unit: string
+};
+	/** Федеративная связь (ребро) с кооперативом-партнёром */
+["FederationLink"]: {
+		/** Количество активных временных резервов по ребру */
+	activeHoldsCount: number,
+	/** Учётное имя нашего кооператива */
+	coopname: string,
+	/** Актуальный вес клиринга с учётом временного затухания */
+	currentClearingWeight: string,
+	/** Время последнего пересчёта веса клиринга */
+	decayUpdatedAt?: string | undefined | null,
+	/** Накопленный вес клиринга по состоянию последнего пересчёта */
+	decayedClearingVol: string,
+	/** Код причины деградации связи при наличии */
+	degradedReason?: string | undefined | null,
+	/** Уникальный ключ ребра между двумя кооперативами */
+	edgeKey: string,
+	/** Перечень подключённых на ребре прикладных приложений */
+	enabledApps: Array<string>,
+	/** Адрес межкооперативного шлюза партнёра */
+	endpointUrl?: string | undefined | null,
+	/** Наличие неразрешённого расхождения контрольного хэша книги */
+	hasLedgerMismatch: boolean,
+	/** Сумма входящих обязательств по ребру */
+	inboundBalance: string,
+	/** Задержка синхронизации репликации в секундах */
+	lagSeconds?: number | undefined | null,
+	/** Время последней успешной аттестации */
+	lastAttestedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Время последнего закрытия периода */
+	lastReconcileAt?: string | undefined | null,
+	/** Хэш последнего подписанного Акта сверки */
+	lastReconcileHash?: string | undefined | null,
+	/** Бегущий контрольный хэш книги обязательств по ребру */
+	ledgerChainHash: string,
+	/** Порядковый номер последней записи обязательства */
+	ledgerSeq: string,
+	/** Идентификатор записи связи в реестре цепи */
+	linkId?: string | undefined | null,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки совместимости контрактов */
+	manifestMode: ModelTypes["IntercoopManifestMode"],
+	/** Согласованный лимит открытого сальдо по ребру */
+	openBalanceLimit: string,
+	/** Сумма исходящих обязательств по ребру */
+	outboundBalance: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Реквизиты организации партнёра */
+	peerOrgMeta?: ModelTypes["FederationOrgMeta"] | undefined | null,
+	/** Адрес ноды чтения подсети партнёра */
+	peerRpcUrl?: string | undefined | null,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number,
+	/** Текущее состояние федеративной связи */
+	status: ModelTypes["IntercoopLinkStatus"],
+	/** Момент начала недоступности узла партнёра */
+	unreachableSince?: ModelTypes["DateTime"] | undefined | null
+};
+	/** Условия отбора федеративных связей */
+["FederationLinksFilterInput"]: {
+	/** Отбор по коду подключённого приложения */
+	app?: string | undefined | null,
+	/** Поиск по имени аккаунта или названию кооператива */
+	search?: string | undefined | null,
+	/** Отбор по состоянию связи */
+	status?: ModelTypes["IntercoopLinkStatus"] | undefined | null
+};
+	/** Реквизиты организации кооператива-партнёра */
+["FederationOrgMeta"]: {
+		/** Полное наименование кооператива */
+	fullName?: string | undefined | null,
+	/** ИНН организации */
+	inn?: string | undefined | null,
+	/** Юрисдикция кооператива */
+	jurisdiction?: string | undefined | null,
+	/** ОГРН организации */
+	ogrn?: string | undefined | null,
+	/** Краткое наименование кооператива */
+	shortName?: string | undefined | null
+};
+	/** Параметры предложения о создании федеративной связи для вынесения на Совет */
+["FederationProposeLinkInput"]: {
+	/** Код государственной учётной валюты ребра (например, RUB) */
+	accountingUnit: string,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки манифеста совместимости */
+	manifestMode: ModelTypes["IntercoopManifestMode"],
+	/** Сумма лимита открытого сальдо (0 — режим предоплаты) */
+	openBalanceLimitAmount: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Адрес публичной ноды чтения подсети партнёра */
+	peerRpcUrl: string,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Результат формирования или фиксации Акта сверки за расчётный период */
+["FederationReconcileActionResult"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Подтверждён ли обмен Актом сверки с узлом партнёра */
+	peerAccepted: boolean,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Хэш подписанного Акта сверки */
+	reconcileActHash?: string | undefined | null,
+	/** Состояние периода после операции */
+	status: ModelTypes["IntercoopReconciliationStatus"]
+};
+	/** Расчётный период, двусторонний Акт сверки и отметка банковского погашения */
+["FederationReconciliation"]: {
+		/** Дата создания записи сверки */
+	createdAt: ModelTypes["DateTime"],
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Контрольный бегущий хэш книги на конец периода */
+	expectedLedgerHash: string,
+	/** Начальный порядковый номер операций периода */
+	fromSeq: string,
+	/** Идентификатор записи сверки */
+	id: string,
+	/** Итого входящих обязательств за период */
+	inboundTotal: string,
+	/** Нетто-сальдо к перечислению после взаимозачёта */
+	netAmount: string,
+	/** Итого исходящих обязательств за период */
+	outboundTotal: string,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Хэш подписанного двустороннего Акта сверки */
+	reconcileActHash?: string | undefined | null,
+	/** Дата подтверждения банковского погашения */
+	settledAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Реквизиты банковского платёжного поручения */
+	settlementReference?: string | undefined | null,
+	/** Состояние сверки периода */
+	status: ModelTypes["IntercoopReconciliationStatus"],
+	/** Конечный порядковый номер операций периода */
+	toSeq: string,
+	/** Код учётной валюты */
+	unit: string,
+	/** Дата последнего обновления записи сверки */
+	updatedAt: ModelTypes["DateTime"]
+};
+	/** Условия отбора расчётных периодов и Актов сверки по ребру */
+["FederationReconciliationFilterInput"]: {
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Отбор по состоянию периода */
+	status?: ModelTypes["IntercoopReconciliationStatus"] | undefined | null
+};
+	/** Реквизиты банковского погашения нетто-сальдо по закрытому расчётному периоду */
+["FederationRecordSettlementInput"]: {
+	/** Сумма банковского погашения */
+	amount: string,
+	/** Направление банковского платежа */
+	direction: ModelTypes["IntercoopObligationDirection"],
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Номер и дата банковского платёжного поручения */
+	settlementReference: string,
+	/** Код учётной валюты платежа */
+	unit: string
+};
+	["IntercoopClearingLimitMode"]:IntercoopClearingLimitMode;
+	["IntercoopLinkStatus"]:IntercoopLinkStatus;
+	["IntercoopManifestMode"]:IntercoopManifestMode;
+	["IntercoopObligationDirection"]:IntercoopObligationDirection;
+	["IntercoopReconciliationStatus"]:IntercoopReconciliationStatus;
+	["PaginatedFederationLedgerEntriesPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["FederationLedgerEntry"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	["PaginatedFederationLinksPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["FederationLink"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	["PaginatedFederationReconciliationsPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["FederationReconciliation"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+}
 
 export type GraphQLTypes = {
     // ------------------------------------------------------;
@@ -54853,6 +56497,27 @@ export type GraphQLTypes = {
 	sberpollTestConnection: GraphQLTypes["SberpollTestConnectionResult"],
 	sberpollTriggerSync: GraphQLTypes["SberpollSyncResult"],
 	sberpollUploadCertificate: GraphQLTypes["SberpollStatus"],
+
+	/** Завершить закрытие остановленного ребра после обнуления сальдо и подписания Акта сверки */
+	federationCloseLink: GraphQLTypes["FederationActionResult"],
+	/** Подключить и аттестовать прикладное приложение на активном ребре федерации */
+	federationEnableApp: GraphQLTypes["FederationActionResult"],
+	/** Зафиксировать двусторонне подписанный Акт сверки в блокчейне и закрыть период */
+	federationFinalizeReconciliation: GraphQLTypes["FederationReconcileActionResult"],
+	/** Сформировать и подписать единый двусторонний Акт сверки за расчётный период */
+	federationInitiateReconciliation: GraphQLTypes["FederationReconcileActionResult"],
+	/** Вынести предложение о создании федеративной связи с параметрами валюты и лимита на Совет */
+	federationProposeLink: GraphQLTypes["FederationActionResult"],
+	/** Вынести временную паузу федеративной связи на голосование Совета */
+	federationProposePause: GraphQLTypes["FederationActionResult"],
+	/** Вынести возобновление работы федеративной связи на голосование Совета */
+	federationProposeResume: GraphQLTypes["FederationActionResult"],
+	/** Вынести окончательный выход из федеративной связи на голосование Совета */
+	federationProposeSuspend: GraphQLTypes["FederationActionResult"],
+	/** Провести внеочередную криптографическую переаттестацию контрактов партнёра по ребру */
+	federationRecheckAttestation: GraphQLTypes["FederationActionResult"],
+	/** Зафиксировать реквизиты банковского погашения нетто-сальдо по закрытому периоду */
+	federationRecordBankSettlement: GraphQLTypes["FederationReconcileActionResult"],
 };
 	/** Причина отсутствия связи с цепью */
 ["NodeSyncOutage"]: NodeSyncOutage;
@@ -57427,6 +59092,23 @@ export type GraphQLTypes = {
 	['...on Query']: Omit<GraphQLTypes["Query"], "...on Query">
 	sberpollStatus: GraphQLTypes["SberpollStatus"],
 	sberpollUnmatchedTransactions: GraphQLTypes["PaginatedSberpollUnmatchedTransactions"],
+
+	/** Получить он-чейн остатки, вес клиринга и статус целостности книги по выбранному ребру */
+	federationClearingSummary: GraphQLTypes["FederationClearingSummary"],
+	/** Выполнить поиск кооператива-партнёра по домену, первичную аттестацию и проверку взаимного членства */
+	federationDiscoverPeer: GraphQLTypes["FederationDiscoveryResult"],
+	/** Получить сводку открытых операций и сальдо ребра перед решением Совета */
+	federationGovernanceSummary: GraphQLTypes["FederationGovernanceSummary"],
+	/** Получить актуальную карту графа федерации, узлы, рёбра и сводные показатели */
+	federationGraph: GraphQLTypes["FederationGraph"],
+	/** Получить постраничную расшифровку операций и ссылок на первичные документы по ребру */
+	federationLedgerEntries: GraphQLTypes["PaginatedFederationLedgerEntriesPaginationResult"],
+	/** Получить подробные сведения о федеративной связи по ключу ребра */
+	federationLink?: GraphQLTypes["FederationLink"] | undefined | null,
+	/** Получить постраничный список федеративных связей кооператива */
+	federationLinks: GraphQLTypes["PaginatedFederationLinksPaginationResult"],
+	/** Получить постраничный список расчётных периодов и Актов сверки по ребру */
+	federationReconciliations: GraphQLTypes["PaginatedFederationReconciliationsPaginationResult"],
 };
 	/** Вопрос повестки собрания с результатами голосования */
 ["Question"]: {
@@ -60086,7 +61768,547 @@ export type GraphQLTypes = {
 	/** Пароль от контейнера сертификата .p12 */
 	passphrase: string
 };
-    }
+    
+	/** Результат выполнения управленческого действия по федеративной связи */
+["FederationActionResult"]: {
+	__typename: "FederationActionResult",
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Пояснение к результату действия */
+	message?: string | undefined | null,
+	/** Состояние связи после выполнения действия */
+	status: GraphQLTypes["IntercoopLinkStatus"],
+	/** Идентификатор транзакции в блокчейне */
+	transactionId?: string | undefined | null,
+	['...on FederationActionResult']: Omit<GraphQLTypes["FederationActionResult"], "...on FederationActionResult">
+};
+	/** Подключённое на узле федеративное приложение и поддерживаемые версии обмена */
+["FederationAppDescriptor"]: {
+	__typename: "FederationAppDescriptor",
+	/** Код прикладного приложения */
+	app: string,
+	/** Поддерживаемые версии формата обмена данными */
+	dtoVersions: Array<string>,
+	['...on FederationAppDescriptor']: Omit<GraphQLTypes["FederationAppDescriptor"], "...on FederationAppDescriptor">
+};
+	/** Агрегированные он-чейн показатели клиринга и сверки по выбранному ребру */
+["FederationClearingSummary"]: {
+	__typename: "FederationClearingSummary",
+	/** Количество активных резервов по ребру */
+	activeHoldsCount: number,
+	/** Доступный лимит для новых исходящих операций */
+	availableOutboundLimit: string,
+	/** Актуальный экспоненциально затухающий вес клиринга */
+	clearingWeight: string,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Есть ли расхождение контрольного хэша, блокирующее закрытие периода */
+	hasUnresolvedMismatch: boolean,
+	/** Текущий он-чейн остаток входящих обязательств */
+	inboundBalance: string,
+	/** Текущий бегущий контрольный хэш книги обязательств */
+	ledgerChainHash: string,
+	/** Порядковый номер последней записи обязательств */
+	ledgerSeq: string,
+	/** Режим расчётов: предоплата или клиринг */
+	limitMode: GraphQLTypes["IntercoopClearingLimitMode"],
+	/** Нетто-сальдо к перечислению за открытый период */
+	netAmount: string,
+	/** Направление нетто-сальдо открытого периода */
+	netDirection?: GraphQLTypes["IntercoopObligationDirection"] | undefined | null,
+	/** Сумма встречных обязательств к автоматическому зачёту за открытый период */
+	offsetAmount: string,
+	/** Установленный лимит открытого сальдо */
+	openBalanceLimit: string,
+	/** Текущий он-чейн остаток исходящих обязательств */
+	outboundBalance: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Код учётной валюты ребра */
+	unit: string,
+	['...on FederationClearingSummary']: Omit<GraphQLTypes["FederationClearingSummary"], "...on FederationClearingSummary">
+};
+	/** Параметры поиска кооператива-партнёра по домену узла */
+["FederationDiscoverPeerInput"]: {
+		/** Контрольный хэш собственного манифеста при парном закреплении */
+	customManifestHash?: string | undefined | null,
+	/** Домен или публичный адрес узла кооператива-партнёра */
+	domainOrUrl: string,
+	/** Режим проверки манифеста совместимости (по умолчанию — подписанный манифест АНО) */
+	manifestMode?: GraphQLTypes["IntercoopManifestMode"] | undefined | null
+};
+	/** Сведения об узле партнёра, полученные по его домену с результатом первичной аттестации */
+["FederationDiscoveryResult"]: {
+	__typename: "FederationDiscoveryResult",
+	/** Учётное имя кооператива-партнёра в цепи */
+	account: string,
+	/** Установленные федеративные приложения узла */
+	apps: Array<GraphQLTypes["FederationAppDescriptor"]>,
+	/** Код причины отказа аттестации при наличии */
+	attestationReasonCode?: string | undefined | null,
+	/** Идентификатор блокчейн-подсети партнёра */
+	chainId: string,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string,
+	/** Пройдена ли криптографическая аттестация системных контрактов */
+	level1Attested: boolean,
+	/** Является ли наш кооператив пайщиком-организацией у партнёра */
+	localIsMemberAtPeer: boolean,
+	/** Контрольный хэш активного манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки совместимости контрактов */
+	manifestMode: GraphQLTypes["IntercoopManifestMode"],
+	/** Оформлено ли взаимное членство между кооперативами */
+	mutualMembership: boolean,
+	/** Реквизиты организации партнёра */
+	organization?: GraphQLTypes["FederationOrgMeta"] | undefined | null,
+	/** Является ли партнёр пайщиком-организацией нашего кооператива */
+	peerIsMemberLocally: boolean,
+	/** Максимальная поддерживаемая версия протокола обмена */
+	protocolMax: number,
+	/** Минимальная поддерживаемая версия протокола обмена */
+	protocolMin: number,
+	/** Адрес публичной ноды чтения блокчейн-подсети партнёра */
+	publicRpcUrl: string,
+	/** Работают ли оба кооператива в одной подсети */
+	sameChain: boolean,
+	['...on FederationDiscoveryResult']: Omit<GraphQLTypes["FederationDiscoveryResult"], "...on FederationDiscoveryResult">
+};
+	/** Обращение к конкретному ребру федерации по ключу */
+["FederationEdgeKeyInput"]: {
+		/** Уникальный ключ федеративного ребра */
+	edgeKey: string
+};
+	/** Параметры подключения и аттестации прикладного приложения на активном ребре */
+["FederationEnableAppInput"]: {
+		/** Код подключаемого прикладного приложения */
+	app: string,
+	/** Согласованная версия формата обмена данными приложения */
+	dtoVersion: string,
+	/** Ключ активного федеративного ребра */
+	edgeKey: string,
+	/** Хэш подписанной оферты целевой потребительской программы */
+	offerDocHash: string
+};
+	/** Параметры фиксации подписанного обеими сторонами Акта сверки в цепи */
+["FederationFinalizeReconciliationInput"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование закрываемого расчётного периода */
+	periodId: string
+};
+	/** Параметры вынесения паузы, возобновления или выхода из связи на Совет кооператива */
+["FederationGovernanceProposalInput"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Обоснование решения для повестки Совета */
+	reason?: string | undefined | null,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Сводка открытых операций и сальдо перед управленческим решением Совета */
+["FederationGovernanceSummary"]: {
+	__typename: "FederationGovernanceSummary",
+	/** Количество активных незавершённых резервов по ребру */
+	activeHoldsCount: number,
+	/** Выполнены ли условия для окончательного закрытия ребра */
+	canCloseLink: boolean,
+	/** Уникальный ключ ребра */
+	edgeKey: string,
+	/** Есть ли неразрешённое расхождение контрольного хэша книги */
+	hasUnresolvedMismatch: boolean,
+	/** Сумма входящих обязательств */
+	inboundBalance: string,
+	/** Нетто-сальдо к перечислению или получению */
+	netBalance: string,
+	/** Сумма исходящих обязательств */
+	outboundBalance: string,
+	/** Текущее состояние связи */
+	status: GraphQLTypes["IntercoopLinkStatus"],
+	/** Код учётной валюты ребра */
+	unit: string,
+	['...on FederationGovernanceSummary']: Omit<GraphQLTypes["FederationGovernanceSummary"], "...on FederationGovernanceSummary">
+};
+	/** Сводка и топология графа федерации для интерактивной карты */
+["FederationGraph"]: {
+	__typename: "FederationGraph",
+	/** Число активных прямых связей */
+	activeLinksCount: number,
+	/** Число связей в состоянии деградации */
+	degradedLinksCount: number,
+	/** Рёбра графа федерации */
+	edges: Array<GraphQLTypes["FederationGraphEdge"]>,
+	/** Учётное имя текущего кооператива */
+	localAccount: string,
+	/** Идентификатор блокчейн-подсети текущего кооператива */
+	localChainId: string,
+	/** Идентификатор текущего узла кооператива */
+	localNodeId: string,
+	/** Узлы графа федерации */
+	nodes: Array<GraphQLTypes["FederationGraphNode"]>,
+	/** Число связей на паузе */
+	pausedLinksCount: number,
+	/** Число остановленных связей в процессе выхода */
+	suspendedLinksCount: number,
+	/** Количество активных двухфазных резервов */
+	totalActiveHolds: number,
+	/** Общее число узлов в связном графе федерации */
+	totalNodes: number,
+	['...on FederationGraph']: Omit<GraphQLTypes["FederationGraph"], "...on FederationGraph">
+};
+	/** Связь между двумя кооперативами на карте графа федерации */
+["FederationGraphEdge"]: {
+	__typename: "FederationGraphEdge",
+	/** Актуальный вес клиринга по ребру */
+	clearingWeight?: string | undefined | null,
+	/** Код причины деградации при наличии */
+	degradedReason?: string | undefined | null,
+	/** Ключ прямого ребра нашего узла */
+	edgeKey?: string | undefined | null,
+	/** Аттестованные приложения на ребре */
+	enabledApps: Array<string>,
+	/** Уникальный идентификатор ребра на карте графа */
+	id: string,
+	/** Входящие обязательства по ребру */
+	inboundBalance?: string | undefined | null,
+	/** Признак прямого ребра текущего кооператива */
+	isDirect: boolean,
+	/** Задержка синхронизации по прямому ребру в секундах */
+	lagSeconds?: number | undefined | null,
+	/** Лимит открытого сальдо по ребру */
+	openBalanceLimit?: string | undefined | null,
+	/** Исходящие обязательства по ребру */
+	outboundBalance?: string | undefined | null,
+	/** Согласованный диапазон версий протокола */
+	protocolRange?: string | undefined | null,
+	/** Идентификатор исходного узла */
+	sourceNodeId: string,
+	/** Состояние ребра */
+	status: GraphQLTypes["IntercoopLinkStatus"],
+	/** Идентификатор целевого узла */
+	targetNodeId: string,
+	['...on FederationGraphEdge']: Omit<GraphQLTypes["FederationGraphEdge"], "...on FederationGraphEdge">
+};
+	/** Смежный кооператив в объявлении топологии узла */
+["FederationGraphNeighbor"]: {
+	__typename: "FederationGraphNeighbor",
+	/** Подключённые приложения на этом ребре */
+	apps: Array<string>,
+	/** Учётное имя кооператива-соседа */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети соседа */
+	peerChainId: string,
+	/** Состояние ребра с соседом */
+	status: GraphQLTypes["IntercoopLinkStatus"],
+	['...on FederationGraphNeighbor']: Omit<GraphQLTypes["FederationGraphNeighbor"], "...on FederationGraphNeighbor">
+};
+	/** Кооператив-участник на карте связного графа федерации */
+["FederationGraphNode"]: {
+	__typename: "FederationGraphNode",
+	/** Учётное имя кооператива */
+	account: string,
+	/** Время публикации объявления топологии */
+	announcedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Идентификатор блокчейн-подсети кооператива */
+	chainId: string,
+	/** Признак текущего кооператива узла */
+	isLocal: boolean,
+	/** Прямые соседи узла в графе */
+	neighbors: Array<GraphQLTypes["FederationGraphNeighbor"]>,
+	/** Уникальный идентификатор узла в формате подсеть:аккаунт */
+	nodeId: string,
+	/** Порядковый номер объявления состояния узла */
+	seq: string,
+	/** Отображаемое название кооператива */
+	shortName?: string | undefined | null,
+	['...on FederationGraphNode']: Omit<GraphQLTypes["FederationGraphNode"], "...on FederationGraphNode">
+};
+	/** Параметры формирования двустороннего Акта сверки за расчётный период */
+["FederationInitiateReconciliationInput"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Направить Акт сверки партнёру для встречного подписания сразу */
+	notifyPeer?: boolean | undefined | null,
+	/** Наименование закрываемого расчётного периода (например, 2026-12) */
+	periodId: string
+};
+	/** Условия отбора построчных записей обязательств по ребру */
+["FederationLedgerEntriesFilterInput"]: {
+		/** Отбор по коду приложения */
+	app?: string | undefined | null,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Идентификатор закрытого периода (если не указан — все записи ребра) */
+	periodId?: string | undefined | null
+};
+	/** Построчная запись обязательства в книге расчётов по ребру */
+["FederationLedgerEntry"]: {
+	__typename: "FederationLedgerEntry",
+	/** Сумма обязательства */
+	amount: string,
+	/** Прикладное приложение, породившее операцию */
+	app: string,
+	/** Номер блока подтверждения в цепи */
+	blockNum?: number | undefined | null,
+	/** Дата и время отражения операции */
+	createdAt: GraphQLTypes["DateTime"],
+	/** Направление обязательства */
+	direction: GraphQLTypes["IntercoopObligationDirection"],
+	/** Хэш подписанного первичного документа (АПП) */
+	docHash: string,
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Бегущий контрольный хэш книги после данной записи */
+	ledgerChainHash: string,
+	/** Идентификатор исходной операции */
+	opRef: string,
+	/** Идентификатор закрытого расчётного периода */
+	reconcilePeriodId?: string | undefined | null,
+	/** Порядковый номер записи в книге ребра */
+	seq: string,
+	/** Идентификатор транзакции в цепи */
+	trxId?: string | undefined | null,
+	/** Код учётной валюты */
+	unit: string,
+	['...on FederationLedgerEntry']: Omit<GraphQLTypes["FederationLedgerEntry"], "...on FederationLedgerEntry">
+};
+	/** Федеративная связь (ребро) с кооперативом-партнёром */
+["FederationLink"]: {
+	__typename: "FederationLink",
+	/** Количество активных временных резервов по ребру */
+	activeHoldsCount: number,
+	/** Учётное имя нашего кооператива */
+	coopname: string,
+	/** Актуальный вес клиринга с учётом временного затухания */
+	currentClearingWeight: string,
+	/** Время последнего пересчёта веса клиринга */
+	decayUpdatedAt?: string | undefined | null,
+	/** Накопленный вес клиринга по состоянию последнего пересчёта */
+	decayedClearingVol: string,
+	/** Код причины деградации связи при наличии */
+	degradedReason?: string | undefined | null,
+	/** Уникальный ключ ребра между двумя кооперативами */
+	edgeKey: string,
+	/** Перечень подключённых на ребре прикладных приложений */
+	enabledApps: Array<string>,
+	/** Адрес межкооперативного шлюза партнёра */
+	endpointUrl?: string | undefined | null,
+	/** Наличие неразрешённого расхождения контрольного хэша книги */
+	hasLedgerMismatch: boolean,
+	/** Сумма входящих обязательств по ребру */
+	inboundBalance: string,
+	/** Задержка синхронизации репликации в секундах */
+	lagSeconds?: number | undefined | null,
+	/** Время последней успешной аттестации */
+	lastAttestedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Время последнего закрытия периода */
+	lastReconcileAt?: string | undefined | null,
+	/** Хэш последнего подписанного Акта сверки */
+	lastReconcileHash?: string | undefined | null,
+	/** Бегущий контрольный хэш книги обязательств по ребру */
+	ledgerChainHash: string,
+	/** Порядковый номер последней записи обязательства */
+	ledgerSeq: string,
+	/** Идентификатор записи связи в реестре цепи */
+	linkId?: string | undefined | null,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки совместимости контрактов */
+	manifestMode: GraphQLTypes["IntercoopManifestMode"],
+	/** Согласованный лимит открытого сальдо по ребру */
+	openBalanceLimit: string,
+	/** Сумма исходящих обязательств по ребру */
+	outboundBalance: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Реквизиты организации партнёра */
+	peerOrgMeta?: GraphQLTypes["FederationOrgMeta"] | undefined | null,
+	/** Адрес ноды чтения подсети партнёра */
+	peerRpcUrl?: string | undefined | null,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number,
+	/** Текущее состояние федеративной связи */
+	status: GraphQLTypes["IntercoopLinkStatus"],
+	/** Момент начала недоступности узла партнёра */
+	unreachableSince?: GraphQLTypes["DateTime"] | undefined | null,
+	['...on FederationLink']: Omit<GraphQLTypes["FederationLink"], "...on FederationLink">
+};
+	/** Условия отбора федеративных связей */
+["FederationLinksFilterInput"]: {
+		/** Отбор по коду подключённого приложения */
+	app?: string | undefined | null,
+	/** Поиск по имени аккаунта или названию кооператива */
+	search?: string | undefined | null,
+	/** Отбор по состоянию связи */
+	status?: GraphQLTypes["IntercoopLinkStatus"] | undefined | null
+};
+	/** Реквизиты организации кооператива-партнёра */
+["FederationOrgMeta"]: {
+	__typename: "FederationOrgMeta",
+	/** Полное наименование кооператива */
+	fullName?: string | undefined | null,
+	/** ИНН организации */
+	inn?: string | undefined | null,
+	/** Юрисдикция кооператива */
+	jurisdiction?: string | undefined | null,
+	/** ОГРН организации */
+	ogrn?: string | undefined | null,
+	/** Краткое наименование кооператива */
+	shortName?: string | undefined | null,
+	['...on FederationOrgMeta']: Omit<GraphQLTypes["FederationOrgMeta"], "...on FederationOrgMeta">
+};
+	/** Параметры предложения о создании федеративной связи для вынесения на Совет */
+["FederationProposeLinkInput"]: {
+		/** Код государственной учётной валюты ребра (например, RUB) */
+	accountingUnit: string,
+	/** Публичный адрес межкооперативного шлюза партнёра */
+	endpointUrl: string,
+	/** Контрольный хэш манифеста совместимости */
+	manifestHash: string,
+	/** Режим проверки манифеста совместимости */
+	manifestMode: GraphQLTypes["IntercoopManifestMode"],
+	/** Сумма лимита открытого сальдо (0 — режим предоплаты) */
+	openBalanceLimitAmount: string,
+	/** Учётное имя кооператива-партнёра */
+	peerAccount: string,
+	/** Идентификатор блокчейн-подсети партнёра */
+	peerChainId: string,
+	/** Адрес публичной ноды чтения подсети партнёра */
+	peerRpcUrl: string,
+	/** Максимальная согласованная версия протокола */
+	protocolMax: number,
+	/** Минимальная согласованная версия протокола */
+	protocolMin: number,
+	/** Хэш заранее подписанного заявления при наличии */
+	statementDocHash?: string | undefined | null
+};
+	/** Результат формирования или фиксации Акта сверки за расчётный период */
+["FederationReconcileActionResult"]: {
+	__typename: "FederationReconcileActionResult",
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Подтверждён ли обмен Актом сверки с узлом партнёра */
+	peerAccepted: boolean,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Хэш подписанного Акта сверки */
+	reconcileActHash?: string | undefined | null,
+	/** Состояние периода после операции */
+	status: GraphQLTypes["IntercoopReconciliationStatus"],
+	['...on FederationReconcileActionResult']: Omit<GraphQLTypes["FederationReconcileActionResult"], "...on FederationReconcileActionResult">
+};
+	/** Расчётный период, двусторонний Акт сверки и отметка банковского погашения */
+["FederationReconciliation"]: {
+	__typename: "FederationReconciliation",
+	/** Дата создания записи сверки */
+	createdAt: GraphQLTypes["DateTime"],
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Контрольный бегущий хэш книги на конец периода */
+	expectedLedgerHash: string,
+	/** Начальный порядковый номер операций периода */
+	fromSeq: string,
+	/** Идентификатор записи сверки */
+	id: string,
+	/** Итого входящих обязательств за период */
+	inboundTotal: string,
+	/** Нетто-сальдо к перечислению после взаимозачёта */
+	netAmount: string,
+	/** Итого исходящих обязательств за период */
+	outboundTotal: string,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Хэш подписанного двустороннего Акта сверки */
+	reconcileActHash?: string | undefined | null,
+	/** Дата подтверждения банковского погашения */
+	settledAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Реквизиты банковского платёжного поручения */
+	settlementReference?: string | undefined | null,
+	/** Состояние сверки периода */
+	status: GraphQLTypes["IntercoopReconciliationStatus"],
+	/** Конечный порядковый номер операций периода */
+	toSeq: string,
+	/** Код учётной валюты */
+	unit: string,
+	/** Дата последнего обновления записи сверки */
+	updatedAt: GraphQLTypes["DateTime"],
+	['...on FederationReconciliation']: Omit<GraphQLTypes["FederationReconciliation"], "...on FederationReconciliation">
+};
+	/** Условия отбора расчётных периодов и Актов сверки по ребру */
+["FederationReconciliationFilterInput"]: {
+		/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Отбор по состоянию периода */
+	status?: GraphQLTypes["IntercoopReconciliationStatus"] | undefined | null
+};
+	/** Реквизиты банковского погашения нетто-сальдо по закрытому расчётному периоду */
+["FederationRecordSettlementInput"]: {
+		/** Сумма банковского погашения */
+	amount: string,
+	/** Направление банковского платежа */
+	direction: GraphQLTypes["IntercoopObligationDirection"],
+	/** Ключ федеративного ребра */
+	edgeKey: string,
+	/** Наименование расчётного периода */
+	periodId: string,
+	/** Номер и дата банковского платёжного поручения */
+	settlementReference: string,
+	/** Код учётной валюты платежа */
+	unit: string
+};
+	/** Режим расчётов по ребру: предоплата или клиринговый лимит */
+["IntercoopClearingLimitMode"]: IntercoopClearingLimitMode;
+	/** Состояние федеративной связи между кооперативами */
+["IntercoopLinkStatus"]: IntercoopLinkStatus;
+	/** Режим проверки совместимости смарт-контрактов партнёра */
+["IntercoopManifestMode"]: IntercoopManifestMode;
+	/** Направление встречного обязательства или банковского погашения */
+["IntercoopObligationDirection"]: IntercoopObligationDirection;
+	/** Состояние расчётного периода и Акта сверки по ребру */
+["IntercoopReconciliationStatus"]: IntercoopReconciliationStatus;
+	["PaginatedFederationLedgerEntriesPaginationResult"]: {
+	__typename: "PaginatedFederationLedgerEntriesPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["FederationLedgerEntry"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedFederationLedgerEntriesPaginationResult']: Omit<GraphQLTypes["PaginatedFederationLedgerEntriesPaginationResult"], "...on PaginatedFederationLedgerEntriesPaginationResult">
+};
+	["PaginatedFederationLinksPaginationResult"]: {
+	__typename: "PaginatedFederationLinksPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["FederationLink"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedFederationLinksPaginationResult']: Omit<GraphQLTypes["PaginatedFederationLinksPaginationResult"], "...on PaginatedFederationLinksPaginationResult">
+};
+	["PaginatedFederationReconciliationsPaginationResult"]: {
+	__typename: "PaginatedFederationReconciliationsPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["FederationReconciliation"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedFederationReconciliationsPaginationResult']: Omit<GraphQLTypes["PaginatedFederationReconciliationsPaginationResult"], "...on PaginatedFederationReconciliationsPaginationResult">
+};
+}
 /** Вид аккаунта: пайщик, кооперативный участок, кооператив или нераспознанный */
 export enum AccountKind {
 	branch = "branch",
@@ -61088,6 +63310,38 @@ export enum ZeroReportSignerType {
 	REPRESENTATIVE = "REPRESENTATIVE"
 }
 
+
+export enum IntercoopClearingLimitMode {
+	CLEARING = "CLEARING",
+	PREPAYMENT = "PREPAYMENT"
+}
+
+export enum IntercoopLinkStatus {
+	ACTIVE = "ACTIVE",
+	CLOSED = "CLOSED",
+	DEGRADED = "DEGRADED",
+	PAUSED = "PAUSED",
+	PROPOSED = "PROPOSED",
+	SUSPENDED = "SUSPENDED"
+}
+
+export enum IntercoopManifestMode {
+	ANO_SIGNED = "ANO_SIGNED",
+	PINNED_CUSTOM = "PINNED_CUSTOM"
+}
+
+export enum IntercoopObligationDirection {
+	INBOUND = "INBOUND",
+	OUTBOUND = "OUTBOUND"
+}
+
+export enum IntercoopReconciliationStatus {
+	MISMATCH = "MISMATCH",
+	OPEN = "OPEN",
+	PENDING_SIGN = "PENDING_SIGN",
+	RECONCILED = "RECONCILED",
+	SETTLED = "SETTLED"
+}
 type ZEUS_VARIABLES = {
 	["SberEnvironment"]: ValueTypes["SberEnvironment"];
 	["SberpollCertificateAlertLevel"]: ValueTypes["SberpollCertificateAlertLevel"];
@@ -61711,6 +63965,23 @@ type ZEUS_VARIABLES = {
 	["WebPushSubscriptionKeysInput"]: ValueTypes["WebPushSubscriptionKeysInput"];
 	["ZeroReportSignerType"]: ValueTypes["ZeroReportSignerType"];
 	["ID"]: ValueTypes["ID"];
+
+	["FederationDiscoverPeerInput"]: ValueTypes["FederationDiscoverPeerInput"];
+	["FederationEdgeKeyInput"]: ValueTypes["FederationEdgeKeyInput"];
+	["FederationEnableAppInput"]: ValueTypes["FederationEnableAppInput"];
+	["FederationFinalizeReconciliationInput"]: ValueTypes["FederationFinalizeReconciliationInput"];
+	["FederationGovernanceProposalInput"]: ValueTypes["FederationGovernanceProposalInput"];
+	["FederationInitiateReconciliationInput"]: ValueTypes["FederationInitiateReconciliationInput"];
+	["FederationLedgerEntriesFilterInput"]: ValueTypes["FederationLedgerEntriesFilterInput"];
+	["FederationLinksFilterInput"]: ValueTypes["FederationLinksFilterInput"];
+	["FederationProposeLinkInput"]: ValueTypes["FederationProposeLinkInput"];
+	["FederationReconciliationFilterInput"]: ValueTypes["FederationReconciliationFilterInput"];
+	["FederationRecordSettlementInput"]: ValueTypes["FederationRecordSettlementInput"];
+	["IntercoopClearingLimitMode"]: ValueTypes["IntercoopClearingLimitMode"];
+	["IntercoopLinkStatus"]: ValueTypes["IntercoopLinkStatus"];
+	["IntercoopManifestMode"]: ValueTypes["IntercoopManifestMode"];
+	["IntercoopObligationDirection"]: ValueTypes["IntercoopObligationDirection"];
+	["IntercoopReconciliationStatus"]: ValueTypes["IntercoopReconciliationStatus"];
 }
 
 export enum SberEnvironment {

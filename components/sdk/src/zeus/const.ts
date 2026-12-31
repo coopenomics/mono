@@ -2084,7 +2084,38 @@ export const AllTypesProps: Record<string,any> = {
 		sberpollUploadCertificate:{
 			data:"SberpollUploadCertificateInput"
 		},
-	},
+	
+		federationCloseLink:{
+			data:"FederationEdgeKeyInput"
+		},
+		federationEnableApp:{
+			data:"FederationEnableAppInput"
+		},
+		federationFinalizeReconciliation:{
+			data:"FederationFinalizeReconciliationInput"
+		},
+		federationInitiateReconciliation:{
+			data:"FederationInitiateReconciliationInput"
+		},
+		federationProposeLink:{
+			data:"FederationProposeLinkInput"
+		},
+		federationProposePause:{
+			data:"FederationGovernanceProposalInput"
+		},
+		federationProposeResume:{
+			data:"FederationGovernanceProposalInput"
+		},
+		federationProposeSuspend:{
+			data:"FederationGovernanceProposalInput"
+		},
+		federationRecheckAttestation:{
+			data:"FederationEdgeKeyInput"
+		},
+		federationRecordBankSettlement:{
+			data:"FederationRecordSettlementInput"
+		},
+},
 	NodeSyncOutage: "enum" as const,
 	NodeSyncStatus: "enum" as const,
 	NotificationChannel: "enum" as const,
@@ -2865,7 +2896,32 @@ export const AllTypesProps: Record<string,any> = {
 			filter:"SberpollUnmatchedFilterInput",
 			options:"PaginationInput"
 		},
-	},
+	
+		federationClearingSummary:{
+			data:"FederationEdgeKeyInput"
+		},
+		federationDiscoverPeer:{
+			data:"FederationDiscoverPeerInput"
+		},
+		federationGovernanceSummary:{
+			data:"FederationEdgeKeyInput"
+		},
+		federationLedgerEntries:{
+			filter:"FederationLedgerEntriesFilterInput",
+			options:"PaginationInput"
+		},
+		federationLink:{
+			data:"FederationEdgeKeyInput"
+		},
+		federationLinks:{
+			filter:"FederationLinksFilterInput",
+			options:"PaginationInput"
+		},
+		federationReconciliations:{
+			filter:"FederationReconciliationFilterInput",
+			options:"PaginationInput"
+		},
+},
 	RecoveryStrategy: "enum" as const,
 	RefreshInput:{
 
@@ -3354,6 +3410,45 @@ export const AllTypesProps: Record<string,any> = {
 	SberpollUploadCertificateInput:{
 
 	},
+
+	FederationDiscoverPeerInput:{
+		manifestMode:"IntercoopManifestMode"
+	},
+	FederationEdgeKeyInput:{
+
+	},
+	FederationEnableAppInput:{
+
+	},
+	FederationFinalizeReconciliationInput:{
+
+	},
+	FederationGovernanceProposalInput:{
+
+	},
+	FederationInitiateReconciliationInput:{
+
+	},
+	FederationLedgerEntriesFilterInput:{
+
+	},
+	FederationLinksFilterInput:{
+		status:"IntercoopLinkStatus"
+	},
+	FederationProposeLinkInput:{
+		manifestMode:"IntercoopManifestMode"
+	},
+	FederationReconciliationFilterInput:{
+		status:"IntercoopReconciliationStatus"
+	},
+	FederationRecordSettlementInput:{
+		direction:"IntercoopObligationDirection"
+	},
+	IntercoopClearingLimitMode: "enum" as const,
+	IntercoopLinkStatus: "enum" as const,
+	IntercoopManifestMode: "enum" as const,
+	IntercoopObligationDirection: "enum" as const,
+	IntercoopReconciliationStatus: "enum" as const,
 }
 
 export const ReturnTypes: Record<string,any> = {
@@ -6684,7 +6779,18 @@ export const ReturnTypes: Record<string,any> = {
 		sberpollTestConnection:"SberpollTestConnectionResult",
 		sberpollTriggerSync:"SberpollSyncResult",
 		sberpollUploadCertificate:"SberpollStatus",
-	},
+	
+		federationCloseLink:"FederationActionResult",
+		federationEnableApp:"FederationActionResult",
+		federationFinalizeReconciliation:"FederationReconcileActionResult",
+		federationInitiateReconciliation:"FederationReconcileActionResult",
+		federationProposeLink:"FederationActionResult",
+		federationProposePause:"FederationActionResult",
+		federationProposeResume:"FederationActionResult",
+		federationProposeSuspend:"FederationActionResult",
+		federationRecheckAttestation:"FederationActionResult",
+		federationRecordBankSettlement:"FederationReconcileActionResult",
+},
 	NodeSyncState:{
 		catch_up_blocks_per_second:"Float",
 		current_block_num:"Int",
@@ -7706,7 +7812,16 @@ export const ReturnTypes: Record<string,any> = {
 		verificationReviews:"VerificationReview",
 		sberpollStatus:"SberpollStatus",
 		sberpollUnmatchedTransactions:"PaginatedSberpollUnmatchedTransactions",
-	},
+	
+		federationClearingSummary:"FederationClearingSummary",
+		federationDiscoverPeer:"FederationDiscoveryResult",
+		federationGovernanceSummary:"FederationGovernanceSummary",
+		federationGraph:"FederationGraph",
+		federationLedgerEntries:"PaginatedFederationLedgerEntriesPaginationResult",
+		federationLink:"FederationLink",
+		federationLinks:"PaginatedFederationLinksPaginationResult",
+		federationReconciliations:"PaginatedFederationReconciliationsPaginationResult",
+},
 	Question:{
 		context:"String",
 		coopname:"String",
@@ -8363,6 +8478,207 @@ export const ReturnTypes: Record<string,any> = {
 		resolvedBy:"String",
 		status:"SberpollUnmatchedStatus",
 		transactionDate:"DateTime"
+	},
+
+	FederationActionResult:{
+		edgeKey:"String",
+		message:"String",
+		status:"IntercoopLinkStatus",
+		transactionId:"String"
+	},
+	FederationAppDescriptor:{
+		app:"String",
+		dtoVersions:"String"
+	},
+	FederationClearingSummary:{
+		activeHoldsCount:"Int",
+		availableOutboundLimit:"String",
+		clearingWeight:"String",
+		edgeKey:"String",
+		hasUnresolvedMismatch:"Boolean",
+		inboundBalance:"String",
+		ledgerChainHash:"String",
+		ledgerSeq:"String",
+		limitMode:"IntercoopClearingLimitMode",
+		netAmount:"String",
+		netDirection:"IntercoopObligationDirection",
+		offsetAmount:"String",
+		openBalanceLimit:"String",
+		outboundBalance:"String",
+		peerAccount:"String",
+		peerChainId:"String",
+		unit:"String"
+	},
+	FederationDiscoveryResult:{
+		account:"String",
+		apps:"FederationAppDescriptor",
+		attestationReasonCode:"String",
+		chainId:"String",
+		endpointUrl:"String",
+		level1Attested:"Boolean",
+		localIsMemberAtPeer:"Boolean",
+		manifestHash:"String",
+		manifestMode:"IntercoopManifestMode",
+		mutualMembership:"Boolean",
+		organization:"FederationOrgMeta",
+		peerIsMemberLocally:"Boolean",
+		protocolMax:"Int",
+		protocolMin:"Int",
+		publicRpcUrl:"String",
+		sameChain:"Boolean"
+	},
+	FederationGovernanceSummary:{
+		activeHoldsCount:"Int",
+		canCloseLink:"Boolean",
+		edgeKey:"String",
+		hasUnresolvedMismatch:"Boolean",
+		inboundBalance:"String",
+		netBalance:"String",
+		outboundBalance:"String",
+		status:"IntercoopLinkStatus",
+		unit:"String"
+	},
+	FederationGraph:{
+		activeLinksCount:"Int",
+		degradedLinksCount:"Int",
+		edges:"FederationGraphEdge",
+		localAccount:"String",
+		localChainId:"String",
+		localNodeId:"String",
+		nodes:"FederationGraphNode",
+		pausedLinksCount:"Int",
+		suspendedLinksCount:"Int",
+		totalActiveHolds:"Int",
+		totalNodes:"Int"
+	},
+	FederationGraphEdge:{
+		clearingWeight:"String",
+		degradedReason:"String",
+		edgeKey:"String",
+		enabledApps:"String",
+		id:"String",
+		inboundBalance:"String",
+		isDirect:"Boolean",
+		lagSeconds:"Int",
+		openBalanceLimit:"String",
+		outboundBalance:"String",
+		protocolRange:"String",
+		sourceNodeId:"String",
+		status:"IntercoopLinkStatus",
+		targetNodeId:"String"
+	},
+	FederationGraphNeighbor:{
+		apps:"String",
+		peerAccount:"String",
+		peerChainId:"String",
+		status:"IntercoopLinkStatus"
+	},
+	FederationGraphNode:{
+		account:"String",
+		announcedAt:"DateTime",
+		chainId:"String",
+		isLocal:"Boolean",
+		neighbors:"FederationGraphNeighbor",
+		nodeId:"String",
+		seq:"String",
+		shortName:"String"
+	},
+	FederationLedgerEntry:{
+		amount:"String",
+		app:"String",
+		blockNum:"Int",
+		createdAt:"DateTime",
+		direction:"IntercoopObligationDirection",
+		docHash:"String",
+		edgeKey:"String",
+		ledgerChainHash:"String",
+		opRef:"String",
+		reconcilePeriodId:"String",
+		seq:"String",
+		trxId:"String",
+		unit:"String"
+	},
+	FederationLink:{
+		activeHoldsCount:"Int",
+		coopname:"String",
+		currentClearingWeight:"String",
+		decayUpdatedAt:"String",
+		decayedClearingVol:"String",
+		degradedReason:"String",
+		edgeKey:"String",
+		enabledApps:"String",
+		endpointUrl:"String",
+		hasLedgerMismatch:"Boolean",
+		inboundBalance:"String",
+		lagSeconds:"Int",
+		lastAttestedAt:"DateTime",
+		lastReconcileAt:"String",
+		lastReconcileHash:"String",
+		ledgerChainHash:"String",
+		ledgerSeq:"String",
+		linkId:"String",
+		manifestHash:"String",
+		manifestMode:"IntercoopManifestMode",
+		openBalanceLimit:"String",
+		outboundBalance:"String",
+		peerAccount:"String",
+		peerChainId:"String",
+		peerOrgMeta:"FederationOrgMeta",
+		peerRpcUrl:"String",
+		protocolMax:"Int",
+		protocolMin:"Int",
+		status:"IntercoopLinkStatus",
+		unreachableSince:"DateTime"
+	},
+	FederationOrgMeta:{
+		fullName:"String",
+		inn:"String",
+		jurisdiction:"String",
+		ogrn:"String",
+		shortName:"String"
+	},
+	FederationReconcileActionResult:{
+		edgeKey:"String",
+		peerAccepted:"Boolean",
+		periodId:"String",
+		reconcileActHash:"String",
+		status:"IntercoopReconciliationStatus"
+	},
+	FederationReconciliation:{
+		createdAt:"DateTime",
+		edgeKey:"String",
+		expectedLedgerHash:"String",
+		fromSeq:"String",
+		id:"String",
+		inboundTotal:"String",
+		netAmount:"String",
+		outboundTotal:"String",
+		periodId:"String",
+		reconcileActHash:"String",
+		settledAt:"DateTime",
+		settlementReference:"String",
+		status:"IntercoopReconciliationStatus",
+		toSeq:"String",
+		unit:"String",
+		updatedAt:"DateTime"
+	},
+	PaginatedFederationLedgerEntriesPaginationResult:{
+		currentPage:"Int",
+		items:"FederationLedgerEntry",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	PaginatedFederationLinksPaginationResult:{
+		currentPage:"Int",
+		items:"FederationLink",
+		totalCount:"Int",
+		totalPages:"Int"
+	},
+	PaginatedFederationReconciliationsPaginationResult:{
+		currentPage:"Int",
+		items:"FederationReconciliation",
+		totalCount:"Int",
+		totalPages:"Int"
 	},
 }
 

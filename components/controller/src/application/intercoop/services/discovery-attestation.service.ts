@@ -38,6 +38,10 @@ import {
   type IIntercoopAppsCatalogPort,
 } from '../ports/intercoop-apps-catalog.port';
 import { CompatibilityManifestService } from './compatibility-manifest.service';
+import {
+  IntercoopMetricsService,
+  IntercoopVerifyFailureKind,
+} from './intercoop-metrics.service';
 
 export interface MutualMembershipCheckResult {
   peerIsMemberLocally: boolean;
@@ -93,6 +97,9 @@ export class DiscoveryAttestationService {
     @Optional()
     @Inject(INTERCOOP_RECONCILIATION_REPOSITORY)
     private readonly reconciliationRepo: IntercoopReconciliationRepository | null = null,
+    @Optional()
+    @Inject(IntercoopMetricsService)
+    private readonly metrics: IntercoopMetricsService | null = null,
   ) {
     this.logger.setContext(DiscoveryAttestationService.name);
   }
@@ -690,37 +697,19 @@ export class DiscoveryAttestationService {
   ): Promise<LinkHealthEvaluationResult> {
     const edgeKey = String(link.edge_key).toLowerCase();
     const previousStatus = link.status;
-    await this.linkRepo.updateOffchainMeta(edgeKey, {
-      degraded_reason: reasonCode,
-      last_attested_at: new Date(nowMs),
-    });
+    this.metrics?.recordVerifyFailure(link.peer_account ?? edgeKey, IntercoopVerifyFailureKind.ATTESTATION, reasonCode, { edge_key: edgeKey });
+    await this.linkRepo.updateOffchainMeta(edgeKey, { degraded_reason: reasonCode, last_attested_at: new Date(nowMs) });
 
     if (previousStatus === IntercoopLinkStatus.DEGRADED) {
-      return {
-        edge_key: edgeKey,
-        previous_status: previousStatus,
-        next_status: IntercoopLinkStatus.DEGRADED,
-        changed: false,
-        reason_code: reasonCode,
-      };
+      return { edge_key: edgeKey, previous_status: previousStatus, next_status: IntercoopLinkStatus.DEGRADED, changed: false, reason_code: reasonCode };
     }
 
     const submitted = await this.submitSetDegraded(edgeKey, true, reasonCode);
     if (!submitted) {
-      return {
-        edge_key: edgeKey,
-        previous_status: previousStatus,
-        next_status: previousStatus,
-        changed: false,
-        reason_code: reasonCode,
-      };
+      return { edge_key: edgeKey, previous_status: previousStatus, next_status: previousStatus, changed: false, reason_code: reasonCode };
     }
     if (notify) {
-      await this.notifyChairmen({
-        peer: link.peer_account ?? edgeKey,
-        reasonCode,
-        recovered: false,
-      });
+      await this.notifyChairmen({ peer: link.peer_account ?? edgeKey, reasonCode, recovered: false });
     }
     this.emitLinkStatusChanged({
       coopname: config.coopname,
@@ -732,13 +721,7 @@ export class DiscoveryAttestationService {
       changed_at: new Date(nowMs).toISOString(),
     });
 
-    return {
-      edge_key: edgeKey,
-      previous_status: previousStatus,
-      next_status: IntercoopLinkStatus.DEGRADED,
-      changed: true,
-      reason_code: reasonCode,
-    };
+    return { edge_key: edgeKey, previous_status: previousStatus, next_status: IntercoopLinkStatus.DEGRADED, changed: true, reason_code: reasonCode };
   }
 
   private emitLinkStatusChanged(payload: IntercoopLinkChangedEvent): void {

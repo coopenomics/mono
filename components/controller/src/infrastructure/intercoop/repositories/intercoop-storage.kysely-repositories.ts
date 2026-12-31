@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { affectedCount, inTransaction } from '@coopenomics/extension-kit';
+import { affectedCount, inTransaction, type PaginationInputDTO, type PaginationResult } from '@coopenomics/extension-kit';
 import {
   IntercoopChangeOp,
   type FxQuote,
@@ -268,6 +268,19 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
     });
   }
 
+  async countByApp(): Promise<Record<string, number>> {
+    const rows = await this.db
+      .selectFrom('intercoop_changelog')
+      .select(['app', (eb) => eb.fn.countAll<string>().as('cnt')])
+      .groupBy('app')
+      .execute();
+    const result: Record<string, number> = {};
+    for (const row of rows) {
+      result[String(row.app)] = Number(row.cnt ?? 0);
+    }
+    return result;
+  }
+
   async notify(channel: string, payload: string): Promise<void> {
     await sql`SELECT pg_notify(${channel}, ${payload})`.execute(this.db);
   }
@@ -482,6 +495,16 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
       .where('edge_key', '=', edgeKey.toLowerCase())
       .where('status', '=', IntercoopHoldStatus.RESERVED)
       .where('expires_at', '>', new Date())
+      .executeTakeFirst();
+    return Number(row?.cnt ?? 0);
+  }
+
+  async countActiveTotal(now = new Date()): Promise<number> {
+    const row = await this.db
+      .selectFrom('intercoop_holds')
+      .select((eb) => eb.fn.countAll<string>().as('cnt'))
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
+      .where('expires_at', '>', now)
       .executeTakeFirst();
     return Number(row?.cnt ?? 0);
   }
@@ -712,6 +735,56 @@ export class IntercoopLedgerEntryKyselyRepository implements IntercoopLedgerEntr
     return rows.map((row) => this.mapRow(row));
   }
 
+  async findPaginatedByEdge(
+    filter: { edgeKey: string; periodId?: string | null; app?: string | null },
+    options?: PaginationInputDTO,
+  ): Promise<PaginationResult<IntercoopLedgerEntryItem>> {
+    const page = Math.max(1, Number(options?.page ?? 1));
+    const limit = Math.max(1, Math.min(Number(options?.limit ?? 20), 200));
+    const sortDir = options?.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+    const edgeKey = filter.edgeKey.toLowerCase();
+
+    let countQuery = this.db
+      .selectFrom('intercoop_ledger_entries')
+      .select((eb) => eb.fn.countAll<string>().as('cnt'))
+      .where('edge_key', '=', edgeKey);
+    let dataQuery = this.db
+      .selectFrom('intercoop_ledger_entries')
+      .selectAll()
+      .where('edge_key', '=', edgeKey);
+
+    if (filter.periodId !== undefined) {
+      if (filter.periodId === null) {
+        countQuery = countQuery.where('reconcile_period_id', 'is', null);
+        dataQuery = dataQuery.where('reconcile_period_id', 'is', null);
+      } else {
+        countQuery = countQuery.where('reconcile_period_id', '=', filter.periodId);
+        dataQuery = dataQuery.where('reconcile_period_id', '=', filter.periodId);
+      }
+    }
+    if (filter.app) {
+      countQuery = countQuery.where('app', '=', filter.app);
+      dataQuery = dataQuery.where('app', '=', filter.app);
+    }
+
+    const [countRow, rows] = await Promise.all([
+      countQuery.executeTakeFirst(),
+      dataQuery
+        .orderBy('seq', sortDir)
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .execute(),
+    ]);
+
+    const totalCount = Number(countRow?.cnt ?? 0);
+    return {
+      items: rows.map((row) => this.mapRow(row)),
+      totalCount,
+      totalPages: Math.max(1, Math.ceil(totalCount / limit)),
+      currentPage: page,
+    };
+  }
+
   async findByEdgeAndSeq(edgeKey: string, seq: bigint): Promise<IntercoopLedgerEntryItem | null> {
     const row = await this.db
       .selectFrom('intercoop_ledger_entries')
@@ -800,6 +873,47 @@ export class IntercoopReconciliationKyselyRepository implements IntercoopReconci
       .orderBy('created_at', 'desc')
       .execute();
     return rows.map((row) => this.mapRow(row));
+  }
+
+  async findPaginatedByEdge(
+    filter: { edgeKey: string; status?: IntercoopReconciliationStatus | null },
+    options?: PaginationInputDTO,
+  ): Promise<PaginationResult<IntercoopReconciliationItem>> {
+    const page = Math.max(1, Number(options?.page ?? 1));
+    const limit = Math.max(1, Math.min(Number(options?.limit ?? 20), 200));
+    const sortDir = options?.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+    const edgeKey = filter.edgeKey.toLowerCase();
+
+    let countQuery = this.db
+      .selectFrom('intercoop_reconciliations')
+      .select((eb) => eb.fn.countAll<string>().as('cnt'))
+      .where('edge_key', '=', edgeKey);
+    let dataQuery = this.db
+      .selectFrom('intercoop_reconciliations')
+      .selectAll()
+      .where('edge_key', '=', edgeKey);
+
+    if (filter.status != null) {
+      countQuery = countQuery.where('status', '=', filter.status);
+      dataQuery = dataQuery.where('status', '=', filter.status);
+    }
+
+    const [countRow, rows] = await Promise.all([
+      countQuery.executeTakeFirst(),
+      dataQuery
+        .orderBy('created_at', sortDir)
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .execute(),
+    ]);
+
+    const totalCount = Number(countRow?.cnt ?? 0);
+    return {
+      items: rows.map((row) => this.mapRow(row)),
+      totalCount,
+      totalPages: Math.max(1, Math.ceil(totalCount / limit)),
+      currentPage: page,
+    };
   }
 
   async findByEdgeAndStatus(

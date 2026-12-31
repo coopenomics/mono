@@ -1,3 +1,4 @@
+import type { PaginationInputDTO, PaginationResult } from '@coopenomics/extension-kit';
 import type {
   FxQuote,
   HoldEdgeAmount,
@@ -92,6 +93,8 @@ export interface IntercoopChangelogRepository {
    * каждого `(app, entity_type, entity_key)` для `/intercoop/snapshot`.
    */
   compactOlderThan(cutoff: Date): Promise<IntercoopChangelogCompactionResult>;
+  /** Возвращает число записей в локальном журнале репликации по каждому приложению (для Prometheus). */
+  countByApp(): Promise<Record<string, number>>;
   /** Публикует `pg_notify(channel, payload)` после фиксации транзакции. */
   notify(channel: string, payload: string): Promise<void>;
 }
@@ -164,6 +167,7 @@ export interface IntercoopHoldItem {
 export interface IntercoopHoldRepository {
   findById(holdId: string): Promise<IntercoopHoldItem | null>;
   countActiveByEdge(edgeKey: string): Promise<number>;
+  countActiveTotal(now?: Date): Promise<number>;
   /** Число активных входящих резервов (`transit` / `target`) от указанного соседа для DoS-лимита. */
   countActiveIncomingByEdge(edgeKey: string, now?: Date): Promise<number>;
   /** Все активные (`reserved`, непросроченные) резервы, затрагивающие ребро `edgeKey`. */
@@ -208,6 +212,10 @@ export interface IntercoopLedgerEntryItem {
 export interface IntercoopLedgerEntryRepository {
   insertIfNotExists(entry: Omit<IntercoopLedgerEntryItem, 'created_at'>): Promise<boolean>;
   findByEdge(edgeKey: string, periodId?: string | null): Promise<IntercoopLedgerEntryItem[]>;
+  findPaginatedByEdge(
+    filter: { edgeKey: string; periodId?: string | null; app?: string | null },
+    options?: PaginationInputDTO,
+  ): Promise<PaginationResult<IntercoopLedgerEntryItem>>;
   findByEdgeAndSeq(edgeKey: string, seq: bigint): Promise<IntercoopLedgerEntryItem | null>;
   findByEdgeAndOpRef(edgeKey: string, opRef: string): Promise<IntercoopLedgerEntryItem | null>;
   findLatestByEdge(edgeKey: string): Promise<IntercoopLedgerEntryItem | null>;
@@ -241,6 +249,10 @@ export interface IntercoopReconciliationItem {
 export interface IntercoopReconciliationRepository {
   findByEdgeAndPeriod(edgeKey: string, periodId: string): Promise<IntercoopReconciliationItem | null>;
   findByEdge(edgeKey: string): Promise<IntercoopReconciliationItem[]>;
+  findPaginatedByEdge(
+    filter: { edgeKey: string; status?: IntercoopReconciliationStatus | null },
+    options?: PaginationInputDTO,
+  ): Promise<PaginationResult<IntercoopReconciliationItem>>;
   findByEdgeAndStatus(
     edgeKey: string,
     status: IntercoopReconciliationStatus,

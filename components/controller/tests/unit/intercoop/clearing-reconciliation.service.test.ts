@@ -110,6 +110,10 @@ function createMemoryClearingStores(initialLinks: IntercoopLinkDomainEntity[]) {
       const all = await this.findByEdge(edgeKey);
       return all.length > 0 ? all[all.length - 1] : null;
     },
+    async findPaginatedByEdge(filter) {
+      const list = await this.findByEdge(filter.edgeKey, filter.periodId);
+      return { items: list, totalCount: list.length, totalPages: 1, currentPage: 1 };
+    },
     async assignPeriod(edgeKey, fromSeq, toSeq, periodId) {
       let n = 0;
       for (const e of entries.values()) {
@@ -133,6 +137,10 @@ function createMemoryClearingStores(initialLinks: IntercoopLinkDomainEntity[]) {
     },
     async findByEdge(edgeKey) {
       return [...reconciliations.values()].filter((r) => r.edge_key === edgeKey.toLowerCase());
+    },
+    async findPaginatedByEdge(filter) {
+      const list = await this.findByEdge(filter.edgeKey);
+      return { items: list, totalCount: list.length, totalPages: 1, currentPage: 1 };
     },
     async findByEdgeAndStatus(edgeKey, status) {
       return [...reconciliations.values()].filter(

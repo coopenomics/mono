@@ -63,6 +63,10 @@ function createInMemoryRepos() {
       const list = await this.findByEdge(edgeKey);
       return list.length > 0 ? list[list.length - 1] : null;
     },
+    async findPaginatedByEdge(filter) {
+      const list = await this.findByEdge(filter.edgeKey, filter.periodId);
+      return { items: list, totalCount: list.length, totalPages: 1, currentPage: 1 };
+    },
     async assignPeriod(edgeKey, fromSeq, toSeq, periodId) {
       let count = 0;
       for (const item of entries.values()) {
@@ -86,6 +90,10 @@ function createInMemoryRepos() {
     },
     async findByEdge(edgeKey) {
       return [...reconciliations.values()].filter((r) => r.edge_key === edgeKey.toLowerCase());
+    },
+    async findPaginatedByEdge(filter) {
+      const list = await this.findByEdge(filter.edgeKey);
+      return { items: list, totalCount: list.length, totalPages: 1, currentPage: 1 };
     },
     async findByEdgeAndStatus(edgeKey, status) {
       return [...reconciliations.values()].filter(
