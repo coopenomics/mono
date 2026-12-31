@@ -1,7 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import type { IDecisionDeclineReasonPort } from '@coopenomics/innercoop';
-import type { DecisionDeclineReasonRepository } from '~/domain/decision/repositories/decision-decline-reason.repository';
+import type {
+  DecisionDeclineReasonRecord,
+  DecisionDeclineReasonRepository,
+} from '~/domain/decision/repositories/decision-decline-reason.repository';
 import { KYSELY, type Database } from '../kysely.tokens';
 
 /**
@@ -32,14 +35,18 @@ export class DecisionDeclineReasonKyselyRepository implements DecisionDeclineRea
       .execute();
   }
 
-  async find(coopname: string, decisionId: string | number): Promise<string | null> {
+  async findEntry(coopname: string, decisionId: string | number): Promise<DecisionDeclineReasonRecord | null> {
     const row = await this.db
       .selectFrom('decision_decline_reasons')
-      .select('reason')
+      .select(['reason', 'declined_by'])
       .where('coopname', '=', coopname)
       .where('decision_id', '=', String(decisionId))
       .executeTakeFirst();
-    return row?.reason ?? null;
+    return row ? { reason: row.reason, declinedBy: row.declined_by ?? null } : null;
+  }
+
+  async find(coopname: string, decisionId: string | number): Promise<string | null> {
+    return (await this.findEntry(coopname, decisionId))?.reason ?? null;
   }
 
   getDeclineReason(coopname: string, decisionId: string | number): Promise<string | null> {

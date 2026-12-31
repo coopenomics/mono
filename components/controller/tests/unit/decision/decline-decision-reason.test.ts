@@ -7,11 +7,18 @@
  * отклонения. Поэтому сервер записывает пояснение ДО транзакции, а при
  * отказе цепи — сняться: иначе оно приписалось бы к будущему снятию вопроса по сроку.
  */
+import { Logger } from '@nestjs/common';
 import { DecisionInteractor } from '~/application/decision/use-cases/decision.interactor';
 import { DecisionDeclineReasonKyselyRepository } from '~/infrastructure/database/kysely/repositories/decision-decline-reason.kysely-repository';
 import { recordingKysely } from '../helpers/kysely-recorder';
 
-function interactor(chainFails = false) {
+function interactor(
+  chainFails = false,
+  opts: {
+    previous?: { reason: string; declinedBy: string | null } | null;
+    cleanupFails?: boolean;
+  } = {},
+) {
   const calls: string[] = [];
   const reasons = {
     save: jest.fn(async () => {
@@ -19,8 +26,10 @@ function interactor(chainFails = false) {
     }),
     remove: jest.fn(async () => {
       calls.push('remove');
+      if (opts.cleanupFails) throw new Error('база недоступна');
     }),
     find: jest.fn(),
+    findEntry: jest.fn(async () => opts.previous ?? null),
   };
   const chain = {
     declineDecision: jest.fn(async () => {
@@ -63,6 +72,29 @@ describe('dec.decline.side.01: цепь отказала — пояснение 
     expect(calls).toEqual(['save', 'chain', 'remove']);
     expect(reasons.remove).toHaveBeenCalledWith('voskhod', 31);
   });
+
+  it('при уже записанном пояснении прежняя запись с автором возвращается, а не стирается', async () => {
+    const { sut, reasons, calls } = interactor(true, {
+      previous: { reason: 'первая причина', declinedBy: 'oldchair' },
+    });
+
+    await expect(sut.declineDecision({ coopname: 'voskhod', decision_id: 31, reason: 'новая причина' }, 'newchair')).rejects.toThrow('нет большинства');
+
+    expect(calls).toEqual(['save', 'chain', 'save']);
+    expect(reasons.remove).not.toHaveBeenCalled();
+    expect(reasons.save).toHaveBeenNthCalledWith(1, 'voskhod', 31, 'новая причина', 'newchair');
+    expect(reasons.save).toHaveBeenNthCalledWith(2, 'voskhod', 31, 'первая причина', 'oldchair');
+  });
+
+  it('сбой очистки пояснения логируется, но наружу уходит отказ цепи', async () => {
+    const { sut } = interactor(true, { cleanupFails: true });
+    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    await expect(sut.declineDecision({ coopname: 'voskhod', decision_id: 31, reason: 'причина' })).rejects.toThrow('нет большинства');
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Не удалось вернуть пояснение'));
+
+    log.mockRestore();
+  });
 });
 
 describe('dec.decline.happy.02: хранилище пояснений', () => {
@@ -86,5 +118,13 @@ describe('dec.decline.happy.02: хранилище пояснений', () => {
 
     expect(queries[0].sql).toMatch(/where "coopname" = \$1 and "decision_id" = \$2/);
     expect(queries[1].parameters).toEqual(['voskhod', '32']);
+  });
+
+  it('findEntry отдаёт пояснение вместе с автором', async () => {
+    const { db } = recordingKysely([{ rows: [{ reason: 'причина', declined_by: 'ant' }] }, { rows: [] }]);
+    const repo = new DecisionDeclineReasonKyselyRepository(db as never);
+
+    await expect(repo.findEntry('voskhod', 31)).resolves.toEqual({ reason: 'причина', declinedBy: 'ant' });
+    await expect(repo.findEntry('voskhod', 32)).resolves.toBeNull();
   });
 });
