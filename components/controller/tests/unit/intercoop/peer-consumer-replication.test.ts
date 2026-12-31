@@ -451,6 +451,7 @@ describe('PeerConsumerService — репликация без петель, BigI
     expect(applied).toBe(1);
     expect(h.graphRouter.applyAnnouncement).toHaveBeenCalledWith(peerLinkState, {
       rpcUrlHint: linkB.peer_rpc_url,
+      requireCryptographicCheck: true,
     });
     expect(h.hooksDispatcher.dispatchSync).toHaveBeenCalledWith('marketplace', {
       kind: 'snapshot',
