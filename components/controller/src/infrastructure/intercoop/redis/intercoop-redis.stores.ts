@@ -81,22 +81,54 @@ export const INTERCOOP_DOS_ABUSE_THRESHOLD = 5;
 /** Окно подсчёта частоты входящих запросов `Reserve` на ребро (1 мин, NFR13). */
 export const INTERCOOP_RESERVE_WINDOW_MS = 60 * 1000;
 
+const RESERVE_ATTEMPT_LUA = `
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local windowStart = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local member = ARGV[4]
+local ttl = tonumber(ARGV[5])
+redis.call('ZREMRANGEBYSCORE', key, '-inf', windowStart)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+  return {0, count + 1}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, ttl)
+return {1, count + 1}
+`;
+
+const ABUSE_VIOLATION_LUA = `
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local windowStart = tonumber(ARGV[2])
+local member = ARGV[3]
+local ttl = tonumber(ARGV[4])
+redis.call('ZREMRANGEBYSCORE', key, '-inf', windowStart)
+redis.call('ZADD', key, now, member)
+local count = redis.call('ZCARD', key)
+redis.call('PEXPIRE', key, ttl)
+return count
+`;
+
 /**
  * Redis sliding-window хранилище DoS-лимитов для `Reserve` и счётчика
  * систематических нарушений (NFR13: 60/мин, 5 превышений за 10 мин → degraded).
  *
- * Использует Redis Sorted Sets (`ZREMRANGEBYSCORE` + `ZCARD` + `ZADD` + `PEXPIRE`)
- * для точного скользящего окна без граничных скачков на стыке минут.
+ * Проверка лимита и добавление отметки выполняются атомарным Lua-сценарием
+ * (Redis Sorted Sets), чтобы параллельные Reserve не обходили порог гонкой
+ * между `ZCARD` и `ZADD`.
  */
 @Injectable()
 export class IntercoopRateLimitStore {
   private memberSeq = 0;
+  private readonly instanceId = Math.random().toString(36).slice(2, 8);
 
   constructor(@Inject(REDIS_PROVIDER) private readonly redis: RedisBundle) {}
 
   private nextMember(nowMs: number): string {
     this.memberSeq = (this.memberSeq + 1) % 1_000_000;
-    return `${nowMs}:${this.memberSeq}`;
+    return `${nowMs}:${this.instanceId}:${this.memberSeq}`;
   }
 
   /**
@@ -113,14 +145,17 @@ export class IntercoopRateLimitStore {
   }> {
     const key = `intercoop:rl:reserve:${edgeKey.toLowerCase()}`;
     const windowStart = nowMs - INTERCOOP_RESERVE_WINDOW_MS;
-    await this.redis.publisher.zremrangebyscore(key, '-inf', windowStart);
-    const currentCount = await this.redis.publisher.zcard(key);
-    if (currentCount >= limitPerMin) {
-      return { allowed: false, count: currentCount + 1 };
-    }
-    await this.redis.publisher.zadd(key, nowMs, this.nextMember(nowMs));
-    await this.redis.publisher.pexpire(key, INTERCOOP_RESERVE_WINDOW_MS + 5_000);
-    return { allowed: true, count: currentCount + 1 };
+    const result = (await this.redis.publisher.eval(
+      RESERVE_ATTEMPT_LUA,
+      1,
+      key,
+      String(nowMs),
+      String(windowStart),
+      String(limitPerMin),
+      this.nextMember(nowMs),
+      String(INTERCOOP_RESERVE_WINDOW_MS + 5_000),
+    )) as [number, number];
+    return { allowed: Number(result[0]) === 1, count: Number(result[1]) };
   }
 
   /**
@@ -134,11 +169,16 @@ export class IntercoopRateLimitStore {
   ): Promise<number> {
     const key = `intercoop:rl:abuse:${edgeKey.toLowerCase()}`;
     const windowStart = nowMs - windowMs;
-    await this.redis.publisher.zremrangebyscore(key, '-inf', windowStart);
-    await this.redis.publisher.zadd(key, nowMs, this.nextMember(nowMs));
-    const count = await this.redis.publisher.zcard(key);
-    await this.redis.publisher.pexpire(key, windowMs + 5_000);
-    return count;
+    const count = await this.redis.publisher.eval(
+      ABUSE_VIOLATION_LUA,
+      1,
+      key,
+      String(nowMs),
+      String(windowStart),
+      this.nextMember(nowMs),
+      String(windowMs + 5_000),
+    );
+    return Number(count);
   }
 
   /** Возвращает текущее число нарушений DoS-лимита по ребру в скользящем 10-минутном окне. */

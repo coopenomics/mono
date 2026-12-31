@@ -129,29 +129,49 @@ function makeLink(params: {
 function createInMemoryRedisZSet() {
   const zsets = new Map<string, Array<{ score: number; member: string }>>();
 
-  return {
-    publisher: {
-      async zremrangebyscore(key: string, _min: string, max: number): Promise<number> {
-        const list = zsets.get(key) ?? [];
-        const kept = list.filter((entry) => entry.score > max);
-        zsets.set(key, kept);
-        return list.length - kept.length;
-      },
-      async zcard(key: string): Promise<number> {
-        return (zsets.get(key) ?? []).length;
-      },
-      async zadd(key: string, score: number, member: string): Promise<number> {
-        const list = zsets.get(key) ?? [];
-        const filtered = list.filter((entry) => entry.member !== member);
-        filtered.push({ score, member });
-        zsets.set(key, filtered);
-        return 1;
-      },
-      async pexpire(_key: string, _ms: number): Promise<number> {
-        return 1;
-      },
+  const publisher = {
+    async zremrangebyscore(key: string, _min: string, max: number): Promise<number> {
+      const list = zsets.get(key) ?? [];
+      const kept = list.filter((entry) => entry.score > max);
+      zsets.set(key, kept);
+      return list.length - kept.length;
+    },
+    async zcard(key: string): Promise<number> {
+      return (zsets.get(key) ?? []).length;
+    },
+    async zadd(key: string, score: number, member: string): Promise<number> {
+      const list = zsets.get(key) ?? [];
+      const filtered = list.filter((entry) => entry.member !== member);
+      filtered.push({ score, member });
+      zsets.set(key, filtered);
+      return 1;
+    },
+    async pexpire(_key: string, _ms: number): Promise<number> {
+      return 1;
+    },
+    /** Эмуляция атомарных Lua-сценариев `IntercoopRateLimitStore` (ZCARD+ZADD без гонки). */
+    async eval(
+      _script: string,
+      _numKeys: number,
+      key: string,
+      ...rest: Array<string | number>
+    ): Promise<unknown> {
+      if (rest.length === 5) {
+        const [now, windowStart, limit, member, _ttl] = rest;
+        await publisher.zremrangebyscore(key, '-inf', Number(windowStart));
+        const count = await publisher.zcard(key);
+        if (count >= Number(limit)) return [0, count + 1];
+        await publisher.zadd(key, Number(now), String(member));
+        return [1, count + 1];
+      }
+      const [now, windowStart, member, _ttl] = rest;
+      await publisher.zremrangebyscore(key, '-inf', Number(windowStart));
+      await publisher.zadd(key, Number(now), String(member));
+      return publisher.zcard(key);
     },
   };
+
+  return { publisher };
 }
 
 function createInMemoryHoldRepo(): IntercoopHoldRepository & { items: Map<string, IntercoopHoldItem> } {
@@ -876,8 +896,10 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     // Инициатор A и транзитный C выполнили компенсацию вперёд, пайщик получил уведомление через NOTIFICATION_PORT.
     expect(nodeA.holdRepo.items.get('hold-comp-target-exp')?.status).toBe(IntercoopHoldStatus.COMPENSATED);
     expect(nodeC.holdRepo.items.get('hold-comp-target-exp')?.status).toBe(IntercoopHoldStatus.COMPENSATED);
+    expect(nodeB.holdRepo.items.get('hold-comp-target-exp')?.status).toBe(IntercoopHoldStatus.COMPENSATED);
     expect(nodeA.hooksCalls.find((c) => c.kind === 'compensate' && c.hold_id === 'hold-comp-target-exp')).toBeDefined();
     expect(nodeC.hooksCalls.find((c) => c.kind === 'compensate' && c.hold_id === 'hold-comp-target-exp')).toBeDefined();
+    expect(nodeB.hooksCalls.find((c) => c.kind === 'compensate' && c.hold_id === 'hold-comp-target-exp')).toBeDefined();
     expect(nodeA.notifyUserMock).toHaveBeenCalledWith(
       'memberivan',
       Workflows.InformationalMailing.id,
@@ -1108,5 +1130,90 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
         unexpected_extra_field: true,
       }),
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
+  });
+
+  it('защищает инициаторский и зафиксированный резерв от подмены маршрута и несанкционированного Release/Compensate', async () => {
+    const { nodeA, nodeB } = buildThreeNodeMesh();
+    setActiveNode(NODE_A);
+    const peerC = makeAuthReq(NODE_C).intercoopPeer!;
+
+    await nodeA.adapter.reserve({
+      hold_id: 'hold-authz-01',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-authz',
+      qty: '1',
+      amount: { amount: '250.0000', unit: 'RUB' },
+    });
+
+    // Сосед C не может отменить инициаторский резерв A напрямую.
+    await expect(
+      nodeA.service.handleIncomingRelease(peerC, { hold_id: 'hold-authz-01', app: 'marketplace' }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PEER });
+    expect(nodeA.holdRepo.items.get('hold-authz-01')?.status).toBe(IntercoopHoldStatus.RESERVED);
+
+    // Подменённый Commit с укороченным маршрутом на цели отклоняется до вызова хука.
+    setActiveNode(NODE_B);
+    const hooksBefore = nodeB.hooksCalls.length;
+    await expect(
+      nodeB.service.handleIncomingCommit(peerC, {
+        hold_id: 'hold-authz-01',
+        app: 'marketplace',
+        route_nodes: [NODE_C, NODE_B],
+        route_length: 1,
+        hop_index: 1,
+        proof: { forged: true },
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
+    expect(nodeB.hooksCalls.length).toBe(hooksBefore);
+    expect(nodeB.holdRepo.items.get('hold-authz-01')?.status).toBe(IntercoopHoldStatus.RESERVED);
+
+    // После успешного Commit компенсация зафиксированного резерва запрещена.
+    setActiveNode(NODE_A);
+    await nodeA.adapter.commit({
+      hold_id: 'hold-authz-01',
+      app: 'marketplace',
+      proof: { order_id: 'ord-authz' },
+    });
+    setActiveNode(NODE_B);
+    await expect(
+      nodeB.service.handleIncomingCompensate(peerC, {
+        hold_id: 'hold-authz-01',
+        app: 'marketplace',
+        reason_code: IntercoopErrorCode.INTERCOOP_HOLD_EXPIRED,
+        message: 'late compensate',
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_HOLD_ALREADY_FINALIZED });
+    expect(nodeB.holdRepo.items.get('hold-authz-01')?.status).toBe(IntercoopHoldStatus.COMMITTED);
+  });
+
+  it('не оставляет висящий промежуточный резерв при ошибке валидации и идемпотентно отвечает на параллельный Reserve того же hold_id', async () => {
+    const { nodeA, nodeB } = buildThreeNodeMesh();
+    setActiveNode(NODE_A);
+
+    await expect(
+      nodeA.adapter.reserve({
+        hold_id: 'hold-bad-fx',
+        target: NODE_B,
+        app: 'marketplace',
+        resource_key: 'offer-bad-fx',
+        qty: '1',
+        amount: { amount: '100.0000', unit: 'RUB' },
+        metadata: { fx_quotes: [{ from_unit: 'RUB' }] },
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
+    expect(nodeA.holdRepo.items.size).toBe(0);
+
+    const input = {
+      hold_id: 'hold-parallel-same',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-parallel',
+      qty: '1',
+      amount: { amount: '120.0000', unit: 'RUB' },
+    };
+    const [first, second] = await Promise.all([nodeA.adapter.reserve(input), nodeA.adapter.reserve(input)]);
+    expect(second).toEqual(first);
+    expect(nodeB.hooksCalls.filter((c) => c.kind === 'reserve' && c.hold_id === 'hold-parallel-same')).toHaveLength(1);
   });
 });

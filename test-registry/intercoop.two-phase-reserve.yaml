@@ -102,6 +102,22 @@ cases:
     external: unreachable
     external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
+  - id: intercoop.reserve.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Защита границ резерва: сосед не может отменить инициаторский резерв или подменить маршрут Commit,
+      зафиксированный HoldTicket нельзя компенсировать, ошибка валидации не оставляет висящий резерв,
+      а идемпотентный параллельный Reserve того же hold_id возвращает тот же HoldTicket.
+    expect: >
+      Входящие Release/Commit/Compensate проверяют роль, совпадение сохранённого маршрута и предыдущий
+      узел маршрута; Committed отклоняет компенсацию INTERCOOP_HOLD_ALREADY_FINALIZED, невалидный
+      metadata.fx_quotes отклоняется до создания записи, повторный Reserve вызывает onRoute('reserve') один раз.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная защита маршрута проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
   - id: intercoop.dos.break.01
     level: backend
     kind: break
