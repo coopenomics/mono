@@ -133,26 +133,37 @@ export class FederationSyncPortAdapter implements IFederationSyncPort {
     latestSyncMsByEdge: Map<string, number>,
     nowMs: number,
   ): FederationPeerInfo | null {
-    if (link.present === false) return null;
-    if (!link.edge_key || !link.peer_chain_id || !link.peer_account) return null;
+    const identity = this.extractPeerIdentity(link);
+    if (!identity) return null;
 
     const enabledApps = [...(link.enabled_apps ?? [])];
     if (appFilter && !enabledApps.includes(appFilter)) return null;
 
-    const edgeKey = link.edge_key.toLowerCase();
-    const lagSeconds = this.resolvePeerLagSeconds(edgeKey, latestSyncMsByEdge, nowMs);
+    const lagSeconds = this.resolvePeerLagSeconds(identity.edgeKey, latestSyncMsByEdge, nowMs);
 
     return {
-      edge_key: edgeKey,
+      edge_key: identity.edgeKey,
       peer: {
-        chain_id: link.peer_chain_id.toLowerCase(),
-        account: link.peer_account.toLowerCase(),
+        chain_id: identity.chainId,
+        account: identity.account,
       },
       status: link.status,
       enabled_apps: enabledApps,
       protocol_min: link.protocol_min ?? 1,
       protocol_max: link.protocol_max ?? 1,
       ...(lagSeconds !== undefined ? { lag_seconds: lagSeconds } : {}),
+    };
+  }
+
+  private extractPeerIdentity(
+    link: IntercoopLinkDomainEntity,
+  ): { edgeKey: string; chainId: string; account: string } | null {
+    if (link.present === false) return null;
+    if (!link.edge_key || !link.peer_chain_id || !link.peer_account) return null;
+    return {
+      edgeKey: link.edge_key.toLowerCase(),
+      chainId: link.peer_chain_id.toLowerCase(),
+      account: link.peer_account.toLowerCase(),
     };
   }
 

@@ -527,23 +527,33 @@ export class GraphRouterService {
     },
     stateByNodeId: Map<string, IntercoopGraphStateItem>,
   ): IntercoopNodeRef | null {
-    if (link.present === false || link.status !== IntercoopLinkStatus.ACTIVE) return null;
-    if (!link.peer_chain_id || !link.peer_account || !link.edge_key) return null;
-    if (!(link.enabled_apps ?? []).includes(params.app)) return null;
+    const active = this.extractActiveAppLinkPeer(link, params.app);
+    if (!active) return null;
 
-    const peerRef: IntercoopNodeRef = {
-      chain_id: link.peer_chain_id.toLowerCase(),
-      account: link.peer_account.toLowerCase(),
-    };
+    const { peerRef, edgeKey } = active;
     const peerId = formatNodeId(peerRef.chain_id, peerRef.account);
     if (params.excludedNodes?.has(peerId)) return null;
-    if (this.isEdgeExcluded(params.localId, peerId, link.edge_key.toLowerCase(), params.excludedEdges)) {
-      return null;
-    }
+    if (this.isEdgeExcluded(params.localId, peerId, edgeKey, params.excludedEdges)) return null;
     if (this.isBlockedByPeerAnnouncement(peerId, params.localId, params.app, stateByNodeId)) {
       return null;
     }
     return peerRef;
+  }
+
+  private extractActiveAppLinkPeer(
+    link: IntercoopLinkDomainEntity,
+    app: string,
+  ): { peerRef: IntercoopNodeRef; edgeKey: string } | null {
+    if (link.present === false || link.status !== IntercoopLinkStatus.ACTIVE) return null;
+    if (!link.peer_chain_id || !link.peer_account || !link.edge_key) return null;
+    if (!(link.enabled_apps ?? []).includes(app)) return null;
+    return {
+      peerRef: {
+        chain_id: link.peer_chain_id.toLowerCase(),
+        account: link.peer_account.toLowerCase(),
+      },
+      edgeKey: link.edge_key.toLowerCase(),
+    };
   }
 
   private collectRemoteNeighbors(
