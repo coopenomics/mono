@@ -56,11 +56,13 @@ q-page.federation-page
       Controls(:show-interactive='false')
       template(#node-federation='{ data }')
         .federation-flow-node(:class='{ "federation-flow-node--local": data.isLocal }')
+          Handle.federation-flow-handle(type='target', :position='Position.Top')
           .federation-flow-node__head
             span.federation-flow-node__title {{ data.shortName || data.account }}
             BaseBadge(v-if='data.isLocal', variant='info') {{ $t('federation.graphPage.localNodeBadge') }}
           .federation-flow-node__meta.t-mono {{ data.account }}
           .federation-flow-node__foot {{ $t('federation.graphPage.neighborsCount', { count: data.neighborsCount }) }}
+          Handle.federation-flow-handle(type='source', :position='Position.Bottom')
 
   EmptyState(
     v-else,
@@ -183,7 +185,7 @@ q-page.federation-page
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { VueFlow, type Edge, type EdgeMouseEvent, type Node } from '@vue-flow/core';
+import { Handle, Position, VueFlow, type Edge, type EdgeMouseEvent, type Node } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
 import '@vue-flow/core/dist/style.css';
@@ -217,6 +219,7 @@ const desktop = useDesktopStore();
 const { registerAction } = useHeaderActions();
 
 const canManage = computed(() => desktop.hasGrant('federation', 'Federation:manage'));
+const canReadLinks = computed(() => desktop.hasGrant('federation', 'Federation:read'));
 
 const graph = ref<IFederationGraph | null>(null);
 const loading = ref(false);
@@ -367,7 +370,7 @@ async function loadGraph(): Promise<void> {
       const refreshed = graph.value.edges.find((e) => e.id === selectedEdge.value?.id);
       if (refreshed) {
         selectedEdge.value = refreshed;
-        if (refreshed.edgeKey) {
+        if (refreshed.edgeKey && canReadLinks.value) {
           selectedLink.value = (await federationApi.loadLink(refreshed.edgeKey)) ?? null;
         }
       }
@@ -383,7 +386,7 @@ async function openEdgeDrawer(edge: IFederationGraphEdge): Promise<void> {
   selectedEdge.value = edge;
   selectedLink.value = null;
   drawerOpen.value = true;
-  if (edge.edgeKey) {
+  if (edge.edgeKey && canReadLinks.value) {
     try {
       selectedLink.value = (await federationApi.loadLink(edge.edgeKey)) ?? null;
     } catch (err) {
@@ -455,6 +458,13 @@ useLiveReload(FEDERATION_LIVE_TABLES, loadGraph);
 
 .federation-flow-node--local {
   border-color: var(--p-primary);
+}
+
+.federation-flow-handle {
+  width: 8px;
+  height: 8px;
+  background: var(--p-primary);
+  border: 1px solid var(--p-surface);
 }
 
 .federation-flow-node__head {

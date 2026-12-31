@@ -394,6 +394,8 @@ export class IntercoopLinkService {
   ): boolean {
     if (link.status !== IntercoopLinkStatus.SUSPENDED) return false;
     if (activeHoldsCount !== 0 || outboundMinor !== 0n || inboundMinor !== 0n || hasMismatch) return false;
+    // Контракт closelink.cpp требует финальный Акт сверки только если по ребру были операции (ledger_seq > 0).
+    if (BigInt(link.ledger_seq ?? '0') === 0n) return true;
     return Boolean(link.last_reconcile_hash && !/^0+$/.test(link.last_reconcile_hash));
   }
 

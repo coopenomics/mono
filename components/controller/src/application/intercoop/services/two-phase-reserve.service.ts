@@ -325,6 +325,10 @@ export class TwoPhaseReserveService {
         IntercoopHoldStatus.RELEASED,
       );
       if (transitioned) {
+        this.metrics?.recordHoldOutcome(
+          hold.edge_key ?? 'unknown',
+          IntercoopHoldMetricResult.RELEASED,
+        );
         await this.forwardReleaseDownstream(hold, input.reason);
       }
       return { hold_id: hold.hold_id, released: true };
@@ -1016,6 +1020,10 @@ export class TwoPhaseReserveService {
       await this.holdRepo.transitionStatus(hold.hold_id, IntercoopHoldStatus.RESERVED, IntercoopHoldStatus.COMMITTED, {
         proof_json: response.proof ?? null,
       });
+      this.metrics?.recordHoldOutcome(
+        hold.edge_key ?? 'unknown',
+        IntercoopHoldMetricResult.COMMITTED,
+      );
       return {
         hold_id: hold.hold_id,
         committed: true,
@@ -1283,7 +1291,13 @@ export class TwoPhaseReserveService {
           current.status,
           IntercoopHoldStatus.COMPENSATED,
         );
-        if (changed) return 'compensated';
+        if (changed) {
+          this.metrics?.recordHoldOutcome(
+            current.edge_key ?? 'unknown',
+            IntercoopHoldMetricResult.COMPENSATED,
+          );
+          return 'compensated';
+        }
       }
       current = await this.holdRepo.findById(hold.hold_id);
     }

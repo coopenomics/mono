@@ -110,8 +110,9 @@ const CORE_TABLES: InnerChainChangesTable[] = [
   // Шаблоны документов: редакции платформы (реестр draft) и утверждения совета.
   { code: DraftContract.contractName.production, table: DraftContract.Tables.Drafts.tableName },
   { code: DraftContract.contractName.production, table: DraftContract.Tables.Approvals.tableName },
-  // Федерация v4.0: рёбра связей и он-чейн агрегаты клиринга — совету.
-  { code: IntercoopContract.contractName.production, table: IntercoopContract.Tables.Links.tableName, staff_only: true },
+  // Федерация v4.0: рёбра связей и он-чейн агрегаты клиринга — сигнал без данных строки,
+  // чтобы живое обновление работало для пайщика (карта графа), бухгалтера и совета.
+  { code: IntercoopContract.contractName.production, table: IntercoopContract.Tables.Links.tableName },
 ];
 
 /**
@@ -176,12 +177,13 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   // Сведения о кооперативе: настройки и статус системы видит каждый пайщик.
   { code: 'core', table: 'settings' },
   { code: 'core', table: 'system_status' },
-  // Федерация v4.0: off-chain обновления проекции связей, графа, книги, резервов и сверок — совету.
-  { code: 'core', table: 'intercoop_links', staff_only: true },
-  { code: 'core', table: 'intercoop_graph_state', staff_only: true },
-  { code: 'core', table: 'intercoop_ledger_entries', staff_only: true },
-  { code: 'core', table: 'intercoop_holds', staff_only: true },
-  { code: 'core', table: 'intercoop_reconciliations', staff_only: true },
+  // Федерация v4.0: off-chain обновления проекции связей, графа, книги, резервов и сверок.
+  // В сигнале нет данных строки; чтение защищено правами FederationRights (пайщик, бухгалтер, совет).
+  { code: 'core', table: 'intercoop_links' },
+  { code: 'core', table: 'intercoop_graph_state' },
+  { code: 'core', table: 'intercoop_ledger_entries' },
+  { code: 'core', table: 'intercoop_holds' },
+  { code: 'core', table: 'intercoop_reconciliations' },
 ];
 
 /** Роли совета: персонал любого расширения. */

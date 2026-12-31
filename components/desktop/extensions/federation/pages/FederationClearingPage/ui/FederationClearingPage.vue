@@ -576,12 +576,26 @@ function openReconcileDrawer(row: IFederationReconciliation): void {
   reconcileDrawerOpen.value = true;
 }
 
+function resolveSettlementDirection(
+  reconcile?: IFederationReconciliation,
+): Zeus.IntercoopObligationDirection {
+  if (reconcile) {
+    const inbound = Number(reconcile.inboundTotal);
+    const outbound = Number(reconcile.outboundTotal);
+    if (Number.isFinite(inbound) && Number.isFinite(outbound) && inbound > outbound) {
+      return Zeus.IntercoopObligationDirection.INBOUND;
+    }
+    return Zeus.IntercoopObligationDirection.OUTBOUND;
+  }
+  return summary.value?.netDirection ?? Zeus.IntercoopObligationDirection.OUTBOUND;
+}
+
 function openSettlementDialog(reconcile?: IFederationReconciliation): void {
   settlementDefaults.value = {
     periodId: reconcile?.periodId,
     amount: reconcile?.netAmount ?? summary.value?.netAmount.split(' ')[0],
     unit: reconcile?.unit ?? summary.value?.unit ?? 'RUB',
-    direction: summary.value?.netDirection ?? Zeus.IntercoopObligationDirection.OUTBOUND,
+    direction: resolveSettlementDirection(reconcile),
   };
   settlementDialogOpen.value = true;
 }

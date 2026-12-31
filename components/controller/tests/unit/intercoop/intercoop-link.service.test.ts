@@ -1,8 +1,10 @@
 import {
   IntercoopErrorCode,
+  IntercoopLinkStatus,
   IntercoopManifestMode,
 } from '@coopenomics/intercoop';
 import config from '~/config/config';
+import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import { IntercoopLinkService } from '~/application/intercoop/services/intercoop-link.service';
 
 describe('IntercoopLinkService — исходящее предложение связи', () => {
@@ -150,5 +152,45 @@ describe('IntercoopLinkService — исходящее предложение с�
       code: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
     });
     expect(blockchain.transact).not.toHaveBeenCalled();
+  });
+
+  it('разрешает закрыть остановленное ребро без операций без Акта сверки, но требует Акт при ledger_seq > 0', async () => {
+    const { service, linkRepo } = createHarness();
+    const edgeKey = 'e'.repeat(64);
+    const makeSuspended = (ledgerSeq: string, lastReconcileHash: string) =>
+      new IntercoopLinkDomainEntity(
+        { _id: edgeKey, present: true, status: IntercoopLinkStatus.SUSPENDED },
+        {
+          link_id: '1',
+          coopname: config.coopname,
+          edge_key: edgeKey,
+          peer_chain_id: peerChainId,
+          peer_account: peerAccount,
+          blockchain_status: 4,
+          manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+          manifest_hash: manifestHash,
+          protocol_min: 1,
+          protocol_max: 1,
+          outbound_balance: '0.0000 RUB',
+          inbound_balance: '0.0000 RUB',
+          open_balance_limit: '0.0000 RUB',
+          decayed_clearing_vol: '0',
+          decay_updated_at: null,
+          ledger_chain_hash: '0'.repeat(64),
+          ledger_seq: ledgerSeq,
+          last_reconcile_hash: lastReconcileHash,
+          last_reconcile_at: null,
+          enabled_apps: [],
+        },
+      );
+
+    linkRepo.findByEdgeKey.mockResolvedValueOnce(makeSuspended('0', '0'.repeat(64)));
+    expect((await service.getGovernanceSummary(edgeKey)).can_close_link).toBe(true);
+
+    linkRepo.findByEdgeKey.mockResolvedValueOnce(makeSuspended('3', '0'.repeat(64)));
+    expect((await service.getGovernanceSummary(edgeKey)).can_close_link).toBe(false);
+
+    linkRepo.findByEdgeKey.mockResolvedValueOnce(makeSuspended('3', 'a'.repeat(64)));
+    expect((await service.getGovernanceSummary(edgeKey)).can_close_link).toBe(true);
   });
 });

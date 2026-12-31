@@ -9,7 +9,7 @@ q-page.federation-page
       program='wallet',
       icon='link',
       :title='$t("federation.linksPage.metricTotal")',
-      :balance='String(totalCount)',
+      :balance='String(totalLinksCount)',
       symbol='',
       :loading='firstLoad'
     )
@@ -235,7 +235,12 @@ const canManage = computed(() => desktop.hasGrant('federation', 'Federation:mana
 const activeTab = ref<StatusTabKey>('all');
 const search = ref('');
 const items = ref<IFederationLink[]>([]);
-const graphCounts = ref<{ active: number; pausedOrSuspended: number; issues: number } | null>(null);
+const graphCounts = ref<{
+  total: number;
+  active: number;
+  pausedOrSuspended: number;
+  issues: number;
+} | null>(null);
 const totalCount = ref(0);
 const currentPage = ref(1);
 const totalPages = ref(1);
@@ -248,6 +253,8 @@ const drawerOpen = ref(false);
 const selected = ref<IFederationLink | null>(null);
 
 const hasMore = computed(() => currentPage.value < totalPages.value);
+
+const totalLinksCount = computed(() => graphCounts.value?.total ?? totalCount.value);
 
 const activeCount = computed(
   () =>
@@ -320,6 +327,7 @@ async function loadGraphCounts(): Promise<void> {
   try {
     const graph = await federationApi.loadGraph();
     graphCounts.value = {
+      total: graph.edges.filter((e) => e.isDirect).length,
       active: graph.activeLinksCount,
       pausedOrSuspended: graph.pausedLinksCount + graph.suspendedLinksCount,
       issues: graph.degradedLinksCount,
