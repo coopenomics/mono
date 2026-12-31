@@ -1,0 +1,118 @@
+feature: intercoop.clearing-reconciliation
+title: Документооборот федерации, серверные подписи, клиринг и двусторонние акты сверки
+
+# Эпик 6 (99D-8): замороженный GET /intercoop/documents/:hash (форматы 1.x/2.x),
+# DOCUMENT_PORT.fetchFromPeer и countersignAsCoop (ч. 5 ст. 12 63-ФЗ, PgFactoryStorage NFR8),
+# индексатор action::intercoop::{recordoblg,reconcile,settle}, адаптер FEDERATION_CLEARING_PORT,
+# пошаговая сверка бегущего хэша H_n (INTERCOOP_LEDGER_HASH_MISMATCH → блокировка периода, NFR7),
+# двусторонний Акт сверки и банковское погашение, поштучный cron tickdecay и onClearingEvent.
+
+sources:
+  backend:
+    - components/controller/src/application/intercoop/controllers/intercoop-documents.controller.ts
+    - components/controller/src/application/intercoop/controllers/intercoop-clearing.controller.ts
+    - components/controller/src/application/intercoop/services/document-bundle.service.ts
+    - components/controller/src/application/intercoop/services/clearing-reconciliation.service.ts
+    - components/controller/src/application/intercoop/adapters/federation-clearing.adapter.ts
+    - components/controller/src/infrastructure/intercoop/sync/intercoop-ledger-action.indexer.ts
+    - components/controller/src/infrastructure/intercoop/crypto/intercoop-chain.util.ts
+    - components/controller/src/infrastructure/innercoop/document-innercoop.adapter.ts
+
+cases:
+  - id: intercoop.documents.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Замороженный GET /intercoop/documents/:hash отдаёт комплекты форматов 1.x и 2.x в состояниях
+      active, degraded, paused и suspended; fetchFromPeer проверяет хэш и подписи и сохраняет бессрочно.
+    expect: >
+      Комплекты 1.x (PDF) и 2.x (HTML + SigFile v2.0 / DER CMS) верифицируются через @coopenomics/signing
+      и сохраняются в PgFactoryStorage без механизмов удаления; в proposed/closed маршрут отказывает.
+    test: components/controller/tests/unit/intercoop/document-bundle.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная проверка между узлами в Эпике 9 (99D-11)"
+
+  - id: intercoop.documents.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Попытка передать комплект с подменённым содержимым, чужой подписью от другого документа
+      или анкетными ПДн пайщика в meta.
+    expect: >
+      Выдача и приём отклоняются типизированными кодами INTERCOOP_DOCUMENT_HASH_MISMATCH,
+      INTERCOOP_INVALID_SIGNATURE и INTERCOOP_PERSONAL_DATA_FORBIDDEN (NFR10).
+    test: components/controller/tests/unit/intercoop/document-bundle.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная проверка между узлами в Эпике 9 (99D-11)"
+
+  - id: intercoop.documents.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Серверное удостоверение документа (включая Заявление 1110 и Акт сверки) методом
+      DOCUMENT_PORT.countersignAsCoop ключом кооператива из Vault.
+    expect: >
+      Приватный ключ не покидает ядро контроллера, подпись проходит проверку @coopenomics/signing,
+      при заданном expected_signers проверяется наличие и валидность подписей предшествующих сторон.
+    test: components/controller/tests/unit/intercoop/document-bundle.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная проверка Заявления 1110 в Эпиках 5 и 9"
+
+  - id: intercoop.ledger-indexer.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Индексация событий action::intercoop::{recordoblg,reconcile,settle} из parser2 в таблицы
+      intercoop_ledger_entries и intercoop_reconciliations.
+    expect: >
+      Записи идемпотентно сохраняются по (edge_key, seq) с привязкой к app и doc_hash,
+      чужие кооперативы игнорируются, reconcile привязывает строки к периоду, settle закрывает до SETTLED.
+    test: components/controller/tests/unit/intercoop/intercoop-ledger-action.indexer.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.clearing.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Симметричный расчёт JCS и бегущего хэша H_n, запись обязательств в режимах лимита 0 и > 0,
+      пошаговая сверка /intercoop/clearing/confirm и getConversionRate = 1:1.
+    expect: >
+      JCS и H_n совпадают байт-в-байт с C++ контрактом intercoop; при лимите 0 непокрытое сальдо
+      и fundclearing отклоняются; при лимите > 0 проводятся fundclearing и recordoblg с идемпотентностью по op_ref.
+    test: components/controller/tests/unit/intercoop/clearing-reconciliation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.clearing.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Расхождение бегущего хэша H_n при пошаговой сверке (INTERCOOP_LEDGER_HASH_MISMATCH).
+    expect: >
+      Немедленно создаётся запись MISMATCH, уведомляются председатель и бухгалтер, ребро переводится
+      в degraded, а закрытие периода (initiatePeriodReconciliation и POST /intercoop/clearing/reconcile) блокируется (NFR7).
+    test: components/controller/tests/unit/intercoop/clearing-reconciliation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.clearing.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Полный цикл закрытия периода: расшифровка по приложениям, генерация и двустороннее подписание
+      Акта сверки, фиксация intercoop::reconcile, рассылка onClearingEvent('periodClosed'),
+      банковское погашение intercoop::settle и поштучный cron tickdecay.
+    expect: >
+      Акт подписывается обеими сторонами и фиксируется в цепи, приложения получают periodClosed,
+      превышение сальдо при settle отклоняется заранее, cron tickdecay обновляет строго одно активное ребро.
+    test: components/controller/tests/unit/intercoop/clearing-reconciliation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"

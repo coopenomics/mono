@@ -10,8 +10,10 @@ import {
   type IntercoopLinkRepository,
 } from '~/domain/intercoop/repositories/intercoop-link.repository';
 import {
+  extractAccountSigningKeys,
   extractIntercoopPermissionKeys,
   isValidAntelopeSignatureFormat,
+  normalizeAntelopePublicKey,
   verifyIntercoopMessageSignature,
 } from './intercoop-signature.util';
 import { PermissionKeyCache } from '../redis/intercoop-redis.stores';
@@ -24,6 +26,17 @@ export interface VerifyNodeMessageParams {
   signature: string;
   rpcUrlHint?: string;
   /** Если `true` — требовать криптографическую сверку даже при отсутствии RPC (ошибка при неизвестной подсети). */
+  requireCryptographicCheck?: boolean;
+}
+
+export interface VerifyPeerPublicKeyParams {
+  chainId: string;
+  account: string;
+  publicKey: string;
+  /** Публичный ключ партнёра, уже подтверждённый `IntercoopAuthGuard` в текущем запросе. */
+  authenticatedPublicKey?: string;
+  rpcUrlHint?: string;
+  /** Если `true` — требовать проверку против цепи даже при отсутствии RPC. */
   requireCryptographicCheck?: boolean;
 }
 
@@ -67,6 +80,76 @@ export class IntercoopPeerSignatureVerifier {
     }
 
     await this.verifyWithFreshRpcKeys(chainId, account, rpcUrl, params.canonicalMessage, params.signature);
+  }
+
+  /**
+   * Проверяет, что публичный ключ в подписи документа действительно принадлежит
+   * действующему разрешению (`intercoop` или `active`) аккаунта партнёра `(chainId, account)`.
+   */
+  async verifyPeerPublicKey(params: VerifyPeerPublicKeyParams): Promise<void> {
+    const normalizedTarget = this.normalizePublicKeyOrFail(params.publicKey);
+    if (params.authenticatedPublicKey && this.samePublicKey(normalizedTarget, params.authenticatedPublicKey)) {
+      return;
+    }
+
+    const { chainId, account } = this.normalizeIdentity(params.chainId, params.account);
+    const cachedKeys = await this.keyCache.get(chainId, account);
+    if (cachedKeys && cachedKeys.some((key) => this.samePublicKey(normalizedTarget, key))) {
+      return;
+    }
+
+    const rpcUrl = await this.resolveRpcUrl(chainId, account, params.rpcUrlHint);
+    if (!rpcUrl) {
+      this.handleMissingRpc(chainId, account, cachedKeys, params.requireCryptographicCheck);
+      return;
+    }
+
+    await this.verifyPublicKeyAgainstRpc(chainId, account, rpcUrl, normalizedTarget);
+  }
+
+  private normalizePublicKeyOrFail(rawKey: string): string {
+    try {
+      return normalizeAntelopePublicKey(rawKey);
+    } catch {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'Invalid signer public key format',
+        { retryable: false },
+      );
+    }
+  }
+
+  private samePublicKey(normalizedTarget: string, candidate: string): boolean {
+    try {
+      return normalizeAntelopePublicKey(candidate) === normalizedTarget;
+    } catch {
+      return false;
+    }
+  }
+
+  private async verifyPublicKeyAgainstRpc(
+    chainId: string,
+    account: string,
+    rpcUrl: string,
+    normalizedTarget: string,
+  ): Promise<void> {
+    const chainAccount = await this.multiChainClient.getAccount(chainId, account, rpcUrl);
+    if (!chainAccount) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Account ${account} not found on chain ${chainId}`,
+        { retryable: false },
+      );
+    }
+
+    const signingKeys = extractAccountSigningKeys(chainAccount, ['intercoop', 'active']);
+    if (!signingKeys.includes(normalizedTarget)) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Document signer public key does not belong to account ${chainId}:${account}`,
+        { retryable: false },
+      );
+    }
   }
 
   private normalizeIdentity(rawChainId: string, rawAccount: string): { chainId: string; account: string } {

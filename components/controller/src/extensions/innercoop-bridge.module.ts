@@ -79,7 +79,6 @@ import {
   INTERCOOP_HOOKS_DISPATCHER,
   IntercoopError,
   IntercoopErrorCode,
-  type IFederationClearingPort,
   type IFederationRoutePort,
 } from '@coopenomics/intercoop';
 import { RedisModule } from '~/infrastructure/redis/redis.module';
@@ -174,6 +173,7 @@ import {
   type IIntercoopAppsCatalogPort,
 } from '~/application/intercoop/ports/intercoop-apps-catalog.port';
 import { IntercoopModule } from '~/application/intercoop/intercoop.module';
+import { FederationClearingPortAdapter } from '~/application/intercoop/adapters/federation-clearing.adapter';
 import { FederationSyncPortAdapter } from '~/application/intercoop/adapters/federation-sync.adapter';
 import {
   AppPortMatrixRoomMessaging,
@@ -687,12 +687,9 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
       } satisfies IFederationRoutePort,
     },
     {
+      // Исходящий порт клиринга и расчётов Федерации v4.0 (Эпик 6 / 99D-8).
       provide: FEDERATION_CLEARING_PORT,
-      useValue: {
-        recordObligation: unavailableFederationMethod('federation.clearing.recordObligation'),
-        getEdgeBalance: unavailableFederationMethod('federation.clearing.getEdgeBalance'),
-        getConversionRate: unavailableFederationMethod('federation.clearing.getConversionRate'),
-      } satisfies IFederationClearingPort,
+      useExisting: FederationClearingPortAdapter,
     },
   ],
   exports: [

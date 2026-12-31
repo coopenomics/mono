@@ -40,6 +40,20 @@ export type IntercoopAuthenticatedRequest = Request & {
   intercoopPeer?: AuthenticatedIntercoopPeer;
 };
 
+/** Извлекает аутентифицированного партнёра из запроса после `IntercoopAuthGuard`. */
+export function requireAuthenticatedIntercoopPeer(
+  req: IntercoopAuthenticatedRequest,
+): AuthenticatedIntercoopPeer {
+  if (!req.intercoopPeer) {
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+      'Missing authenticated intercoop peer context',
+      { retryable: false },
+    );
+  }
+  return req.intercoopPeer;
+}
+
 export type IntercoopAuthRequestInput = Pick<
   IntercoopAuthenticatedRequest,
   'method' | 'originalUrl' | 'url' | 'headers' | 'rawBody'
