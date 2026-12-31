@@ -52,6 +52,7 @@ import { MEMBER_IDENTITY_PORT, MemberIdentityRemote } from './member-identity.re
 import { MarketplaceRemote, isMarketplaceRemotePort } from './marketplace.remote';
 import { EdubridgeRemote, isEdubridgeRemotePort } from './edubridge.remote';
 import { CapitalRemote, isCapitalRemotePort } from './capital.remote';
+import { SberkassaRemote, isSberkassaRemotePort } from './sberkassa.remote';
 import { LEGACY_DATA_PORT_PREFIX } from './legacy-data.catalog';
 import { LegacyDataService } from './legacy-data.service';
 
@@ -103,6 +104,7 @@ export class RemotePortsService {
     @Optional() private readonly marketplace?: MarketplaceRemote,
     @Optional() private readonly edubridge?: EdubridgeRemote,
     @Optional() private readonly capital?: CapitalRemote,
+    @Optional() private readonly sberkassa?: SberkassaRemote,
     @Optional() private readonly legacyData?: LegacyDataService,
     @Optional() private readonly moduleRef?: ModuleRef,
   ) {
@@ -210,6 +212,7 @@ export class RemotePortsService {
     if (isMarketplaceRemotePort(port)) return this.marketplace?.call(packageId, port, method, args);
     if (isEdubridgeRemotePort(port)) return this.edubridge?.call(packageId, port, method, args);
     if (isCapitalRemotePort(port)) return this.capital?.call(packageId, port, method, args);
+    if (isSberkassaRemotePort(port)) return this.sberkassa?.call(packageId, port, method, args);
     if (port.startsWith(LEGACY_DATA_PORT_PREFIX)) {
       return this.legacyData?.call(packageId, port.slice(LEGACY_DATA_PORT_PREFIX.length), method, args);
     }

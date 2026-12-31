@@ -133,10 +133,10 @@ describe('роли пайщика', () => {
 
   it('назначение общей роли остаётся, когда приложение забирает свой вклад или приходит новое', async () => {
     const { registry } = makeRegistry([{ username: 'ivan', role: 'cashier', extension_name: null }]);
-    registry.attach('sberpoll', [{ key: 'cashier', permissions: CASHIER_READ }]);
-    expect(await registry.rolesOf('sberpoll', 'ivan')).toEqual(['cashier']);
-    registry.attach('sberpoll', []);
-    expect(await registry.rolesOf('sberpoll', 'ivan')).toEqual([]);
+    registry.attach('sberkassa', [{ key: 'cashier', permissions: CASHIER_READ }]);
+    expect(await registry.rolesOf('sberkassa', 'ivan')).toEqual(['cashier']);
+    registry.attach('sberkassa', []);
+    expect(await registry.rolesOf('sberkassa', 'ivan')).toEqual([]);
     registry.attach('reports', [{ key: 'cashier', permissions: DESK_READ }]);
     expect(await registry.rolesOf('reports', 'ivan')).toEqual(['cashier']);
   });

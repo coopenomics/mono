@@ -3,7 +3,6 @@ import { InnercoopBridgeModule } from './innercoop-bridge.module';
 import { ChairmanExtensionModule } from './chairman/chairman-extension.module';
 import { PowerupExtensionModule } from './powerup/powerup-extension.module';
 import { YookassaExtensionModule } from './yookassa/yookassa-extension.module';
-import { SberpollExtensionModule } from './sberpoll/sberpoll-extension.module';
 import { QrPayExtensionModule } from './qrpay/qrpay-extension.module';
 import { BuiltinExtensionModule } from './builtin/builtin-extension.module';
 import { ParticipantExtensionModule } from './participant/participant-extension.module';
@@ -26,7 +25,6 @@ export class ExtensionsModule {
         ChairmanExtensionModule,
         PowerupExtensionModule,
         YookassaExtensionModule,
-        SberpollExtensionModule,
         QrPayExtensionModule,
         ParticipantExtensionModule,
         InnercoopBridgeModule,
@@ -44,7 +42,6 @@ export class ExtensionsModule {
         ChairmanExtensionModule,
         PowerupExtensionModule,
         YookassaExtensionModule,
-        SberpollExtensionModule,
         QrPayExtensionModule,
         ParticipantExtensionModule,
         InnercoopBridgeModule,

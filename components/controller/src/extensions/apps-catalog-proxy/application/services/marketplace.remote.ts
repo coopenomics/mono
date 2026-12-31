@@ -212,6 +212,7 @@ export const EXTENSION_ROW_BY_PACKAGE: Readonly<Record<string, string>> = {
   '@voskhod/marketplace': MARKETPLACE_EXTENSION_ROW,
   '@voskhod/edubridge': EDUBRIDGE_EXTENSION_ROW,
   '@voskhod/capital': CAPITAL_EXTENSION_ROW,
+  '@voskhod/sberkassa': 'sberkassa',
 };
 
 /** Пакеты, которым ядро отвечает на порты «Стола заказов». */
@@ -247,10 +248,16 @@ export const CAPITAL_SHARED_REMOTE_PORTS: ReadonlySet<MarketplaceRemotePortName>
   'extensionRow',
 ]);
 
+/** Общие порты, открытые «Сберкассе» (13F-1): способы оплаты пайщика. */
+export const SBERKASSA_SHARED_REMOTE_PORTS: ReadonlySet<MarketplaceRemotePortName> = new Set([
+  'paymentMethod',
+]);
+
 /** Вправе ли пакет вызывать указанный порт. */
 function isPackageAllowedForPort(packageId: string, port: MarketplaceRemotePortName): boolean {
   if (MARKETPLACE_REMOTE_PACKAGES.has(packageId)) return true;
   if (packageId === '@voskhod/edubridge' && EDUBRIDGE_SHARED_REMOTE_PORTS.has(port)) return true;
+  if (packageId === '@voskhod/sberkassa' && SBERKASSA_SHARED_REMOTE_PORTS.has(port)) return true;
   return packageId === '@voskhod/capital' && CAPITAL_SHARED_REMOTE_PORTS.has(port);
 }
 

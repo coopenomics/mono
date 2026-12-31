@@ -61,6 +61,7 @@ import {
   CHAIN_DELTA_WAIT_PORT,
   MATRIX_ROOM_MESSAGING_PORT,
   PROJECT_COMMUNICATION_ARTIFACTS_PORT,
+  MESSAGE_CHANNEL_PORT,
 } from '@coopenomics/innercoop';
 
 /**
@@ -146,6 +147,8 @@ export const appsCatalogProxyPorts = {
     MUTATION_LOG_PORT,
     FREE_DECISION_PORT,
     DECISION_TRACKING_PORT,
+    // Сигнал шлюзу ядра о подтверждённом Сбербанком платеже «Сберкассы» (13F-1).
+    MESSAGE_CHANNEL_PORT,
   ],
   optional: [
     PROVIDER_APPS_PORT,
