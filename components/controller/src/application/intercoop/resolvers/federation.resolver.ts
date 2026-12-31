@@ -683,24 +683,29 @@ export class FederationResolver {
   ): IntercoopLinkDomainEntity[] {
     const search = filter?.search?.trim().toLowerCase() ?? '';
     return links
-      .filter((link) => {
-        if (link.present === false || !link.edge_key) return false;
-        if (filter?.status != null && link.status !== filter.status) return false;
-        if (filter?.app && !(link.enabled_apps ?? []).includes(filter.app)) return false;
-        if (search) {
-          const hay = [
-            link.peer_account ?? '',
-            link.peer_org_meta?.short_name ?? '',
-            link.peer_org_meta?.full_name ?? '',
-            link.edge_key,
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
-      })
+      .filter((link) => this.matchesLinkFilter(link, filter, search))
       .sort((a, b) => (a.peer_account ?? '').localeCompare(b.peer_account ?? ''));
+  }
+
+  private matchesLinkFilter(
+    link: IntercoopLinkDomainEntity,
+    filter: FederationLinksFilterInputDTO | undefined,
+    search: string,
+  ): boolean {
+    if (link.present === false || !link.edge_key) return false;
+    if (filter?.status != null && link.status !== filter.status) return false;
+    if (filter?.app && !(link.enabled_apps ?? []).includes(filter.app)) return false;
+    if (!search) return true;
+    const hay = [
+      link.peer_account,
+      link.peer_org_meta?.short_name,
+      link.peer_org_meta?.full_name,
+      link.edge_key,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(search);
   }
 
   private async mapLinkDto(link: IntercoopLinkDomainEntity): Promise<FederationLinkDTO> {
@@ -712,6 +717,17 @@ export class FederationResolver {
     const lagSeconds = this.peerConsumer.getPeerLagSeconds(edgeKey) ?? null;
 
     return {
+      ...this.buildLinkIdentityFields(link, edgeKey),
+      ...this.buildLinkClearingFields(link),
+      ...this.buildLinkHealthFields(link),
+      lagSeconds,
+      activeHoldsCount,
+      hasLedgerMismatch,
+    };
+  }
+
+  private buildLinkIdentityFields(link: IntercoopLinkDomainEntity, edgeKey: string) {
+    return {
       edgeKey,
       linkId: link.link_id ?? null,
       coopname: link.coopname ?? config.coopname,
@@ -722,6 +738,11 @@ export class FederationResolver {
       manifestHash: link.manifest_hash ?? '',
       protocolMin: link.protocol_min ?? 1,
       protocolMax: link.protocol_max ?? 1,
+    };
+  }
+
+  private buildLinkClearingFields(link: IntercoopLinkDomainEntity) {
+    return {
       outboundBalance: link.outbound_balance ?? '0.0000 RUB',
       inboundBalance: link.inbound_balance ?? '0.0000 RUB',
       openBalanceLimit: link.open_balance_limit ?? '0.0000 RUB',
@@ -732,6 +753,11 @@ export class FederationResolver {
       ledgerSeq: link.ledger_seq ?? '0',
       lastReconcileHash: link.last_reconcile_hash ?? null,
       lastReconcileAt: link.last_reconcile_at ?? null,
+    };
+  }
+
+  private buildLinkHealthFields(link: IntercoopLinkDomainEntity) {
+    return {
       enabledApps: link.enabled_apps ?? [],
       endpointUrl: link.endpoint_url ?? null,
       peerRpcUrl: link.peer_rpc_url ?? null,
@@ -739,9 +765,6 @@ export class FederationResolver {
       peerOrgMeta: mapOrgMeta(link.peer_org_meta),
       lastAttestedAt: link.last_attested_at ?? null,
       unreachableSince: link.unreachable_since ?? null,
-      lagSeconds,
-      activeHoldsCount,
-      hasLedgerMismatch,
     };
   }
 
@@ -848,22 +871,41 @@ export class FederationResolver {
   ): void {
     if (!link.peer_chain_id || !link.peer_account || !link.edge_key) return;
     const peerNodeId = formatNodeId(link.peer_chain_id, link.peer_account);
-    if (!nodeMap.has(peerNodeId)) {
-      nodeMap.set(peerNodeId, {
-        nodeId: peerNodeId,
-        chainId: link.peer_chain_id,
-        account: link.peer_account,
-        isLocal: false,
-        shortName: shortNameByNodeId.get(peerNodeId) ?? link.peer_account,
-        seq: '0',
-        announcedAt: null,
-        neighbors: [],
-      });
-    }
+    this.ensurePeerNode(nodeMap, peerNodeId, link.peer_chain_id, link.peer_account, shortNameByNodeId);
+    const edge = this.buildDirectGraphEdge(localNodeId, peerNodeId, link);
+    edgeMap.set(edge.id, edge);
+  }
 
-    const edgeKey = link.edge_key.toLowerCase();
+  private ensurePeerNode(
+    nodeMap: Map<string, FederationGraphNodeDTO>,
+    peerNodeId: string,
+    chainId: string,
+    account: string,
+    shortNameByNodeId: Map<string, string>,
+  ): void {
+    if (nodeMap.has(peerNodeId)) return;
+    nodeMap.set(peerNodeId, {
+      nodeId: peerNodeId,
+      chainId,
+      account,
+      isLocal: false,
+      shortName: shortNameByNodeId.get(peerNodeId) ?? account,
+      seq: '0',
+      announcedAt: null,
+      neighbors: [],
+    });
+  }
+
+  private buildDirectGraphEdge(
+    localNodeId: string,
+    peerNodeId: string,
+    link: IntercoopLinkDomainEntity,
+  ): FederationGraphEdgeDTO {
+    const edgeKey = String(link.edge_key).toLowerCase();
     const pairId = [localNodeId, peerNodeId].sort().join('--');
-    edgeMap.set(pairId, {
+    const protoMin = link.protocol_min ?? 1;
+    const protoMax = link.protocol_max ?? 1;
+    return {
       id: pairId,
       sourceNodeId: localNodeId,
       targetNodeId: peerNodeId,
@@ -871,14 +913,14 @@ export class FederationResolver {
       status: link.status,
       enabledApps: link.enabled_apps ?? [],
       lagSeconds: this.peerConsumer.getPeerLagSeconds(edgeKey) ?? null,
-      protocolRange: `v${link.protocol_min ?? 1}–v${link.protocol_max ?? 1}`,
+      protocolRange: `v${protoMin}–v${protoMax}`,
       openBalanceLimit: link.open_balance_limit ?? '0.0000 RUB',
       outboundBalance: link.outbound_balance ?? '0.0000 RUB',
       inboundBalance: link.inbound_balance ?? '0.0000 RUB',
       clearingWeight: computeCurrentWeightDisplay(link),
       isDirect: true,
       degradedReason: link.degraded_reason ?? null,
-    });
+    };
   }
 
   private addRemoteEdgesToGraph(

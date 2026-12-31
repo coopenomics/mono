@@ -168,6 +168,21 @@ export class IntercoopAuthGuard implements CanActivate {
 
     // Replay-кэш фиксируем после проверки подписи по полному digestHex (метод + путь + тело + ts):
     // разные GET-маршруты в одну миллисекунду не конфликтуют, а TTL покрывает и опережение часов.
+    await this.claimReplaySlot(parsed, digestHex, nowMs);
+
+    return {
+      chain_id: parsed.chainId,
+      account: parsed.account,
+      edge_key: edgeKeyOf(parsed.chainId, parsed.account),
+      public_key: matchedKey,
+    };
+  }
+
+  private async claimReplaySlot(
+    parsed: ParsedAuthHeaders,
+    digestHex: string,
+    nowMs: number,
+  ): Promise<void> {
     const futureSkewSec = Math.max(0, Math.ceil((parsed.timestampMs - nowMs) / 1000));
     const replayTtlSec = Math.max(
       config.intercoop.replay_ttl_sec,
@@ -192,13 +207,6 @@ export class IntercoopAuthGuard implements CanActivate {
         { retryable: false },
       );
     }
-
-    return {
-      chain_id: parsed.chainId,
-      account: parsed.account,
-      edge_key: edgeKeyOf(parsed.chainId, parsed.account),
-      public_key: matchedKey,
-    };
   }
 
   private parseAndValidateHeaders(headers: Request['headers'], nowMs: number): ParsedAuthHeaders {

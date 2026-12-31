@@ -399,21 +399,21 @@ export class IntercoopLinkService {
       this.holdRepo ? this.holdRepo.countActiveByEdge(edgeKey) : Promise.resolve(0),
       this.reconciliationRepo ? this.reconciliationRepo.hasUnresolvedMismatch(edgeKey) : Promise.resolve(false),
     ]);
+    return this.buildGovernanceSummary(edgeKey, link, activeHoldsCount, hasMismatch);
+  }
 
+  private buildGovernanceSummary(
+    edgeKey: string,
+    link: IntercoopLinkDomainEntity,
+    activeHoldsCount: number,
+    hasMismatch: boolean,
+  ): LinkGovernanceSummary {
     const outbound = parseAssetToMinorUnits(link.outbound_balance);
     const inbound = parseAssetToMinorUnits(link.inbound_balance);
     const limit = parseAssetToMinorUnits(link.open_balance_limit);
     const unit = limit.unit || outbound.unit || inbound.unit || 'RUB';
     const precision = limit.unit ? limit.precision : outbound.precision;
     const netMinor = outbound.minor >= inbound.minor ? outbound.minor - inbound.minor : inbound.minor - outbound.minor;
-    const hasFinalReconcile = Boolean(link.last_reconcile_hash && !/^0+$/.test(link.last_reconcile_hash));
-    const canCloseLink =
-      link.status === IntercoopLinkStatus.SUSPENDED &&
-      activeHoldsCount === 0 &&
-      outbound.minor === 0n &&
-      inbound.minor === 0n &&
-      !hasMismatch &&
-      hasFinalReconcile;
 
     return {
       edge_key: edgeKey,
@@ -424,8 +424,20 @@ export class IntercoopLinkService {
       net_balance: `${formatMinorUnitsToDecimal(netMinor, precision)} ${unit}`,
       unit,
       has_unresolved_mismatch: hasMismatch,
-      can_close_link: canCloseLink,
+      can_close_link: this.canCloseSuspendedLink(link, activeHoldsCount, outbound.minor, inbound.minor, hasMismatch),
     };
+  }
+
+  private canCloseSuspendedLink(
+    link: IntercoopLinkDomainEntity,
+    activeHoldsCount: number,
+    outboundMinor: bigint,
+    inboundMinor: bigint,
+    hasMismatch: boolean,
+  ): boolean {
+    if (link.status !== IntercoopLinkStatus.SUSPENDED) return false;
+    if (activeHoldsCount !== 0 || outboundMinor !== 0n || inboundMinor !== 0n || hasMismatch) return false;
+    return Boolean(link.last_reconcile_hash && !/^0+$/.test(link.last_reconcile_hash));
   }
 
   /**
@@ -579,6 +591,41 @@ export class IntercoopLinkService {
   }): Promise<LinkStatusResponse> {
     const edgeKey = params.edgeKey.trim().toLowerCase();
     const link = await this.requireLink(edgeKey);
+    const { peerChainId, peerAccount, peerRpcUrl } = this.assertLinkReadyForApp(link);
+
+    const level2 = await this.attestation.attestPeerLevel2App({
+      peerChainId,
+      peerRpcUrl,
+      app: params.app,
+      peerDtoVersions: [params.dtoVersion],
+      manifestMode: link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED,
+      manifestHash: link.manifest_hash ?? '',
+    });
+    if (!level2.ok) {
+      throw new IntercoopError(
+        level2.reasonCode ?? IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED,
+        `Level 2 attestation failed for app ${params.app}`,
+        { retryable: false, params: level2.details },
+      );
+    }
+
+    const offerSigned = await this.verifyProgramOfferSigned(peerAccount, params.offerDocHash);
+    if (!offerSigned) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_DOCUMENT_REQUIRED,
+        `Signed program offer document (${params.offerDocHash}) not found for peer ${peerAccount}`,
+        { retryable: false },
+      );
+    }
+
+    return this.persistEnabledApp(edgeKey, link, params.app);
+  }
+
+  private assertLinkReadyForApp(link: IntercoopLinkDomainEntity): {
+    peerChainId: string;
+    peerAccount: string;
+    peerRpcUrl: string;
+  } {
     if (link.status !== IntercoopLinkStatus.ACTIVE) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_LINK_NOT_ACTIVE,
@@ -593,36 +640,22 @@ export class IntercoopLinkService {
         { retryable: false },
       );
     }
-
-    const level2 = await this.attestation.attestPeerLevel2App({
+    return {
       peerChainId: link.peer_chain_id,
+      peerAccount: link.peer_account,
       peerRpcUrl: link.peer_rpc_url,
-      app: params.app,
-      peerDtoVersions: [params.dtoVersion],
-      manifestMode: link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED,
-      manifestHash: link.manifest_hash ?? '',
-    });
-    if (!level2.ok) {
-      throw new IntercoopError(
-        level2.reasonCode ?? IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED,
-        `Level 2 attestation failed for app ${params.app}`,
-        { retryable: false, params: level2.details },
-      );
-    }
+    };
+  }
 
-    const offerSigned = await this.verifyProgramOfferSigned(link.peer_account, params.offerDocHash);
-    if (!offerSigned) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_DOCUMENT_REQUIRED,
-        `Signed program offer document (${params.offerDocHash}) not found for peer ${link.peer_account}`,
-        { retryable: false },
-      );
-    }
-
+  private async persistEnabledApp(
+    edgeKey: string,
+    link: IntercoopLinkDomainEntity,
+    app: string,
+  ): Promise<LinkStatusResponse> {
     const enabledApps = new Set(link.enabled_apps ?? []);
-    if (!enabledApps.has(params.app)) {
-      await this.submitEnableApp(edgeKey, params.app);
-      enabledApps.add(params.app);
+    if (!enabledApps.has(app)) {
+      await this.submitEnableApp(edgeKey, app);
+      enabledApps.add(app);
       this.emitLinkChanged({
         coopname: config.coopname,
         edge_key: edgeKey,
@@ -632,7 +665,6 @@ export class IntercoopLinkService {
         changed_at: new Date().toISOString(),
       });
     }
-
     return this.buildStatusResponse(edgeKey, link.status, [...enabledApps]);
   }
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { type Counter, type Gauge, register as globalRegistry } from 'prom-client';
 import { IntercoopErrorCode, IntercoopLinkStatus } from '@coopenomics/intercoop';
@@ -254,30 +254,46 @@ export class IntercoopMetricsService {
 
     for (const link of links) {
       if (link.present === false || !link.edge_key) continue;
-      const edgeKey = link.edge_key.toLowerCase();
       const peerLabel = this.formatLinkPeerLabel(link);
-      peerByEdge.set(edgeKey, peerLabel);
-
-      this.linkState.set({ peer: peerLabel }, LINK_STATUS_TO_NUMERIC[link.status] ?? 0);
-
-      const outbound = parseAssetToMinorUnits(link.outbound_balance);
-      const inbound = parseAssetToMinorUnits(link.inbound_balance);
-      const limit = parseAssetToMinorUnits(link.open_balance_limit);
-      const unit = limit.unit || outbound.unit || inbound.unit || 'RUB';
-      const precision = limit.unit ? limit.precision : outbound.precision;
-      const divisor = 10 ** precision;
-      const netMajor = Number(outbound.minor - inbound.minor) / divisor;
-      this.edgeBalance.set({ peer: peerLabel, unit }, Number.isFinite(netMajor) ? netMajor : 0);
-
-      const updatedMs = parseTimestampMs(link.decay_updated_at);
-      const dtSec =
-        updatedMs !== null && nowMs > updatedMs ? BigInt(Math.floor((nowMs - updatedMs) / 1000)) : 0n;
-      const weightMinor = decayApply(BigInt(link.decayed_clearing_vol ?? '0'), dtSec, halfLifeSec);
-      const weightMajor = Number(weightMinor) / divisor;
-      this.clearingWeight.set({ peer: peerLabel }, Number.isFinite(weightMajor) ? weightMajor : 0);
+      peerByEdge.set(link.edge_key.toLowerCase(), peerLabel);
+      this.recordSingleLinkMetrics(link, peerLabel, nowMs, halfLifeSec);
     }
 
     return peerByEdge;
+  }
+
+  private recordSingleLinkMetrics(
+    link: IntercoopLinkDomainEntity,
+    peerLabel: string,
+    nowMs: number,
+    halfLifeSec: bigint,
+  ): void {
+    this.linkState.set({ peer: peerLabel }, LINK_STATUS_TO_NUMERIC[link.status] ?? 0);
+
+    const outbound = parseAssetToMinorUnits(link.outbound_balance);
+    const inbound = parseAssetToMinorUnits(link.inbound_balance);
+    const limit = parseAssetToMinorUnits(link.open_balance_limit);
+    const unit = limit.unit || outbound.unit || inbound.unit || 'RUB';
+    const divisor = 10 ** (limit.unit ? limit.precision : outbound.precision);
+
+    const netMajor = Number(outbound.minor - inbound.minor) / divisor;
+    this.edgeBalance.set({ peer: peerLabel, unit }, Number.isFinite(netMajor) ? netMajor : 0);
+    this.clearingWeight.set(
+      { peer: peerLabel },
+      this.computeClearingWeightMajor(link, nowMs, halfLifeSec, divisor),
+    );
+  }
+
+  private computeClearingWeightMajor(
+    link: IntercoopLinkDomainEntity,
+    nowMs: number,
+    halfLifeSec: bigint,
+    divisor: number,
+  ): number {
+    const updatedMs = parseTimestampMs(link.decay_updated_at);
+    const dtSec = updatedMs !== null && nowMs > updatedMs ? BigInt(Math.floor((nowMs - updatedMs) / 1000)) : 0n;
+    const weightMajor = Number(decayApply(BigInt(link.decayed_clearing_vol ?? '0'), dtSec, halfLifeSec)) / divisor;
+    return Number.isFinite(weightMajor) ? weightMajor : 0;
   }
 
   private updateLagGauge(

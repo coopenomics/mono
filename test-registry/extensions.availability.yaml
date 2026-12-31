@@ -354,3 +354,8 @@ cases:
 # 29.12.2026 (13F-1): расширение sberpoll переведено из NOWHERE в NON_MAINNET_ONLY
 # с подключением Kysely-миграций sberpollDatabaseMigrations; логика проверки
 # доступности расширений в сетях не менялась, кейсы sberpoll — в test-registry/sberpoll.payments.yaml.
+
+# 31.12.2026 (99D-10): в AppRegistry добавлено встроенное приложение «Федерация»
+# (federation, is_internal: true, availability: EVERYWHERE, без defaults — председатель
+# устанавливает его из каталога «Приложения», FR1); правила доступности расширений
+# в сетях не менялись, права и инициализация покрыты federation-rights.test.ts.
