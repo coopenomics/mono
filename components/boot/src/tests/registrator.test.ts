@@ -152,15 +152,17 @@ describe('тест Registrator', () => {
     const orgAccount = await blockchain.generateKeypair(orgUser, undefined, 'Организация-член двух кооперативов')
     const orgPriv = PrivateKey.fromString(orgAccount.privateKey)
     const makeOrgStatement = () => {
-      const hash = generateRandomSHA256()
+      const meta = '{}'
+      const docHash = generateRandomSHA256()
+      const { hash, meta_hash } = buildDocumentHashes(meta, docHash, '1.0.0')
       const signed_at = new Date().toISOString().slice(0, 19)
       const signed_hash = computeSignedHash(hash, signed_at)
       return {
         version: '1.0.0',
         hash,
-        doc_hash: hash,
-        meta_hash: hash,
-        meta: '{}',
+        doc_hash: docHash,
+        meta_hash,
+        meta,
         signatures: [{
           id: 1,
           signer: orgUser,
