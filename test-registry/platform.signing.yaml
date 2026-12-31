@@ -72,6 +72,20 @@ cases:
     external: unreachable
     external_reason: "подпись — работа кода пайщика и приложения до отправки в цепь; стенд внешнего слоя видит её только сквозными сценариями голосования и подписи"
 
+  - id: platform.signing.document.side.04
+    level: backend
+    kind: side
+    scenario: >
+      подписанный документ переводится в форму цепи: meta должна быть ровно той
+      строкой JSON, sha256 которой равен подписанному meta_hash (JCS для 1.1.0)
+    expect: >
+      finalize отдаёт каноническую meta, sha256(meta) == meta_hash, поля meta
+      не теряются
+    test: components/signing/src/index.test.ts
+    status: written
+    external: unreachable
+    external_reason: "форма цепи готовится в SDK до отправки в цепь; проверяется модульным тестом"
+
   - id: platform.signing.document.break.03
     level: backend
     kind: break

@@ -1,6 +1,7 @@
 import ecc from 'eosjs-ecc'
 import { config } from 'dotenv'
 import { computeSignedHash } from '../../utils/signedHash'
+import { buildDocumentHashes } from '../../utils/documentMeta'
 
 // Ключ берётся из .env стенда; загрузка здесь не зависит от порядка импортов в тесте.
 config()
@@ -18,13 +19,15 @@ const SIGNED_AT = '2025-05-14T12:22:26'
  * соглашения обязана заменить doc_hash, а с одной фикстурой его не отличить.
  */
 export function signedDocument(hash: string) {
-  const signed_hash = computeSignedHash(hash, SIGNED_AT)
+  const meta = '{}'
+  const { hash: documentHash, meta_hash } = buildDocumentHashes(meta, hash, '1.0.0')
+  const signed_hash = computeSignedHash(documentHash, SIGNED_AT)
   return {
     version: '1.0.0',
-    hash,
+    hash: documentHash,
     doc_hash: hash,
-    meta_hash: hash,
-    meta: '{}',
+    meta_hash,
+    meta,
     signatures: [{
       id: 1,
       signed_hash,

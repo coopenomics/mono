@@ -20,7 +20,7 @@ export function parseBillingStatementAmount(raw: unknown): ParsedBillingStatemen
   const fraction = (match[2] ?? '').replace(/0+$/, '');
   return {
     canonical: fraction ? `${whole}.${fraction}` : whole,
-    symbol: match[3] ? match[3].toUpperCase() : null,
+    symbol: match[3] ?? null,
   };
 }
 
@@ -29,11 +29,13 @@ export function parseBillingStatementAmount(raw: unknown): ParsedBillingStatemen
  * заявления до обращения в цепь. Контракт `billing::convert` проверяет это
  * сам; здесь — понятный отказ до транзакции.
  */
-export function assertConvertStatementAmountMatches(amount: string, meta: unknown): void {
+export function assertConvertStatementAmountMatches(amount: string, meta: unknown, rootSymbol: string): void {
   const expected = parseBillingStatementAmount(amount);
   const statement = parseBillingStatementAmount((meta as { convert_amount?: unknown } | null | undefined)?.convert_amount);
   const symbolMismatch =
-    statement?.symbol != null && expected?.symbol != null && statement.symbol !== expected.symbol;
+    expected?.symbol !== rootSymbol ||
+    (statement?.symbol != null && statement.symbol !== rootSymbol) ||
+    (statement?.symbol != null && expected?.symbol != null && statement.symbol !== expected.symbol);
   if (!expected || !statement || expected.canonical !== statement.canonical || symbolMismatch) {
     throw DomainError.badRequest('BILLING_CONVERT_STATEMENT_AMOUNT_MISMATCH');
   }

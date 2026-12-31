@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { private_key } from '../../configs'
+import { serializeSignedMeta } from '../../utils/documentMeta'
 
 /**
  * Протокол решения совета с настоящей подписью председателя в формате цепи (document2).
@@ -39,5 +40,5 @@ export async function signProtocol(chairman: string, decision_id: number | strin
   }
   const signed: any = await (signer as any).signDocument(generated, chairman, 1)
   // В цепь meta уходит строкой; подписи — как есть.
-  return { ...signed, meta: JSON.stringify(signed.meta) }
+  return { ...signed, meta: serializeSignedMeta(signed.meta, signed.version) }
 }

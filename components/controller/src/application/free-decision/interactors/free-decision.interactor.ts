@@ -3,7 +3,7 @@ import { DocumentDomainService } from '~/domain/document/services/document-domai
 import { DocumentValidationService } from '~/domain/document/services/document-validation.service';
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
 import { Inject, Injectable } from '@nestjs/common';
-import { DomainError } from '@coopenomics/extension-kit';
+import { DomainError, serializeSignedDocumentMeta } from '@coopenomics/extension-kit';
 import { t } from '~/i18n';
 import type { PublishProjectFreeDecisionInputDomainInterface } from '~/domain/free-decision/interfaces/publish-project-free-decision.interface';
 import config from '~/config/config';
@@ -76,7 +76,7 @@ export class FreeDecisionInteractor {
       coopname: data.coopname,
       username: data.username,
       meta: data.meta,
-      document: { ...data.document, meta: JSON.stringify(data.document.meta) },
+      document: { ...data.document, meta: serializeSignedDocumentMeta(data.document.meta, data.document.version) },
     });
 
     return true;

@@ -8,6 +8,7 @@ import { addUser } from '../init/participant'
 import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { computeSignedHash } from '../utils/signedHash'
+import { buildDocumentHashes } from '../utils/documentMeta'
 import { signWalletAgreement } from './wallet/signWalletAgreement'
 import { depositToWallet } from './wallet/depositToWallet'
 import { processDecision } from './soviet/processDecision'
@@ -127,15 +128,17 @@ async function createRegistrant(coopname: string) {
   })
 
   const makeStatement = () => {
-    const hash = generateRandomSHA256()
+    const meta = '{}'
+    const docHash = generateRandomSHA256()
+    const { hash, meta_hash } = buildDocumentHashes(meta, docHash, '1.0.0')
     const signed_at = new Date().toISOString().slice(0, 19)
     const signed_hash = computeSignedHash(hash, signed_at)
     return {
       version: '1.0.0',
       hash,
-      doc_hash: hash,
-      meta_hash: hash,
-      meta: '{}',
+      doc_hash: docHash,
+      meta_hash,
+      meta,
       signatures: [{
         id: 1,
         signer: username,

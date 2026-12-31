@@ -168,6 +168,10 @@ gate_ledger2_processes() {
   node "$REPO_ROOT/scripts/check-ledger2-processes.mjs"
 }
 
+gate_document_integrity() {
+  node "$REPO_ROOT/scripts/check-document-integrity.mjs"
+}
+
 gate_ram_payer() {
   node "$REPO_ROOT/scripts/check-ram-payer.mjs"
 }
@@ -238,6 +242,7 @@ case "$MODE" in
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
     run_gate "плательщик памяти в контрактах" gate_ram_payer
+    run_gate "целостность подписанных документов" gate_document_integrity
     run_gate "схема базы — только миграциями" gate_schema_migrations
     run_gate "текст в словарях i18n" gate_i18n
     run_gate "команды столов" gate_desk_commands
@@ -292,6 +297,7 @@ case "$MODE" in
     run_gate "порты переживут вынос" gate_ports_async
     run_gate "реестры процессов ledger2" gate_ledger2_processes
     run_gate "плательщик памяти в контрактах" gate_ram_payer
+    run_gate "целостность подписанных документов" gate_document_integrity
     run_gate "схема базы — только миграциями" gate_schema_migrations
     run_gate "факт: пауза вместо факта" gate_timing
     run_gate "строка вместо перечисления" gate_enum_literals

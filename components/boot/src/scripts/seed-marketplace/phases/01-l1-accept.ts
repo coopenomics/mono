@@ -25,6 +25,7 @@
  *
  * Идемпотентна: шаг с done=true пропускается.
  */
+import { serializeSignedMeta } from '../../../utils/documentMeta'
 import { Client, Mutations, Queries } from '@coopenomics/sdk'
 import { loginChairman } from '../../lib/chairman-login'
 import { SovietContract } from 'cooptypes'
@@ -251,7 +252,7 @@ export async function phase01(): Promise<void> {
     )
     const signed = {
       ...signedRaw,
-      meta: typeof signedRaw.meta === 'string' ? signedRaw.meta : JSON.stringify(signedRaw.meta ?? {}),
+      meta: serializeSignedMeta(signedRaw.meta, signedRaw.version),
     }
 
     log(`[${step.step_key}] authorize + exec`)

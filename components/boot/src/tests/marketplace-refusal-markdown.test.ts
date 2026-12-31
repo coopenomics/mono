@@ -19,6 +19,7 @@
  * `reboot:extra` с сид-фазами docs-harness и контракта marketplace с полем
  * `accepted_cost`.
  */
+import { serializeSignedMeta } from '../utils/documentMeta'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { MarketContract } from 'cooptypes'
 import Blockchain from '../blockchain'
@@ -83,7 +84,7 @@ function toChainDocument(signed: any) {
     hash: signed.hash,
     doc_hash: signed.doc_hash,
     meta_hash: signed.meta_hash,
-    meta: typeof signed.meta === 'string' ? signed.meta : JSON.stringify(signed.meta),
+    meta: serializeSignedMeta(signed.meta, signed.version),
     signatures: signed.signatures,
   }
 }

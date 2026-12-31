@@ -1,27 +1,44 @@
 /**
  * Мутация `billingConvert`: конвертация идёт только за себя и в своём
- * кооперативе, а сумма должна совпадать с подписанным заявлением. Контракт
- * `billing::convert` проверяет это же в цепи; здесь — отказ до транзакции.
+ * кооперативе, а сумма должна совпадать с суммой подписанного заявления.
+ * Подмена meta при сохранённой подписи отклоняется до транзакции.
  */
+import { createHash } from 'node:crypto';
+import { serializeSignedDocumentMeta } from '@coopenomics/extension-kit';
+
 jest.mock('~/config/config', () => ({
   __esModule: true,
-  default: { coopname: 'voskhod' },
+  default: {
+    coopname: 'voskhod',
+    blockchain: { root_govern_symbol: 'RUB' },
+  },
 }));
 
 import { BillingService } from '~/application/billing/services/billing.service';
 
-const input = (over: Record<string, unknown> = {}) => ({
+function sha256(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function signedStatement(meta: Record<string, unknown>) {
+  const metaJson = serializeSignedDocumentMeta(meta, '1.0.0');
+  const meta_hash = sha256(metaJson);
+  const doc_hash = 'A'.repeat(64);
+  return {
+    version: '1.0.0',
+    hash: sha256(meta_hash + doc_hash),
+    doc_hash,
+    meta_hash,
+    signatures: [],
+    meta,
+  };
+}
+
+const input = (over: Record<string, unknown> = {}, meta: Record<string, unknown> = { convert_amount: '1\u00a0500,00 RUB' }) => ({
   coopname: 'voskhod',
   username: 'ant',
   amount: '1500.0000 RUB',
-  document: {
-    version: '1.0.0',
-    hash: 'hash',
-    doc_hash: 'doc_hash',
-    meta_hash: 'meta_hash',
-    signatures: [],
-    meta: { convert_amount: '1\u00a0500,00 RUB' },
-  },
+  document: signedStatement(meta),
   ...over,
 });
 
@@ -75,24 +92,45 @@ describe('BillingService.convert — привязка к сессии и све�
     expect(h.blockchainPort.convert).not.toHaveBeenCalled();
   });
 
+  it('break: подмена суммы в meta при сохранённых подписи и хэшах → отказ до цепи', async () => {
+    const h = build();
+    const valid = input();
+    const tampered = {
+      ...valid,
+      document: {
+        ...valid.document,
+        meta: { convert_amount: '999 999,00 RUB' },
+      },
+    };
+
+    await expect(h.service.convert(tampered as any, 'ant')).rejects.toMatchObject({
+      code: 'KIT_DOCUMENT_META_HASH_MISMATCH',
+    });
+    expect(h.blockchainPort.convert).not.toHaveBeenCalled();
+    expect(h.cron.settleCoop).not.toHaveBeenCalled();
+  });
+
   it('break: сумма запроса расходится с суммой подписанного заявления → отказ до цепи', async () => {
     const h = build();
 
     await expect(
-      h.service.convert(
-        input({ document: { ...input().document, meta: { convert_amount: '1 400,00 RUB' } } }) as any,
-        'ant',
-      ),
+      h.service.convert(input({}, { convert_amount: '1 400,00 RUB' }) as any, 'ant'),
     ).rejects.toMatchObject({ code: 'BILLING_CONVERT_STATEMENT_AMOUNT_MISMATCH' });
     expect(h.blockchainPort.convert).not.toHaveBeenCalled();
     expect(h.cron.settleCoop).not.toHaveBeenCalled();
   });
 
-  it('break: в заявлении нет суммы или она нечитаемая → отказ до цепи', async () => {
-    for (const meta of [{}, { convert_amount: 'abc' }, { convert_amount: '' }]) {
+  it('break: в заявлении нет суммы, она нечитаема или в чужой валюте → отказ до цепи', async () => {
+    for (const meta of [
+      {},
+      { convert_amount: 'abc' },
+      { convert_amount: '' },
+      { convert_amount: '1 500,00 USD' },
+      { convert_amount: '1 500,00 rub' },
+    ]) {
       const h = build();
       await expect(
-        h.service.convert(input({ document: { ...input().document, meta } }) as any, 'ant'),
+        h.service.convert(input({}, meta) as any, 'ant'),
       ).rejects.toMatchObject({ code: 'BILLING_CONVERT_STATEMENT_AMOUNT_MISMATCH' });
       expect(h.blockchainPort.convert).not.toHaveBeenCalled();
     }

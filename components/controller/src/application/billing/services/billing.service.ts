@@ -7,7 +7,7 @@ import { BillingProviderClient } from '~/infrastructure/billing/billing-provider
 import { BillingCronService } from '~/domain/billing/services/billing-cron.service';
 import { DocumentDomainService } from '~/domain/document/services/document-domain.service';
 import config from '~/config/config';
-import { AmountFormatterUtils, DomainError, DomainToBlockchainUtils, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO } from '@coopenomics/extension-kit';
+import { AmountFormatterUtils, assertSignedDocumentIntegrity, DomainError, DomainToBlockchainUtils, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO } from '@coopenomics/extension-kit';
 import { TransactionUtils } from '~/shared/utils/transaction.utils';
 import { Registry } from '@coopenomics/docs-templates';
 import { BillingConversionStatementGenerateDocumentInputDTO } from '~/application/document/documents-dto/billing-conversion-statement-document.dto';
@@ -78,7 +78,9 @@ export class BillingService {
     if (input.coopname !== config.coopname) {
       throw DomainError.forbidden('BILLING_CONVERT_FOREIGN_COOPERATIVE');
     }
-    assertConvertStatementAmountMatches(input.amount, input.document.meta);
+    // Сумма в meta доверенная только после сверки хэш-цепочки документа с подписью.
+    assertSignedDocumentIntegrity(input.document as any);
+    assertConvertStatementAmountMatches(input.amount, input.document.meta, config.blockchain.root_govern_symbol);
     const result = await this.blockchainPort.convert({
       coopname: config.coopname,
       username: actorUsername,

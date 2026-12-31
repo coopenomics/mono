@@ -16,19 +16,27 @@ import type { Cooperative } from 'cooptypes';
 import moment from 'moment';
 import { platformSettings } from '../config/platform-settings';
 import { DomainError } from '../errors/domain-error';
+import { assertSignedDocumentIntegrity } from '../document/signed-document-integrity';
 
 @Injectable()
 export class DomainToBlockchainUtils {
-  /** Доменный подписанный документ → форма для отправки в цепь. */
+  /**
+   * Доменный подписанный документ → форма для отправки в цепь.
+   *
+   * Единственная точка преобразования: сверяет цепочку хэшей с метаданными и
+   * отдаёт канонический JSON meta, чтобы контракт мог проверить `meta_hash`
+   * и не принимать подменённые суммы/поля из `meta`.
+   */
   convertSignedDocumentToBlockchainFormat(
     document: Cooperative.Document.ISignedDocument2
   ): Cooperative.Document.IChainDocument2 {
+    const meta = assertSignedDocumentIntegrity(document as any);
     return {
       version: document.version,
       hash: document.hash,
       doc_hash: document.doc_hash,
       meta_hash: document.meta_hash,
-      meta: JSON.stringify(document.meta),
+      meta,
       signatures: document.signatures,
     };
   }

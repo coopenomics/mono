@@ -8,6 +8,7 @@ import ecc from 'eosjs-ecc'
 import { MarketContract } from 'cooptypes'
 import type Blockchain from '../../blockchain'
 import { computeSignedHash } from '../../utils/signedHash'
+import { buildDocumentHashes, serializeSignedMeta } from '../../utils/documentMeta'
 import { COOP, type Who, ensureShareFunds, signAs } from './chainHelpers'
 import { asset, coopPusher, investBranch, userWallet } from './periodHelpers'
 
@@ -19,19 +20,21 @@ export const hex = () => crypto.randomBytes(32).toString('hex')
 export async function signedDoc(who: Who, registry_id: number) {
   const doc = { hash: hex(), meta: { registry_id }, html: '', binary: '', format: 'pdf', full_title: '' }
   const s: any = await signAs(who.wif, doc, who.account, 1)
-  return { ...s, meta: JSON.stringify(s.meta) }
+  return { ...s, meta: serializeSignedMeta(s.meta, s.version) }
 }
 
 /** Заявление на материальную помощь, подписанное ключом получателя (контракт сверяет ключ подписанта). */
 export function aidStatement(who: Who, hash: string) {
   const signed_at = new Date().toISOString().slice(0, 19)
-  const signed_hash = computeSignedHash(hash, signed_at)
+  const meta = '{}'
+  const { hash: documentHash, meta_hash } = buildDocumentHashes(meta, hash, '1.0.0')
+  const signed_hash = computeSignedHash(documentHash, signed_at)
   return {
     version: '1.0.0',
-    hash,
+    hash: documentHash,
     doc_hash: hash,
-    meta_hash: hash,
-    meta: '{}',
+    meta_hash,
+    meta,
     signatures: [{
       id: 1,
       signed_hash,

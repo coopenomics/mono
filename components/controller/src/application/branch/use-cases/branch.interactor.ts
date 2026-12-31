@@ -24,7 +24,7 @@ import { DOCUMENT_REPOSITORY, DocumentRepository } from '~/domain/document/repos
 import { DocumentValidationService } from '~/domain/document/services/document-validation.service';
 import { DocumentInteractor } from '~/application/document/interactors/document.interactor';
 import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
-import { DomainError } from '@coopenomics/extension-kit';
+import { DomainError, serializeSignedDocumentMeta } from '@coopenomics/extension-kit';
 import { BranchCardService } from '../services/branch-card.service';
 import { t } from '~/i18n';
 
@@ -356,7 +356,7 @@ export class BranchInteractor {
       coopname: data.coopname,
       username: data.username,
       braname: data.braname,
-      document: { ...data.document, meta: JSON.stringify(data.document.meta) },
+      document: { ...data.document, meta: serializeSignedDocumentMeta(data.document.meta, data.document.version) },
     });
 
     return true;

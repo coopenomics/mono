@@ -12,6 +12,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ecc from 'eosjs-ecc'
 import { computeSignedHash } from '../../utils/signedHash'
+import { buildDocumentHashes } from '../../utils/documentMeta'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(here, '../../../../..')
@@ -37,13 +38,15 @@ function keyOf(signer: string): string {
 
 export function signedDocumentBy(signer: string, hash = FAKE_DOCUMENT_HASH) {
   const wif = keyOf(signer)
-  const signed_hash = computeSignedHash(hash, SIGNED_AT)
+  const meta = '{}'
+  const { hash: documentHash, meta_hash } = buildDocumentHashes(meta, hash, '1.0.0')
+  const signed_hash = computeSignedHash(documentHash, SIGNED_AT)
   return {
     version: '1.0.0',
-    hash,
+    hash: documentHash,
     doc_hash: hash,
-    meta_hash: hash,
-    meta: '{}',
+    meta_hash,
+    meta,
     signatures: [{
       id: 1,
       signed_hash,
@@ -62,11 +65,12 @@ export function signedDocumentByMany(signers: string[], hash = FAKE_DOCUMENT_HAS
     ...signedDocumentBy(signer, hash).signatures[0],
     id: index + 1,
   }))
+  const { hash: documentHash, meta_hash } = buildDocumentHashes('{}', hash, '1.0.0')
   return {
     version: '1.0.0',
-    hash,
+    hash: documentHash,
     doc_hash: hash,
-    meta_hash: hash,
+    meta_hash,
     meta: '{}',
     signatures,
   }

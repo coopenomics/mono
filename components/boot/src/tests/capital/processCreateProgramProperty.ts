@@ -46,17 +46,21 @@ export async function submitProgramPropertyStatement(
   blockchain: Blockchain,
   data: CapitalContract.Actions.CreateProgramProperty.ICreateProgramProperty,
 ) {
-  const statementHash = generateRandomSHA256()
+  const docHash = generateRandomSHA256()
+  const statement = documentWithHash(docHash, [data.username])
   const tx = await transactCapital(blockchain, data.coopname, CapitalContract.Actions.CreateProgramProperty.actionName, {
     ...data,
-    statement: documentWithHash(statementHash, [data.username]),
+    statement,
   })
-  return { tx, statementHash }
+  return { tx, statementHash: statement.hash, docHash }
 }
 
 /** Шаги 2–3: председатель одобряет заявление (ключ — хэш заявления), совет принимает решение. */
-export async function authorizeProgramProperty(blockchain: Blockchain, coopname: string, statementHash: string) {
-  await processApprove(blockchain as any, coopname, statementHash, documentWithHash(statementHash, ['ant']))
+export async function authorizeProgramProperty(blockchain: Blockchain, coopname: string, statementHash: string, docHash: string) {
+  const approved = documentWithHash(docHash, ['ant'])
+  if (approved.hash.toLowerCase() !== String(statementHash).toLowerCase())
+    throw new Error('documentWithHash не воспроизвёл хэш заявления')
+  await processApprove(blockchain as any, coopname, statementHash, approved)
   await processLastDecision(blockchain, coopname)
 }
 
@@ -65,15 +69,16 @@ export async function authorizeProgramProperty(blockchain: Blockchain, coopname:
  * одобрения акта. Возвращает хэш акта — ключ этого одобрения.
  */
 export async function signProgramPropertyAct1(blockchain: Blockchain, coopname: string, username: string, property_hash: string) {
-  const actHash = generateRandomSHA256()
+  const docHash = generateRandomSHA256()
+  const act = documentWithHash(docHash, [username])
   const data: CapitalContract.Actions.Act1ProgramProperty.IAct1ProgramProperty = {
     coopname,
     username,
     property_hash,
-    act: documentWithHash(actHash, [username]) as any,
+    act: act as any,
   }
   const tx = await transactCapital(blockchain, coopname, CapitalContract.Actions.Act1ProgramProperty.actionName, data)
-  return { tx, actHash }
+  return { tx, actHash: act.hash, docHash }
 }
 
 /** Строка предложения в цепи по hash; после приёма или отказа строки нет. */
@@ -103,13 +108,13 @@ export async function processCreateProgramProperty(
   const ledgerShareBefore = await getLedgerAccountById(blockchain, coopname, circulationAccountId)
   const contributorBefore = await getContributor(blockchain, username)
 
-  const { tx: txCreate, statementHash } = await submitProgramPropertyStatement(blockchain, data)
-  await authorizeProgramProperty(blockchain, coopname, statementHash)
-  const { tx: txAct1, actHash } = await signProgramPropertyAct1(blockchain, coopname, username, hash)
+  const { tx: txCreate, statementHash, docHash: statementDocHash } = await submitProgramPropertyStatement(blockchain, data)
+  await authorizeProgramProperty(blockchain, coopname, statementHash, statementDocHash)
+  const { tx: txAct1, actHash, docHash: actDocHash } = await signProgramPropertyAct1(blockchain, coopname, username, hash)
 
   // Шаг 5: председатель ('ant') подтверждает одобрение акта (ключ — хэш акта);
   // совет вызывает act2pgprp с актом, подписанным пайщиком и председателем.
-  const txAct2 = await processApprove(blockchain as any, coopname, actHash, documentWithHash(actHash, [username, 'ant']))
+  const txAct2 = await processApprove(blockchain as any, coopname, actHash, documentWithHash(actDocHash, [username, 'ant']))
 
   // Состояния после
   const programWalletAfter = await getCoopProgramWallet(blockchain, coopname, capitalProgramId)
