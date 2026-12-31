@@ -39,6 +39,7 @@ on:
           - reports
           - participant
           - auth
+          - federation
           - robot
           - chatcoop
           - cardcoop

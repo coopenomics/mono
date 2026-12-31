@@ -149,3 +149,13 @@ nav:
     - Действия автоматизации: robot/admin/registry.md
     - Журнал робота: robot/admin/journal.md
     - Состояние робота: robot/admin/state.md
+
+  - Федерация:
+    - federation/index.md
+    - Подключение партнёра: federation/connect-peer.md
+    - Карта и управление связями: federation/graph-and-links.md
+    - Клиринг и сверка: federation/clearing-and-reconciliation.md
+    - Протокол intercoop v1: federation/developers-protocol.md
+    - Контракт и учёт (intercoop): federation/developers-contracts.md
+    - Приложения в Федерации: federation/developers-apps.md
+    - Эксплуатация узла Федерации: federation/developers-ops.md

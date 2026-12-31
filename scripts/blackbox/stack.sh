@@ -828,6 +828,7 @@ cmd_ui() {
     reports) node bin/run-reports-all.mjs ${only_arg:+"$only_arg"} ;;
     participant) node bin/run-participant-all.mjs ${only_arg:+"$only_arg"} ;;
     auth) node bin/run-auth-all.mjs ${only_arg:+"$only_arg"} ;;
+    federation) node bin/run-federation-all.mjs ${only_arg:+"$only_arg"} ;;
     blagorost) node bin/run-blagorost-all.mjs --group=pre ${only_arg:+"$only_arg"} ;;
     # Вторая половина Благороста (голосование и результат) меняет состояние
     # компонента безвозвратно — на стенде CI идёт отдельным чистым прогоном.
