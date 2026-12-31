@@ -55,13 +55,17 @@ export function assertSignedDocumentIntegrity(document: SignedDocumentIntegrityF
     throw DomainError.badRequest('KIT_DOCUMENT_META_HASH_MISMATCH');
   }
 
-  const metaHashHex = String(document.meta_hash).toLowerCase();
-  const docHash = String(document.doc_hash);
-  const docHashVariants = new Set([docHash, docHash.toLowerCase(), docHash.toUpperCase()]);
+  const metaHashLower = String(document.meta_hash).toLowerCase();
+  const metaHashUpper = metaHashLower.toUpperCase();
+  const docHashLower = String(document.doc_hash).toLowerCase();
+  const docHashUpper = docHashLower.toUpperCase();
   const expectedHash = String(document.hash).toLowerCase();
-  const hashMatches = [...docHashVariants].some(
-    (variant) => sha256Hex(metaHashHex + variant) === expectedHash
-  );
+  const hashMatches = [
+    metaHashLower + docHashLower,
+    metaHashLower + docHashUpper,
+    metaHashUpper + docHashLower,
+    metaHashUpper + docHashUpper,
+  ].some((payload) => sha256Hex(payload) === expectedHash);
   if (!hashMatches) {
     throw DomainError.badRequest('KIT_DOCUMENT_HASH_CHAIN_MISMATCH');
   }

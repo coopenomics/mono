@@ -33,11 +33,9 @@ const TS_ROOTS = [
 ];
 
 // Где JSON.stringify(meta) — не сборка документа в цепь:
-// - legacy-ветка сверки старого документа с оригиналом в базе;
 // - meta подписи (не входит в meta_hash документа);
 // - диагностический вывод payload в скрипте стенда.
 const SERIALIZE_ALLOWLIST = new Set([
-  'components/controller/src/domain/document/services/document-validation.service.ts',
   'components/signing/src/document.ts',
   'components/boot/src/scripts/diag-sign-apl.ts',
 ]);
@@ -46,10 +44,6 @@ const errors = [];
 
 function fail(message) {
   errors.push(message);
-}
-
-function read(rel) {
-  return readFileSync(join(REPO_ROOT, rel), 'utf8');
 }
 
 const core = readFileSync(DOCUMENT_CORE, 'utf8');
@@ -72,7 +66,10 @@ function walk(dir, extensions) {
 
 for (const file of walk(CONTRACTS, ['.cpp'])) {
   const source = readFileSync(file, 'utf8');
-  if (source.includes('DocumentMeta::') && !source.includes('verify_document_or_fail(')) {
+  if (
+    (source.includes('DocumentMeta::') || source.includes('Document::validate_registry_id(')) &&
+    !source.includes('verify_document_or_fail(')
+  ) {
     fail(`${relative(REPO_ROOT, file)}: читает документ.meta без verify_document_or_fail`);
   }
 }

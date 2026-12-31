@@ -177,6 +177,20 @@ export class DocumentValidationService {
     }
 
     const effectiveVersion = signedDoc.version || '1.0.0';
+
+    // Сверяем переданную клиентом meta с подписанным meta_hash: иначе подменённая
+    // meta при сохранённых хэшах прошла бы сверку по оригиналу из базы.
+    let serializedSignedMeta: string;
+    try {
+      serializedSignedMeta = Classes.serializeDocumentMeta(signedDoc.meta, effectiveVersion);
+    } catch {
+      return { found: true, matches: false };
+    }
+    const signedMetaHash = createHash('sha256').update(serializedSignedMeta, 'utf8').digest('hex');
+    if (signedMetaHash.toUpperCase() !== String(signedDoc.meta_hash ?? '').toUpperCase()) {
+      return { found: true, matches: false };
+    }
+
     const unsigned = await Classes.Document.createUnsignedDocument(original as any, effectiveVersion);
     const metaHashMatches = unsigned.meta_hash.toUpperCase() === String(signedDoc.meta_hash ?? '').toUpperCase();
     const overallHashMatches = unsigned.hash.toUpperCase() === String(signedDoc.hash ?? '').toUpperCase();
@@ -187,16 +201,13 @@ export class DocumentValidationService {
 
     // Безопасная ветка для легаси-документов 1.0.0: jsonb в PostgreSQL меняет
     // порядок ключей meta, поэтому сверяем каноническое равенство meta и пересчитываем
-    // meta_hash/hash от исходного JSON signedDoc.meta.
+    // hash от исходного подписанного meta_hash (уже сверенного с signedDoc.meta выше).
     if (effectiveVersion === '1.0.0' && signedDoc.meta && original.meta) {
       const signedCanon = canonicalize(signedDoc.meta);
       const originalCanon = canonicalize(original.meta);
       if (signedCanon !== undefined && signedCanon === originalCanon) {
-        const legacyMetaHash = createHash('sha256').update(JSON.stringify(signedDoc.meta)).digest('hex');
-        const legacyHash = createHash('sha256').update(legacyMetaHash + original.hash).digest('hex');
-        const matches =
-          legacyMetaHash.toUpperCase() === String(signedDoc.meta_hash ?? '').toUpperCase() &&
-          legacyHash.toUpperCase() === String(signedDoc.hash ?? '').toUpperCase();
+        const legacyHash = createHash('sha256').update(signedMetaHash + original.hash).digest('hex');
+        const matches = legacyHash.toUpperCase() === String(signedDoc.hash ?? '').toUpperCase();
         return { found: true, matches };
       }
     }

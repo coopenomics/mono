@@ -193,7 +193,7 @@ inline bool skip_value(const std::string &json, size_t &pos, int depth = 0) {
   return false;
 }
 
-/** Позицию значения ключа верхнего уровня объекта; false — ключа нет/JSON битый. */
+/** Позицию значения ключа верхнего уровня объекта; false — ключа нет/дубль/JSON битый. */
 inline bool find_field(const std::string &json, const std::string &key, size_t &value_pos) {
   size_t pos = 0;
   skip_ws(json, pos);
@@ -201,6 +201,8 @@ inline bool find_field(const std::string &json, const std::string &key, size_t &
   ++pos;
   skip_ws(json, pos);
   if (pos < json.size() && json[pos] == '}') return false;
+  bool found = false;
+  size_t matched_pos = 0;
   while (pos < json.size()) {
     skip_ws(json, pos);
     std::string name;
@@ -210,14 +212,22 @@ inline bool find_field(const std::string &json, const std::string &key, size_t &
     ++pos;
     skip_ws(json, pos);
     if (name == key) {
-      value_pos = pos;
-      return true;
+      // Повтор ключа допускал бы расхождение с JSON.parse (первое vs последнее значение).
+      if (found) return false;
+      found = true;
+      matched_pos = pos;
     }
     if (!skip_value(json, pos)) return false;
     skip_ws(json, pos);
     if (pos >= json.size()) return false;
     if (json[pos] == ',') { ++pos; continue; }
-    if (json[pos] == '}') return false;
+    if (json[pos] == '}') {
+      ++pos;
+      skip_ws(json, pos);
+      if (pos != json.size() || !found) return false;
+      value_pos = matched_pos;
+      return true;
+    }
     return false;
   }
   return false;
@@ -235,6 +245,9 @@ inline bool get_uint64(const std::string &json, const std::string &key, uint64_t
   size_t pos = 0;
   if (!find_field(json, key, pos)) return false;
   if (pos >= json.size() || json[pos] < '0' || json[pos] > '9') return false;
+  if (json[pos] == '0' && pos + 1 < json.size() && json[pos + 1] >= '0' && json[pos + 1] <= '9') {
+    return false;
+  }
   uint64_t result = 0;
   bool any = false;
   while (pos < json.size() && json[pos] >= '0' && json[pos] <= '9') {
@@ -245,7 +258,7 @@ inline bool get_uint64(const std::string &json, const std::string &key, uint64_t
     ++pos;
   }
   if (!any) return false;
-  if (pos < json.size() && !is_ws(json[pos]) && json[pos] != ',' && json[pos] != '}' && json[pos] != ']') return false;
+  if (pos < json.size() && !is_ws(json[pos]) && json[pos] != ',' && json[pos] != '}') return false;
   value = result;
   return true;
 }
@@ -253,10 +266,14 @@ inline bool get_uint64(const std::string &json, const std::string &key, uint64_t
 /**
  * Разбирает сумму из подписанного заявления в целые единицы валюты.
  * Форма человеческая: «25 000,00 RUB», «1500.00 RUB», «25000 RUB» (пробелы,
- * в том числе неразрывные, допустимы; разделитель дроби — точка или запятая;
- * валюта необязательна, но если указана — только RUB).
+ * в том числе неразрывные и тонкие, допустимы; разделитель дроби — точка или
+ * запятая; валюта необязательна, но если указана — только expected_symbol).
  */
-inline bool parse_amount_units(const std::string &raw, uint8_t precision, int64_t &units) {
+inline bool parse_amount_units(
+    const std::string &raw,
+    uint8_t precision,
+    int64_t &units,
+    const std::string &expected_symbol = "RUB") {
   const int64_t max_units = std::numeric_limits<int64_t>::max();
   std::string compact;
   for (size_t i = 0; i < raw.size(); ++i) {
@@ -264,12 +281,12 @@ inline bool parse_amount_units(const std::string &raw, uint8_t precision, int64_
     if (c == ' ' || c == '\t' || c == '\n' || c == '\r') continue;
     if (c == 0xC2 && i + 1 < raw.size()) {
       unsigned char next = static_cast<unsigned char>(raw[i + 1]);
-      if (next == 0xA0 || next == 0xAF) { ++i; continue; }
+      if (next == 0xA0) { ++i; continue; }
     }
     if (c == 0xE2 && i + 2 < raw.size()) {
       unsigned char next1 = static_cast<unsigned char>(raw[i + 1]);
       unsigned char next2 = static_cast<unsigned char>(raw[i + 2]);
-      if (next1 == 0x80 && (next2 == 0xAF || next2 == 0x8B)) { i += 2; continue; }
+      if (next1 == 0x80 && (next2 == 0x89 || next2 == 0xAF || next2 == 0x8B)) { i += 2; continue; }
     }
     compact.push_back(static_cast<char>(c));
   }
@@ -298,7 +315,7 @@ inline bool parse_amount_units(const std::string &raw, uint8_t precision, int64_
   }
 
   const std::string tail = compact.substr(pos);
-  if (!tail.empty() && tail != "RUB") return false;
+  if (!tail.empty() && tail != expected_symbol) return false;
 
   if (fraction.size() > precision) {
     for (size_t i = precision; i < fraction.size(); ++i) {
