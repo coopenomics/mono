@@ -48,17 +48,21 @@ const OPTIONAL_PAYER_FIELDS: ReadonlyArray<readonly [keyof InnerPaymentPayerRequ
   ['document_date', 32],
 ];
 
+function cleanQrValue(value: unknown, maxLen: number): string {
+  return trimmedString(value, maxLen).replace(/[|\r\n]+/g, ' ').trim();
+}
+
 function sanitizePayer(raw: unknown): InnerPaymentPayerRequisites | undefined {
   if (!isPlainObject(raw)) return undefined;
-  const name = trimmedString(raw.name, 160).replace(/\|/g, ' ');
-  const account = trimmedString(raw.account, 34);
-  const bankName = trimmedString(raw.bank_name, 160).replace(/\|/g, ' ');
-  const bic = trimmedString(raw.bic, 16);
+  const name = cleanQrValue(raw.name, 160);
+  const account = cleanQrValue(raw.account, 34);
+  const bankName = cleanQrValue(raw.bank_name, 160);
+  const bic = cleanQrValue(raw.bic, 16);
   if (!name || !account || !bankName || !bic) return undefined;
 
   const result: InnerPaymentPayerRequisites = { name, account, bank_name: bankName, bic };
   for (const [field, maxLen] of OPTIONAL_PAYER_FIELDS) {
-    const val = trimmedString(raw[field], maxLen);
+    const val = cleanQrValue(raw[field], maxLen);
     if (val) result[field] = val;
   }
   return result;
