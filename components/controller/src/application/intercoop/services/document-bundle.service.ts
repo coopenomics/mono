@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
+import type { IMetaDocument } from '@coopenomics/docs-templates';
 import { documentMetaKey, type StoredDocument } from '@coopenomics/docs-factory';
 import {
   assertNoPersonalData,
@@ -19,13 +20,7 @@ import type {
   InnerPeerDocumentBundle,
 } from '@coopenomics/innercoop';
 import { Classes } from '@coopenomics/sdk';
-import {
-  Cooperative,
-  SIG_ALGORITHM_OID_SECP256K1,
-  SIG_HASH_OID_SHA256,
-  canonicalizationForVersion,
-  type SigFile,
-} from 'cooptypes';
+import { Cooperative } from 'cooptypes';
 import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import {
@@ -47,7 +42,10 @@ const CANONICAL_MODE_JCS = 'jcs-1.0' as const;
 const LEGACY_DOC_VERSION = '1.0.0' as const;
 const MODERN_DOC_VERSION = Classes.CURRENT_DOCUMENT_VERSION;
 
+type SigFile = Cooperative.Document.SigFile;
+
 interface StoredSignatureRecord {
+  [key: string]: unknown;
   intercoop_doc_hash: string;
   format_version?: IntercoopDocumentFormatVersion;
   sig_file_base64?: string;
@@ -127,7 +125,7 @@ export class DocumentBundleService {
       meta_key: documentMetaKey(meta),
       full_title: input.fullTitle ?? (typeof meta.title === 'string' ? meta.title : ''),
       html: input.html,
-      meta: meta as StoredDocument['meta'],
+      meta: meta as unknown as StoredDocument['meta'],
       binary: new Uint8Array(binaryBuf),
     };
 
@@ -724,7 +722,7 @@ export class DocumentBundleService {
       meta_key: documentMetaKey(meta),
       full_title: typeof meta.title === 'string' ? meta.title : '',
       html,
-      meta: meta as StoredDocument['meta'],
+      meta: meta as unknown as StoredDocument['meta'],
       binary: new Uint8Array(binary),
     });
 
@@ -945,9 +943,9 @@ export class DocumentBundleService {
     const isV1 = params.formatVersion === IntercoopDocumentFormatVersion.V1;
     const sigFile: SigFile = {
       v: SIG_FILE_VERSION,
-      canonicalization: canonicalizationForVersion(version),
-      algorithm: { name: 'ECDSA-secp256k1', oid: SIG_ALGORITHM_OID_SECP256K1 },
-      hash: { name: 'SHA-256', oid: SIG_HASH_OID_SHA256 },
+      canonicalization: Cooperative.Document.canonicalizationForVersion(version),
+      algorithm: { name: 'ECDSA-secp256k1', oid: Cooperative.Document.SIG_ALGORITHM_OID_SECP256K1 },
+      hash: { name: 'SHA-256', oid: Cooperative.Document.SIG_HASH_OID_SHA256 },
       content: {
         filename: isV1 ? `${params.docHash.toLowerCase()}.pdf` : `${params.docHash.toLowerCase()}.html`,
         mime: isV1 ? 'application/pdf' : 'text/html',
@@ -957,7 +955,7 @@ export class DocumentBundleService {
         meta_hash,
         hash,
       },
-      meta: params.meta as Cooperative.Document.IMetaDocument,
+      meta: params.meta as unknown as IMetaDocument,
       signatures: params.signatures.map((sig) => ({
         public_key: sig.public_key,
         signature: sig.signature,

@@ -2,15 +2,18 @@ import { PrivateKey } from '@wharfkit/antelope';
 import { MemoryFactoryStorage, documentMetaKey } from '@coopenomics/docs-factory';
 import {
   canonicalJcs,
+  edgeIdOf,
   edgeKeyOf,
+  GENESIS_LEDGER_HASH,
   IntercoopDocumentFormatVersion,
   IntercoopError,
   IntercoopErrorCode,
   IntercoopLinkStatus,
+  IntercoopManifestMode,
   type DocumentBundle,
 } from '@coopenomics/intercoop';
 import { Classes } from '@coopenomics/sdk';
-import { SIG_ALGORITHM_OID_SECP256K1, SIG_HASH_OID_SHA256, type SigFile } from 'cooptypes';
+import { Cooperative } from 'cooptypes';
 import config from '~/config/config';
 import { IntercoopDocumentsController } from '~/application/intercoop/controllers/intercoop-documents.controller';
 import type {
@@ -31,20 +34,47 @@ const PEER_CHAIN = 'b'.repeat(64);
 const PEER_ACCOUNT = 'coopbeta';
 const EDGE_KEY = edgeKeyOf(PEER_CHAIN, PEER_ACCOUNT);
 
+const STATUS_TO_BC: Record<IntercoopLinkStatus, number> = {
+  [IntercoopLinkStatus.PROPOSED]: 0,
+  [IntercoopLinkStatus.ACTIVE]: 1,
+  [IntercoopLinkStatus.DEGRADED]: 2,
+  [IntercoopLinkStatus.PAUSED]: 3,
+  [IntercoopLinkStatus.SUSPENDED]: 4,
+  [IntercoopLinkStatus.CLOSED]: 5,
+};
+
 function makeLink(status: IntercoopLinkStatus): IntercoopLinkDomainEntity {
   return new IntercoopLinkDomainEntity(
     {
-      edge_key: EDGE_KEY,
-      coopname: config.coopname,
-      peer_chain_id: PEER_CHAIN,
-      peer_account: PEER_ACCOUNT,
+      _id: 'link-1',
+      block_num: 1,
+      present: true,
       status,
       endpoint_url: 'https://beta.coop.example',
       peer_rpc_url: 'https://rpc.beta.example',
-      enabled_apps: ['marketplace'],
-      present: true,
     },
-    undefined,
+    {
+      link_id: edgeIdOf(EDGE_KEY),
+      coopname: config.coopname,
+      edge_key: EDGE_KEY,
+      peer_chain_id: PEER_CHAIN,
+      peer_account: PEER_ACCOUNT,
+      blockchain_status: STATUS_TO_BC[status],
+      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+      manifest_hash: '0'.repeat(64),
+      protocol_min: 1,
+      protocol_max: 1,
+      outbound_balance: '0.0000 RUB',
+      inbound_balance: '0.0000 RUB',
+      open_balance_limit: '50000.0000 RUB',
+      decayed_clearing_vol: '0',
+      decay_updated_at: null,
+      ledger_chain_hash: GENESIS_LEDGER_HASH,
+      ledger_seq: '0',
+      last_reconcile_hash: GENESIS_LEDGER_HASH,
+      last_reconcile_at: null,
+      enabled_apps: ['marketplace'],
+    },
   );
 }
 
@@ -223,11 +253,11 @@ describe('DocumentBundleService & IntercoopDocumentsController (99D-8)', () => {
       1,
     );
 
-    const sigFile: SigFile = {
+    const sigFile: Cooperative.Document.SigFile = {
       v: '2.0',
       canonicalization: 'jcs-1.0',
-      algorithm: { name: 'ECDSA-secp256k1', oid: SIG_ALGORITHM_OID_SECP256K1 },
-      hash: { name: 'SHA-256', oid: SIG_HASH_OID_SHA256 },
+      algorithm: { name: 'ECDSA-secp256k1', oid: Cooperative.Document.SIG_ALGORITHM_OID_SECP256K1 },
+      hash: { name: 'SHA-256', oid: Cooperative.Document.SIG_HASH_OID_SHA256 },
       content: { filename: `${docHash}.html`, mime: 'text/html' },
       canonical: {
         doc_hash: docHash.toUpperCase(),

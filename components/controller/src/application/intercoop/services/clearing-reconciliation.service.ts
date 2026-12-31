@@ -73,6 +73,7 @@ import {
   formatMoneyAmountToAsset,
   parseAssetToMinorUnits,
   parseDecimalToMinorUnits,
+  parseTimestampMs,
 } from '~/infrastructure/intercoop/math/intercoop-clearing-math.util';
 import type { AuthenticatedIntercoopPeer } from '../guards/intercoop-auth.guard';
 import { DocumentBundleService } from './document-bundle.service';
@@ -484,7 +485,7 @@ export class ClearingReconciliationService {
     const availableMinor = rawAvailable > 0n ? rawAvailable : 0n;
 
     const halfLifeSec = BigInt(config.intercoop.clearing_half_life_days) * 86_400n;
-    const updatedMs = link.decay_updated_at ? link.decay_updated_at.getTime() : null;
+    const updatedMs = parseTimestampMs(link.decay_updated_at);
     const dtSec = updatedMs !== null && nowMs > updatedMs ? BigInt(Math.floor((nowMs - updatedMs) / 1000)) : 0n;
     const currentWeight = decayApply(BigInt(link.decayed_clearing_vol ?? '0'), dtSec, halfLifeSec);
 
@@ -1123,12 +1124,12 @@ export class ClearingReconciliationService {
         if (link.present === false || !link.edge_key) return false;
         const vol = BigInt(link.decayed_clearing_vol ?? '0');
         if (vol <= 0n) return false;
-        const updatedMs = link.decay_updated_at ? link.decay_updated_at.getTime() : 0;
+        const updatedMs = parseTimestampMs(link.decay_updated_at) ?? 0;
         return updatedMs <= cutoffMs;
       })
       .sort((a, b) => {
-        const aTime = a.decay_updated_at ? a.decay_updated_at.getTime() : 0;
-        const bTime = b.decay_updated_at ? b.decay_updated_at.getTime() : 0;
+        const aTime = parseTimestampMs(a.decay_updated_at) ?? 0;
+        const bTime = parseTimestampMs(b.decay_updated_at) ?? 0;
         if (aTime !== bTime) return aTime - bTime;
         return String(a.edge_key).localeCompare(String(b.edge_key));
       });

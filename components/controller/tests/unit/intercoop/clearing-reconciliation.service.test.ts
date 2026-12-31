@@ -4,10 +4,12 @@ import { MemoryFactoryStorage } from '@coopenomics/docs-factory';
 import type { INotificationPort } from '@coopenomics/innercoop';
 import {
   buildObligationJcs,
+  edgeIdOf,
   edgeKeyOf,
   GENESIS_LEDGER_HASH,
   IntercoopErrorCode,
   IntercoopLinkStatus,
+  IntercoopManifestMode,
   IntercoopObligationDirection,
   nextLedgerHash,
   type IIntercoopHooksDispatcher,
@@ -203,27 +205,55 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     error: jest.fn(),
   } as unknown as WinstonLoggerService;
 
-  function makeLink(overrides?: Partial<ConstructorParameters<typeof IntercoopLinkDomainEntity>[0]>) {
+  function makeLink(overrides?: Partial<{
+    edge_key: string;
+    peer_chain_id: string;
+    peer_account: string;
+    status: IntercoopLinkStatus;
+    outbound_balance: string;
+    inbound_balance: string;
+    open_balance_limit: string;
+    decayed_clearing_vol: string;
+    decay_updated_at: string | null;
+    ledger_chain_hash: string;
+    ledger_seq: string;
+    enabled_apps: string[];
+    endpoint_url: string | null;
+    present: boolean;
+  }>) {
+    const edgeKey = overrides?.edge_key ?? EDGE_KEY;
+    const status = overrides?.status ?? IntercoopLinkStatus.ACTIVE;
     return new IntercoopLinkDomainEntity(
       {
-        edge_key: EDGE_KEY,
-        coopname: config.coopname,
-        peer_chain_id: PEER_CHAIN,
-        peer_account: PEER_ACCOUNT,
-        status: IntercoopLinkStatus.ACTIVE,
-        outbound_balance: '0.0000 RUB',
-        inbound_balance: '0.0000 RUB',
-        open_balance_limit: '50000.0000 RUB',
-        decayed_clearing_vol: '100000000',
-        decay_updated_at: new Date('2026-12-01T00:00:00.000Z'),
-        ledger_chain_hash: GENESIS_LEDGER_HASH,
-        ledger_seq: '0',
-        enabled_apps: ['marketplace', 'edubridge'],
-        endpoint_url: 'https://delta.coop.example',
-        present: true,
-        ...overrides,
+        _id: `id-${edgeKey.slice(0, 8)}`,
+        block_num: 1,
+        present: overrides?.present ?? true,
+        status,
+        endpoint_url: overrides?.endpoint_url !== undefined ? overrides.endpoint_url : 'https://delta.coop.example',
+        peer_rpc_url: 'https://rpc.delta.example',
       },
-      undefined,
+      {
+        link_id: edgeIdOf(edgeKey),
+        coopname: config.coopname,
+        edge_key: edgeKey,
+        peer_chain_id: overrides?.peer_chain_id ?? PEER_CHAIN,
+        peer_account: overrides?.peer_account ?? PEER_ACCOUNT,
+        blockchain_status: status === IntercoopLinkStatus.ACTIVE ? 1 : 2,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: '0'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 1,
+        outbound_balance: overrides?.outbound_balance ?? '0.0000 RUB',
+        inbound_balance: overrides?.inbound_balance ?? '0.0000 RUB',
+        open_balance_limit: overrides?.open_balance_limit ?? '50000.0000 RUB',
+        decayed_clearing_vol: overrides?.decayed_clearing_vol ?? '100000000',
+        decay_updated_at: overrides?.decay_updated_at !== undefined ? overrides.decay_updated_at : '2026-12-01T00:00:00.000Z',
+        ledger_chain_hash: overrides?.ledger_chain_hash ?? GENESIS_LEDGER_HASH,
+        ledger_seq: overrides?.ledger_seq ?? '0',
+        last_reconcile_hash: GENESIS_LEDGER_HASH,
+        last_reconcile_at: null,
+        enabled_apps: overrides?.enabled_apps ?? ['marketplace', 'edubridge'],
+      },
     );
   }
 
@@ -725,21 +755,21 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
             peer_chain_id: '2'.repeat(64),
             peer_account: 'cooptwo',
             decayed_clearing_vol: '500000',
-            decay_updated_at: new Date('2026-12-29T00:00:00.000Z'),
+            decay_updated_at: '2026-12-29T00:00:00.000Z',
           }),
           makeLink({
             edge_key: edgeOldest,
             peer_chain_id: '1'.repeat(64),
             peer_account: 'coopone',
             decayed_clearing_vol: '700000',
-            decay_updated_at: new Date('2026-12-20T00:00:00.000Z'),
+            decay_updated_at: '2026-12-20T00:00:00.000Z',
           }),
           makeLink({
             edge_key: edgeFresh,
             peer_chain_id: '3'.repeat(64),
             peer_account: 'coopthree',
             decayed_clearing_vol: '900000',
-            decay_updated_at: new Date('2026-12-31T10:00:00.000Z'),
+            decay_updated_at: '2026-12-31T10:00:00.000Z',
           }),
         ],
       });

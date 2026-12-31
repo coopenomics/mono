@@ -1,4 +1,11 @@
-import { edgeKeyOf, IntercoopLinkStatus, IntercoopObligationDirection } from '@coopenomics/intercoop';
+import {
+  edgeIdOf,
+  edgeKeyOf,
+  GENESIS_LEDGER_HASH,
+  IntercoopLinkStatus,
+  IntercoopManifestMode,
+  IntercoopObligationDirection,
+} from '@coopenomics/intercoop';
 import { IntercoopContract } from 'cooptypes';
 import config from '~/config/config';
 import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
@@ -158,7 +165,7 @@ describe('IntercoopLedgerActionIndexer (99D-8)', () => {
       name,
       data,
       block_num: blockNum,
-      trx_id: 'f'.repeat(64),
+      transaction_id: 'f'.repeat(64),
       global_sequence: String(blockNum),
     } as unknown as IAction;
   }
@@ -218,16 +225,33 @@ describe('IntercoopLedgerActionIndexer (99D-8)', () => {
     const { ledgerEntryRepo, reconciliationRepo } = createInMemoryRepos();
     const link = new IntercoopLinkDomainEntity(
       {
-        edge_key: EDGE_KEY,
+        _id: 'link-2',
+        block_num: 1,
+        present: true,
+        status: IntercoopLinkStatus.ACTIVE,
+      },
+      {
+        link_id: edgeIdOf(EDGE_KEY),
         coopname: config.coopname,
+        edge_key: EDGE_KEY,
         peer_chain_id: PEER_CHAIN,
         peer_account: PEER_ACCOUNT,
-        status: IntercoopLinkStatus.ACTIVE,
+        blockchain_status: 1,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: '0'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 1,
         outbound_balance: '0.0000 RUB',
         inbound_balance: '0.0000 RUB',
         open_balance_limit: '50000.0000 RUB',
+        decayed_clearing_vol: '0',
+        decay_updated_at: null,
+        ledger_chain_hash: GENESIS_LEDGER_HASH,
+        ledger_seq: '0',
+        last_reconcile_hash: GENESIS_LEDGER_HASH,
+        last_reconcile_at: null,
+        enabled_apps: ['marketplace', 'edubridge'],
       },
-      undefined,
     );
     const linkRepo = { findByEdgeKey: jest.fn().mockResolvedValue(link) } as unknown as IntercoopLinkRepository;
     const indexer = new IntercoopLedgerActionIndexer(

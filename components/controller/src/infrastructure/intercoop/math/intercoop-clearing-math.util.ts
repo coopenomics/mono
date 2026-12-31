@@ -200,7 +200,7 @@ export interface EdgeScoreResult {
   score_scaled: bigint;
 }
 
-function parseTimestampMs(raw: string | Date | null | undefined): number | null {
+export function parseTimestampMs(raw: string | Date | null | undefined): number | null {
   if (!raw) return null;
   if (raw instanceof Date) {
     const ms = raw.getTime();

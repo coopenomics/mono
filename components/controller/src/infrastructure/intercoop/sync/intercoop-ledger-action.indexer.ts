@@ -119,7 +119,7 @@ export class IntercoopLedgerActionIndexer {
     const seqRaw = this.lowerTrim(data.seq);
     if (!edgeKey || !/^\d+$/.test(seqRaw)) {
       this.logger.warn(
-        `Skipping malformed intercoop::recordoblg action (block=${action.block_num}, trx=${action.trx_id})`,
+        `Skipping malformed intercoop::recordoblg action (block=${action.block_num}, trx=${action.transaction_id})`,
       );
       return null;
     }
@@ -142,7 +142,7 @@ export class IntercoopLedgerActionIndexer {
       ledger_chain_hash: this.lowerTrim(data.expected_chain_hash),
       reconcile_period_id: null,
       block_num: action.block_num != null ? Number(action.block_num) : null,
-      trx_id: action.trx_id ? String(action.trx_id) : null,
+      trx_id: action.transaction_id ? String(action.transaction_id) : null,
     };
   }
 
