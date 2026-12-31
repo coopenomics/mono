@@ -18,6 +18,8 @@ import { signProgramAgreement } from '../../init/sign-program-agreement'
 import { walletDraftId, walletProgramId } from '../capital/consts'
 import { generateRandomSHA256 } from '../../utils/randomHash'
 import { computeSignedHash } from '../../utils/signedHash'
+import { signVote } from '../shared/signVote'
+import { signProtocol } from '../shared/signProtocol'
 
 export type CoopName = 'coopa' | 'coopc' | 'coopb'
 
@@ -256,22 +258,15 @@ export class ThreeCoopEnv {
       throw new Error(`No pending soviet decision found for ${coopName} (filter=${filterHash ?? 'any'}, count=${rows.length})`)
     }
     const decisionId = Number(decision.id)
-    const doc = makeSignedChainDoc(chairman, this.state.default_wif)
+    const voteData = await signVote(coopName, chairman, decisionId, this.state.default_wif)
+    const protocolDoc = await signProtocol(chairman, decisionId, this.state.default_wif)
 
-    await this.transact(coopName, coopName, SovietContract.contractName.production, 'votefor', {
-      coopname: coopName,
-      member: chairman,
-      decision_id: decisionId,
-      signed_at: doc.signatures[0].signed_at,
-      signed_hash: doc.signatures[0].signed_hash,
-      signature: doc.signatures[0].signature,
-      public_key: doc.signatures[0].public_key,
-    })
+    await this.transact(coopName, chairman, SovietContract.contractName.production, 'votefor', voteData as unknown as Record<string, unknown>)
     await this.transact(coopName, coopName, SovietContract.contractName.production, 'authorize', {
       coopname: coopName,
       chairman,
       decision_id: decisionId,
-      document: doc,
+      document: protocolDoc,
       permission: 'active',
     })
     await this.transact(coopName, coopName, SovietContract.contractName.production, 'exec', {
