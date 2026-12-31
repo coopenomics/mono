@@ -3,6 +3,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AbstractEntitySyncService, type ISyncResult } from '@coopenomics/extension-kit/sync';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
+import {
+  INTERCOOP_LINK_CHANGED_EVENT,
+  type IntercoopLinkChangedEvent,
+} from '~/domain/intercoop/events/intercoop.events';
 import type { IIntercoopLinkBlockchainData } from '~/domain/intercoop/interfaces/intercoop-link.interface';
 import {
   INTERCOOP_LINK_REPOSITORY,
@@ -40,7 +44,20 @@ export class IntercoopLinkSyncService
 
   /** `intercoop::closelink` / `declink` стирает строку цепи: дельта удаления пустая, ищем по `scope` + `link_id`. */
   async processDelta(delta: IDelta): Promise<ISyncResult | null> {
-    if (delta.present !== false) return super.processDelta(delta);
+    if (delta.present !== false) {
+      const result = await super.processDelta(delta);
+      if (result && (result.created || result.updated)) {
+        const coopname = String(delta.scope ?? '');
+        if (coopname) {
+          this.emitLinkChanged({
+            coopname,
+            edge_key: result.blockchainId ? String(result.blockchainId).toLowerCase() : undefined,
+            changed_at: new Date().toISOString(),
+          });
+        }
+      }
+      return result;
+    }
 
     const coopname = String(delta.scope ?? '');
     const linkId = String(delta.primary_key ?? '');
@@ -65,7 +82,17 @@ export class IntercoopLinkSyncService
       );
       return { created: false, updated: false, blockchainId: linkId, blockNum };
     }
+    this.emitLinkChanged({
+      coopname,
+      changed_at: new Date().toISOString(),
+    });
     return { created: false, updated: true, blockchainId: linkId, blockNum };
+  }
+
+  private emitLinkChanged(payload: IntercoopLinkChangedEvent): void {
+    if (typeof this.eventEmitter?.emit === 'function') {
+      this.eventEmitter.emit(INTERCOOP_LINK_CHANGED_EVENT, payload);
+    }
   }
 
   async onModuleInit(): Promise<void> {

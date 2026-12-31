@@ -104,3 +104,31 @@ export class IntercoopRateLimitStore {
     return this.incrementWindow(key, 600);
   }
 }
+
+/**
+ * Redis-хранилище монотонного порога компактизации `intercoop_changelog`
+ * (`compacted_floor_seq`, `NFR4`). Сохраняет наибольший удалённый при
+ * компактизации `seq`, чтобы узлы после перезапуска точно отдавали `410 Gone`
+ * при запросах с устаревшим курсором.
+ */
+@Injectable()
+export class IntercoopChangelogWatermarkStore {
+  private static readonly KEY = 'intercoop:changelog:compacted_floor_seq';
+
+  constructor(@Inject(REDIS_PROVIDER) private readonly redis: RedisBundle) {}
+
+  async getCompactedFloorSeq(): Promise<bigint> {
+    const raw = await this.redis.publisher.get(IntercoopChangelogWatermarkStore.KEY);
+    if (!raw || !/^\d+$/.test(raw.trim())) return 0n;
+    return BigInt(raw.trim());
+  }
+
+  async advanceCompactedFloorSeq(seq: bigint): Promise<bigint> {
+    const current = await this.getCompactedFloorSeq();
+    const next = seq > current ? seq : current;
+    if (next > current) {
+      await this.redis.publisher.set(IntercoopChangelogWatermarkStore.KEY, next.toString());
+    }
+    return next;
+  }
+}

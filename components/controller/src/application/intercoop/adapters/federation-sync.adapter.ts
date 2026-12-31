@@ -1,0 +1,142 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  assertNoPersonalData,
+  FEDERATION_DTO_VERSION_RE,
+  IntercoopError,
+  IntercoopErrorCode,
+  type FederationPeerInfo,
+  type IFederationSyncPort,
+  type ListFederationPeersInput,
+  type PublishFederationChangeInput,
+  type PublishFederationChangeResult,
+} from '@coopenomics/intercoop';
+import { intercoopChangeOpSchema } from '@coopenomics/intercoop/schemas';
+import config from '~/config/config';
+import {
+  INTERCOOP_LINK_REPOSITORY,
+  type IntercoopLinkRepository,
+} from '~/domain/intercoop/repositories/intercoop-link.repository';
+import {
+  INTERCOOP_PEER_CURSOR_REPOSITORY,
+  type IntercoopPeerCursorRepository,
+} from '~/domain/intercoop/repositories/intercoop-storage.repositories';
+import { ChangelogOutboxService } from '../services/changelog-outbox.service';
+import { PeerConsumerService } from '../services/peer-consumer.service';
+
+/**
+ * Адаптер исходящего порта `FEDERATION_SYNC_PORT` (`federation.sync`, FR38).
+ *
+ * Реализует `publishChange` (transactional outbox `intercoop_changelog` + `pg_notify`)
+ * и `listPeers` (список прямых соседей федерации с фильтрацией по приложению/статусу
+ * и задержкой синхронизации `lag_seconds`). Подключается в `InnercoopBridgeModule`.
+ */
+@Injectable()
+export class FederationSyncPortAdapter implements IFederationSyncPort {
+  constructor(
+    private readonly changelogOutbox: ChangelogOutboxService,
+    @Inject(INTERCOOP_LINK_REPOSITORY)
+    private readonly linkRepo: IntercoopLinkRepository,
+    @Inject(INTERCOOP_PEER_CURSOR_REPOSITORY)
+    private readonly cursorRepo: IntercoopPeerCursorRepository,
+    private readonly peerConsumer: PeerConsumerService,
+  ) {}
+
+  async publishChange(input: PublishFederationChangeInput): Promise<PublishFederationChangeResult> {
+    if (!input || typeof input !== 'object') {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        'publishChange input must be an object',
+        { retryable: false },
+      );
+    }
+    if (!intercoopChangeOpSchema.safeParse(input.op).success) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Invalid changelog operation: "${String(input.op)}"`,
+        { retryable: false },
+      );
+    }
+    if (!FEDERATION_DTO_VERSION_RE.test(String(input.dto_version ?? ''))) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Invalid dto_version: "${String(input.dto_version)}"`,
+        { retryable: false },
+      );
+    }
+
+    assertNoPersonalData(input.payload, `federation.sync.publishChange(${input.app})`);
+    if (input.proof) {
+      assertNoPersonalData(input.proof, `federation.sync.publishChange(${input.app}).proof`);
+    }
+
+    const envelope = await this.changelogOutbox.publishLocal({
+      app: input.app,
+      entity_type: input.entity_type,
+      entity_key: input.entity_key,
+      op: input.op,
+      dto_version: input.dto_version,
+      payload: input.payload,
+      proof: input.proof ?? null,
+    });
+
+    return {
+      seq: envelope.seq,
+      payload_hash: envelope.payload_hash,
+      created_at: envelope.created_at,
+    };
+  }
+
+  async listPeers(input?: ListFederationPeersInput): Promise<FederationPeerInfo[]> {
+    const links =
+      input?.statuses && input.statuses.length > 0
+        ? await this.linkRepo.findByStatuses(config.coopname, input.statuses)
+        : await this.linkRepo.findAllByCoopname(config.coopname);
+
+    const cursors = await this.cursorRepo.findAll();
+    const latestSyncMsByEdge = new Map<string, number>();
+    for (const cursor of cursors) {
+      if (!cursor.last_sync_at) continue;
+      const edgeKey = cursor.edge_key.toLowerCase();
+      const ts = cursor.last_sync_at.getTime();
+      const prev = latestSyncMsByEdge.get(edgeKey);
+      if (prev === undefined || ts > prev) {
+        latestSyncMsByEdge.set(edgeKey, ts);
+      }
+    }
+
+    const nowMs = Date.now();
+    const peers: FederationPeerInfo[] = [];
+
+    for (const link of links) {
+      if (link.present === false) continue;
+      if (!link.edge_key || !link.peer_chain_id || !link.peer_account) continue;
+
+      const enabledApps = [...(link.enabled_apps ?? [])];
+      if (input?.app && !enabledApps.includes(input.app)) continue;
+
+      const edgeKey = link.edge_key.toLowerCase();
+      let lagSeconds = this.peerConsumer.getPeerLagSeconds(edgeKey, nowMs);
+      if (lagSeconds === undefined) {
+        const dbSyncMs = latestSyncMsByEdge.get(edgeKey);
+        if (dbSyncMs !== undefined) {
+          lagSeconds = Math.max(0, Math.floor((nowMs - dbSyncMs) / 1000));
+        }
+      }
+
+      peers.push({
+        edge_key: edgeKey,
+        peer: {
+          chain_id: link.peer_chain_id.toLowerCase(),
+          account: link.peer_account.toLowerCase(),
+        },
+        status: link.status,
+        enabled_apps: enabledApps,
+        protocol_min: link.protocol_min ?? 1,
+        protocol_max: link.protocol_max ?? 1,
+        ...(lagSeconds !== undefined ? { lag_seconds: lagSeconds } : {}),
+      });
+    }
+
+    return peers;
+  }
+}

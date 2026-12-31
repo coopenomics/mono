@@ -1,6 +1,12 @@
 import { createHash, createPublicKey, verify as cryptoVerify, type KeyObject } from 'node:crypto';
 import { Checksum256, PrivateKey, PublicKey, Signature } from '@wharfkit/antelope';
-import { IntercoopError, IntercoopErrorCode } from '@coopenomics/intercoop';
+import {
+  canonicalJcs,
+  IntercoopError,
+  IntercoopErrorCode,
+  type IntercoopChangeOp,
+  type LinkStateAnnouncement,
+} from '@coopenomics/intercoop';
 
 /** DER SPKI-префикс для сжатого 33-байтного публичного ключа secp256k1 (OID 1.3.132.0.10). */
 const SECP256K1_COMPRESSED_SPKI_PREFIX = Buffer.from(
@@ -265,5 +271,89 @@ export function signIntercoopRequestHeaders(params: {
     'X-Chain': params.chainId.toLowerCase(),
     'X-Timestamp': timestamp,
     'X-Signature': signature,
+  };
+}
+
+/** Проверяет синтаксическую валидность подписи Antelope (`SIG_K1_…` / `SIG_R1_…`). */
+export function isValidAntelopeSignatureFormat(signatureStr: string): boolean {
+  try {
+    Signature.from(signatureStr.trim());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface ChangelogOriginSignableFields {
+  origin_chain_id: string;
+  origin_coop: string;
+  origin_seq: string;
+  max_hops: number;
+  app: string;
+  entity_type: string;
+  entity_key: string;
+  op: IntercoopChangeOp;
+  dto_version: string;
+  payload_hash: string;
+  proof: Record<string, unknown> | null;
+  created_at: string;
+}
+
+/**
+ * Формирует каноническую JCS-строку неизменяемых полей конверта `ChangelogEnvelope`
+ * для вычисления и проверки `origin_sig` (без локального `seq` и переменного `hop_count`).
+ */
+export function buildChangelogOriginJcs(fields: ChangelogOriginSignableFields): string {
+  return canonicalJcs({
+    app: fields.app,
+    created_at: fields.created_at,
+    dto_version: fields.dto_version,
+    entity_key: fields.entity_key,
+    entity_type: fields.entity_type,
+    max_hops: fields.max_hops,
+    op: fields.op,
+    origin_chain_id: fields.origin_chain_id.toLowerCase(),
+    origin_coop: fields.origin_coop.toLowerCase(),
+    origin_seq: String(fields.origin_seq),
+    payload_hash: fields.payload_hash.toLowerCase(),
+    proof: fields.proof,
+  });
+}
+
+/** Подписывает неизменяемые поля локального конверта `intercoop_changelog` (`origin_sig`). */
+export function signChangelogOrigin(fields: ChangelogOriginSignableFields, wif: string): string {
+  const jcs = buildChangelogOriginJcs(fields);
+  return signIntercoopDigest(fastSha256Hex(jcs), wif);
+}
+
+/**
+ * Формирует каноническую JCS-строку объявления топологии `LinkStateAnnouncement`
+ * (без поля `sig`) для подписи и верификации (FR15).
+ */
+export function buildLinkStateJcs(announcement: Omit<LinkStateAnnouncement, 'sig'>): string {
+  return canonicalJcs({
+    chain_id: announcement.chain_id.toLowerCase(),
+    coop: announcement.coop.toLowerCase(),
+    neighbors: announcement.neighbors.map((neighbor) => ({
+      apps: [...neighbor.apps],
+      peer: neighbor.peer.toLowerCase(),
+      peer_chain_id: neighbor.peer_chain_id.toLowerCase(),
+      status: neighbor.status,
+    })),
+    seq: String(announcement.seq),
+    timestamp: announcement.timestamp,
+  });
+}
+
+/** Подписывает объявление топологии `LinkStateAnnouncement` ключом кооператива. */
+export function signLinkStateAnnouncement(
+  announcement: Omit<LinkStateAnnouncement, 'sig'>,
+  wif: string,
+): LinkStateAnnouncement {
+  const jcs = buildLinkStateJcs(announcement);
+  const sig = signIntercoopDigest(fastSha256Hex(jcs), wif);
+  return {
+    ...announcement,
+    sig,
   };
 }

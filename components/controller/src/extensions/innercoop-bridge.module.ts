@@ -81,7 +81,6 @@ import {
   IntercoopErrorCode,
   type IFederationClearingPort,
   type IFederationRoutePort,
-  type IFederationSyncPort,
 } from '@coopenomics/intercoop';
 import { RedisModule } from '~/infrastructure/redis/redis.module';
 import { RedisService } from '~/infrastructure/redis/redis.service';
@@ -174,6 +173,8 @@ import {
   INTERCOOP_APPS_CATALOG_PORT,
   type IIntercoopAppsCatalogPort,
 } from '~/application/intercoop/ports/intercoop-apps-catalog.port';
+import { IntercoopModule } from '~/application/intercoop/intercoop.module';
+import { FederationSyncPortAdapter } from '~/application/intercoop/adapters/federation-sync.adapter';
 import {
   AppPortMatrixRoomMessaging,
   AppPortProjectCommunicationArtifacts,
@@ -258,6 +259,8 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
     UserModule,
     // Отсюда берутся уровни верификации и правила их применения для порта.
     AuthV2Module,
+    // Движок федерации (Эпик 4 / 99D-6): даёт реальный адаптер FEDERATION_SYNC_PORT без forwardRef.
+    IntercoopModule,
   ],
   providers: [
     CooperativeVarsInnercoopAdapter,
@@ -670,13 +673,9 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
       }),
     },
     {
-      // Исходящие порты Федерации v4.0 (99D-4): временные заглушки до подключения
-      // адаптеров движка ядра в Эпиках 4–6; исключают падение DI и `forwardRef`.
+      // Исходящий порт репликации и списка соседей Федерации v4.0 (Эпик 4 / 99D-6).
       provide: FEDERATION_SYNC_PORT,
-      useValue: {
-        publishChange: unavailableFederationMethod('federation.sync.publishChange'),
-        listPeers: unavailableFederationMethod('federation.sync.listPeers'),
-      } satisfies IFederationSyncPort,
+      useExisting: FederationSyncPortAdapter,
     },
     {
       provide: FEDERATION_ROUTE_PORT,

@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { affectedCount } from '@coopenomics/extension-kit';
-import type {
-  FxQuote,
-  HoldEdgeAmount,
-  HoldTicket,
+import { affectedCount, inTransaction } from '@coopenomics/extension-kit';
+import {
   IntercoopChangeOp,
-  IntercoopNodeRef,
-  IntercoopObligationDirection,
-  LinkStateNeighbor,
+  type FxQuote,
+  type HoldEdgeAmount,
+  type HoldTicket,
+  type IntercoopNodeRef,
+  type IntercoopObligationDirection,
+  type LinkStateNeighbor,
 } from '@coopenomics/intercoop';
 import {
   IntercoopHoldStatus,
@@ -16,9 +16,12 @@ import {
   type IntercoopReconciliationStatus,
 } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
+  IntercoopChangelogCompactionResult,
   IntercoopChangelogInsert,
   IntercoopChangelogItem,
+  IntercoopChangelogLocalDraft,
   IntercoopChangelogRepository,
+  IntercoopChangelogSnapshotResult,
   IntercoopGraphStateItem,
   IntercoopGraphStateRepository,
   IntercoopHoldItem,
@@ -54,23 +57,7 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
   async insert(entry: IntercoopChangelogInsert): Promise<IntercoopChangelogItem | null> {
     const row = await this.db
       .insertInto('intercoop_changelog')
-      .values({
-        origin_chain_id: entry.origin_chain_id.toLowerCase(),
-        origin_coop: entry.origin_coop.toLowerCase(),
-        origin_seq: String(entry.origin_seq),
-        hop_count: entry.hop_count,
-        max_hops: entry.max_hops,
-        app: entry.app,
-        entity_type: entry.entity_type,
-        entity_key: entry.entity_key,
-        op: entry.op,
-        dto_version: entry.dto_version,
-        payload: JSON.stringify(entry.payload),
-        payload_hash: entry.payload_hash.toLowerCase(),
-        proof: entry.proof ? JSON.stringify(entry.proof) : null,
-        origin_sig: entry.origin_sig,
-        ...(entry.created_at ? { created_at: entry.created_at } : {}),
-      })
+      .values(this.buildInsertValues(entry))
       .onConflict((oc) => oc.columns(['origin_chain_id', 'origin_coop', 'origin_seq']).doNothing())
       .returningAll()
       .executeTakeFirst();
@@ -78,7 +65,93 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
     return row ? this.mapRow(row) : null;
   }
 
-  async findSince(sinceSeq: bigint, apps?: string[], limit = 200): Promise<IntercoopChangelogItem[]> {
+  async insertLocal(
+    draft: IntercoopChangelogLocalDraft,
+    sign: (originSeq: bigint) => string,
+  ): Promise<IntercoopChangelogItem> {
+    return inTransaction(this.db, async (trx) => {
+      const seqResult = await sql<{ next_seq: string }>`
+        SELECT nextval(pg_get_serial_sequence('intercoop_changelog', 'seq'))::text AS next_seq
+      `.execute(trx);
+      const nextSeqRaw = seqResult.rows[0]?.next_seq;
+      if (!nextSeqRaw) {
+        throw new Error('Failed to allocate next intercoop_changelog sequence value');
+      }
+      const originSeq = BigInt(nextSeqRaw);
+      const originSig = sign(originSeq);
+
+      const row = await trx
+        .insertInto('intercoop_changelog')
+        .values({
+          seq: originSeq.toString(),
+          ...this.buildInsertValues({
+            ...draft,
+            origin_seq: originSeq.toString(),
+            origin_sig: originSig,
+          }),
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+
+      return this.mapRow(row);
+    });
+  }
+
+  async insertRelayedWithCursor(
+    entry: IntercoopChangelogInsert,
+    cursor: { edgeKey: string; app: string; lastSeq: bigint; syncedAt?: Date },
+  ): Promise<IntercoopChangelogItem | null> {
+    const syncedAt = cursor.syncedAt ?? new Date();
+    const seqStr = cursor.lastSeq.toString();
+
+    return inTransaction(this.db, async (trx) => {
+      const inserted = await trx
+        .insertInto('intercoop_changelog')
+        .values(this.buildInsertValues(entry))
+        .onConflict((oc) => oc.columns(['origin_chain_id', 'origin_coop', 'origin_seq']).doNothing())
+        .returningAll()
+        .executeTakeFirst();
+
+      await trx
+        .insertInto('intercoop_peer_cursors')
+        .values({
+          edge_key: cursor.edgeKey.toLowerCase(),
+          app: cursor.app,
+          last_seq: seqStr,
+          last_sync_at: syncedAt,
+          updated_at: syncedAt,
+        })
+        .onConflict((oc) =>
+          oc.columns(['edge_key', 'app']).doUpdateSet({
+            last_seq: sql<string>`GREATEST(intercoop_peer_cursors.last_seq, EXCLUDED.last_seq)`,
+            last_sync_at: syncedAt,
+            updated_at: syncedAt,
+          }),
+        )
+        .execute();
+
+      return inserted ? this.mapRow(inserted) : null;
+    });
+  }
+
+  async existsByOrigin(originChainId: string, originCoop: string, originSeq: bigint): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('intercoop_changelog')
+      .select('seq')
+      .where('origin_chain_id', '=', originChainId.toLowerCase())
+      .where('origin_coop', '=', originCoop.toLowerCase())
+      .where('origin_seq', '=', originSeq.toString())
+      .limit(1)
+      .executeTakeFirst();
+    return Boolean(row);
+  }
+
+  async findSince(
+    sinceSeq: bigint,
+    apps?: string[],
+    limit = 200,
+    options?: { onlyRelayable?: boolean },
+  ): Promise<IntercoopChangelogItem[]> {
     let query = this.db
       .selectFrom('intercoop_changelog')
       .selectAll()
@@ -89,9 +162,45 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
     if (apps && apps.length > 0) {
       query = query.where('app', 'in', apps);
     }
+    if (options?.onlyRelayable) {
+      query = query.where(sql<boolean>`hop_count < max_hops`);
+    }
 
     const rows = await query.execute();
     return rows.map((row) => this.mapRow(row));
+  }
+
+  async findLatestSnapshot(apps?: string[]): Promise<IntercoopChangelogSnapshotResult> {
+    return inTransaction(this.db, async (trx) => {
+      const maxRow = await trx
+        .selectFrom('intercoop_changelog')
+        .select((eb) => eb.fn.max<string>('seq').as('max_seq'))
+        .executeTakeFirst();
+      const seq = maxRow?.max_seq != null ? BigInt(maxRow.max_seq) : 0n;
+
+      const appFilter =
+        apps && apps.length > 0
+          ? sql`WHERE app IN (${sql.join(apps.map((app) => sql`${app}`))})`
+          : sql``;
+
+      const rowsResult = await sql<Record<string, unknown>>`
+        SELECT *
+        FROM (
+          SELECT DISTINCT ON (app, entity_type, entity_key) *
+          FROM intercoop_changelog
+          ${appFilter}
+          ORDER BY app, entity_type, entity_key, seq DESC
+        ) latest
+        WHERE latest.op = ${IntercoopChangeOp.UPSERT}
+          AND latest.hop_count < latest.max_hops
+        ORDER BY latest.seq ASC
+      `.execute(trx);
+
+      return {
+        seq,
+        items: rowsResult.rows.map((row) => this.mapRow(row)),
+      };
+    });
   }
 
   async getMinSeq(): Promise<bigint | null> {
@@ -116,6 +225,64 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
       .where('created_at', '<', cutoff)
       .execute();
     return affectedCount(result);
+  }
+
+  async compactOlderThan(cutoff: Date): Promise<IntercoopChangelogCompactionResult> {
+    return inTransaction(this.db, async (trx) => {
+      const deleted = await sql<{ seq: string }>`
+        DELETE FROM intercoop_changelog c
+        WHERE c.created_at < ${cutoff}
+          AND (
+            c.op = ${IntercoopChangeOp.DELETE}
+            OR EXISTS (
+              SELECT 1
+              FROM intercoop_changelog newer
+              WHERE newer.app = c.app
+                AND newer.entity_type = c.entity_type
+                AND newer.entity_key = c.entity_key
+                AND newer.seq > c.seq
+            )
+          )
+        RETURNING c.seq::text AS seq
+      `.execute(trx);
+
+      let maxDeletedSeq: bigint | null = null;
+      for (const row of deleted.rows) {
+        const current = BigInt(row.seq);
+        if (maxDeletedSeq === null || current > maxDeletedSeq) {
+          maxDeletedSeq = current;
+        }
+      }
+
+      return {
+        deletedCount: deleted.rows.length,
+        maxDeletedSeq,
+      };
+    });
+  }
+
+  async notify(channel: string, payload: string): Promise<void> {
+    await sql`SELECT pg_notify(${channel}, ${payload})`.execute(this.db);
+  }
+
+  private buildInsertValues(entry: IntercoopChangelogInsert) {
+    return {
+      origin_chain_id: entry.origin_chain_id.toLowerCase(),
+      origin_coop: entry.origin_coop.toLowerCase(),
+      origin_seq: String(entry.origin_seq),
+      hop_count: entry.hop_count,
+      max_hops: entry.max_hops,
+      app: entry.app,
+      entity_type: entry.entity_type,
+      entity_key: entry.entity_key,
+      op: entry.op,
+      dto_version: entry.dto_version,
+      payload: JSON.stringify(entry.payload),
+      payload_hash: entry.payload_hash.toLowerCase(),
+      proof: entry.proof ? JSON.stringify(entry.proof) : null,
+      origin_sig: entry.origin_sig,
+      ...(entry.created_at ? { created_at: entry.created_at } : {}),
+    };
   }
 
   private mapRow(row: Record<string, unknown>): IntercoopChangelogItem {
@@ -165,6 +332,11 @@ export class IntercoopPeerCursorKyselyRepository implements IntercoopPeerCursorR
     return rows.map((row) => this.mapRow(row));
   }
 
+  async findAll(): Promise<IntercoopPeerCursorItem[]> {
+    const rows = await this.db.selectFrom('intercoop_peer_cursors').selectAll().execute();
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async upsert(edgeKey: string, app: string, lastSeq: bigint, syncedAt = new Date()): Promise<void> {
     const seqStr = lastSeq.toString();
     await this.db
@@ -178,7 +350,7 @@ export class IntercoopPeerCursorKyselyRepository implements IntercoopPeerCursorR
       })
       .onConflict((oc) =>
         oc.columns(['edge_key', 'app']).doUpdateSet({
-          last_seq: seqStr,
+          last_seq: sql<string>`GREATEST(intercoop_peer_cursors.last_seq, EXCLUDED.last_seq)`,
           last_sync_at: syncedAt,
           updated_at: syncedAt,
         }),

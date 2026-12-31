@@ -40,12 +40,60 @@ export type IntercoopChangelogInsert = Omit<IntercoopChangelogItem, 'seq' | 'cre
   created_at?: Date;
 };
 
+export type IntercoopChangelogLocalDraft = Omit<
+  IntercoopChangelogInsert,
+  'origin_seq' | 'origin_sig'
+>;
+
+export interface IntercoopChangelogCompactionResult {
+  deletedCount: number;
+  maxDeletedSeq: bigint | null;
+}
+
+export interface IntercoopChangelogSnapshotResult {
+  seq: bigint;
+  items: IntercoopChangelogItem[];
+}
+
 export interface IntercoopChangelogRepository {
   insert(entry: IntercoopChangelogInsert): Promise<IntercoopChangelogItem | null>;
-  findSince(sinceSeq: bigint, apps?: string[], limit?: number): Promise<IntercoopChangelogItem[]>;
+  /**
+   * Внутри `inTransaction(db, ...)` резервирует монотонный `seq` (`origin_seq = seq`),
+   * вызывает `sign(originSeq)` для формирования `origin_sig` и вставляет локальную запись.
+   */
+  insertLocal(
+    draft: IntercoopChangelogLocalDraft,
+    sign: (originSeq: bigint) => string,
+  ): Promise<IntercoopChangelogItem>;
+  /**
+   * Внутри `inTransaction(db, ...)` атомарно сохраняет ретранслированную запись
+   * (`ON CONFLICT (origin_chain_id, origin_coop, origin_seq) DO NOTHING`) и
+   * монотонно продвигает курсор `intercoop_peer_cursors` (`BigInt`).
+   */
+  insertRelayedWithCursor(
+    entry: IntercoopChangelogInsert,
+    cursor: { edgeKey: string; app: string; lastSeq: bigint; syncedAt?: Date },
+  ): Promise<IntercoopChangelogItem | null>;
+  existsByOrigin(originChainId: string, originCoop: string, originSeq: bigint): Promise<boolean>;
+  findSince(
+    sinceSeq: bigint,
+    apps?: string[],
+    limit?: number,
+    options?: { onlyRelayable?: boolean },
+  ): Promise<IntercoopChangelogItem[]>;
+  /** Возвращает компактизированный снимок последних живых (`op = 'upsert'`) сущностей. */
+  findLatestSnapshot(apps?: string[]): Promise<IntercoopChangelogSnapshotResult>;
   getMinSeq(): Promise<bigint | null>;
   getMaxSeq(): Promise<bigint>;
   deleteOlderThan(cutoff: Date): Promise<number>;
+  /**
+   * Компактизирует записи старше `cutoff`: удаляет устаревшие версии сущностей и
+   * старые маркеры удаления (`op = 'delete'`), сохраняя последнюю живую запись
+   * каждого `(app, entity_type, entity_key)` для `/intercoop/snapshot`.
+   */
+  compactOlderThan(cutoff: Date): Promise<IntercoopChangelogCompactionResult>;
+  /** Публикует `pg_notify(channel, payload)` после фиксации транзакции. */
+  notify(channel: string, payload: string): Promise<void>;
 }
 
 // ── 2. intercoop_peer_cursors ───────────────────────────────────────────────
@@ -63,6 +111,7 @@ export interface IntercoopPeerCursorItem {
 export interface IntercoopPeerCursorRepository {
   find(edgeKey: string, app: string): Promise<IntercoopPeerCursorItem | null>;
   findByEdge(edgeKey: string): Promise<IntercoopPeerCursorItem[]>;
+  findAll(): Promise<IntercoopPeerCursorItem[]>;
   upsert(edgeKey: string, app: string, lastSeq: bigint, syncedAt?: Date): Promise<void>;
 }
 

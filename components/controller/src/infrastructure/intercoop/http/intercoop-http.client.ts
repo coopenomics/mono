@@ -73,6 +73,68 @@ export class IntercoopHttpClient {
     });
   }
 
+  /**
+   * Открывает подписанный SSE-поток `GET /intercoop/changes/stream?...` без
+   * буферизации тела в памяти (`NFR15`). Ошибки HTTP (включая `410 Gone`)
+   * разбираются в типизированный `IntercoopError`.
+   */
+  async openEventStream(options: {
+    baseUrl: string;
+    path: string;
+    signal?: AbortSignal;
+    connectTimeoutMs?: number;
+  }): Promise<globalThis.Response> {
+    const normalizedBase = options.baseUrl.replace(/\/+$/, '');
+    const normalizedPath = options.path.startsWith('/') ? options.path : `/${options.path}`;
+    const fullUrl = `${normalizedBase}${normalizedPath}`;
+    const signedHeaders = await this.buildHeaders('GET', normalizedPath, '', false, true);
+    const headers: Record<string, string> = {
+      ...signedHeaders,
+      Accept: 'text/event-stream',
+      'Cache-Control': 'no-cache',
+    };
+
+    const connectController = new AbortController();
+    const onExternalAbort = () => connectController.abort(options.signal?.reason);
+    if (options.signal?.aborted) {
+      connectController.abort(options.signal.reason);
+    } else if (options.signal) {
+      options.signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+
+    // timing: timeout — ограничение ожидания ответа заголовков SSE-потока от партнёра
+    const connectTimer = setTimeout(
+      () => connectController.abort(new Error('SSE connection timeout')),
+      options.connectTimeoutMs ?? config.intercoop.http_timeout_ms,
+    );
+
+    try {
+      const response = await fetch(fullUrl, {
+        method: 'GET',
+        headers,
+        signal: connectController.signal,
+      });
+      clearTimeout(connectTimer);
+      if (!response.ok) {
+        const text = await response.text();
+        this.throwParsedPeerError(response.status, text, fullUrl);
+      }
+      return response;
+    } catch (error: unknown) {
+      clearTimeout(connectTimer);
+      if (options.signal) {
+        options.signal.removeEventListener('abort', onExternalAbort);
+      }
+      if (error instanceof IntercoopError) throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
+        `Peer SSE stream failed (GET ${normalizedPath}): ${reason}`,
+        { retryable: true, params: { url: fullUrl } },
+      );
+    }
+  }
+
   private serializeBody(
     body: unknown,
     method: string,

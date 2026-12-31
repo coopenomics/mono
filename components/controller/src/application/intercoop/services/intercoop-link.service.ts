@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { z } from 'zod';
 import {
   assertNoPersonalData,
@@ -21,6 +22,10 @@ import { IntercoopContract, WalletContract } from 'cooptypes';
 import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
+import {
+  INTERCOOP_LINK_CHANGED_EVENT,
+  type IntercoopLinkChangedEvent,
+} from '~/domain/intercoop/events/intercoop.events';
 import {
   INTERCOOP_LINK_REPOSITORY,
   type IntercoopLinkRepository,
@@ -56,6 +61,9 @@ export class IntercoopLinkService {
     @Inject(BLOCKCHAIN_PORT) private readonly blockchain: BlockchainPort,
     @Inject(VAULT_DOMAIN_SERVICE) private readonly vault: VaultDomainService,
     private readonly logger: WinstonLoggerService,
+    @Optional()
+    @Inject(EventEmitter2)
+    private readonly eventEmitter: EventEmitter2 | null = null,
   ) {
     this.logger.setContext(IntercoopLinkService.name);
   }
@@ -223,6 +231,14 @@ export class IntercoopLinkService {
     if (!enabledApps.has(body.app)) {
       await this.submitEnableApp(peer.edge_key, body.app);
       enabledApps.add(body.app);
+      this.emitLinkChanged({
+        coopname: config.coopname,
+        edge_key: peer.edge_key,
+        previous_status: link.status,
+        status: link.status,
+        enabled_apps: [...enabledApps],
+        changed_at: new Date().toISOString(),
+      });
     }
 
     return this.buildStatusResponse(peer.edge_key, link.status, [...enabledApps]);
@@ -252,6 +268,15 @@ export class IntercoopLinkService {
     this.logger.log(
       `Governance transition "${action}" received from ${peer.account} for edge ${peer.edge_key} (decision=${body.decision_doc_hash})`,
     );
+
+    this.emitLinkChanged({
+      coopname: config.coopname,
+      edge_key: peer.edge_key,
+      previous_status: link.status,
+      status: targetStatus,
+      enabled_apps: link.enabled_apps ?? [],
+      changed_at: new Date().toISOString(),
+    });
 
     return this.buildStatusResponse(peer.edge_key, targetStatus, link.enabled_apps ?? []);
   }
@@ -412,6 +437,10 @@ export class IntercoopLinkService {
       );
     }
     return parsed.data;
+  }
+
+  private emitLinkChanged(payload: IntercoopLinkChangedEvent): void {
+    this.eventEmitter?.emit(INTERCOOP_LINK_CHANGED_EVENT, payload);
   }
 
   private buildStatusResponse(

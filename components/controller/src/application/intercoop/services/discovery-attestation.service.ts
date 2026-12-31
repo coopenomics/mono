@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron } from '@nestjs/schedule';
 import {
   IntercoopError,
@@ -16,6 +17,10 @@ import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
 import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
+import {
+  INTERCOOP_LINK_CHANGED_EVENT,
+  type IntercoopLinkChangedEvent,
+} from '~/domain/intercoop/events/intercoop.events';
 import {
   INTERCOOP_LINK_REPOSITORY,
   type IntercoopLinkRepository,
@@ -78,6 +83,9 @@ export class DiscoveryAttestationService {
     @Optional()
     @Inject(INTERCOOP_APPS_CATALOG_PORT)
     private readonly appsCatalog: IIntercoopAppsCatalogPort | null = null,
+    @Optional()
+    @Inject(EventEmitter2)
+    private readonly eventEmitter: EventEmitter2 | null = null,
   ) {
     this.logger.setContext(DiscoveryAttestationService.name);
   }
@@ -537,6 +545,15 @@ export class DiscoveryAttestationService {
         reasonCode: 'RECOVERED',
         recovered: true,
       });
+      this.emitLinkStatusChanged({
+        coopname: config.coopname,
+        edge_key: edgeKey,
+        previous_status: previousStatus,
+        status: IntercoopLinkStatus.ACTIVE,
+        reason_code: 'RECOVERED',
+        enabled_apps: link.enabled_apps ?? [],
+        changed_at: new Date(nowMs).toISOString(),
+      });
       return {
         edge_key: edgeKey,
         previous_status: previousStatus,
@@ -649,6 +666,15 @@ export class DiscoveryAttestationService {
         recovered: false,
       });
     }
+    this.emitLinkStatusChanged({
+      coopname: config.coopname,
+      edge_key: edgeKey,
+      previous_status: previousStatus,
+      status: IntercoopLinkStatus.DEGRADED,
+      reason_code: reasonCode,
+      enabled_apps: link.enabled_apps ?? [],
+      changed_at: new Date(nowMs).toISOString(),
+    });
 
     return {
       edge_key: edgeKey,
@@ -657,6 +683,10 @@ export class DiscoveryAttestationService {
       changed: true,
       reason_code: reasonCode,
     };
+  }
+
+  private emitLinkStatusChanged(payload: IntercoopLinkChangedEvent): void {
+    this.eventEmitter?.emit(INTERCOOP_LINK_CHANGED_EVENT, payload);
   }
 
   private async submitSetDegraded(edgeKey: string, degraded: boolean, reasonCode: string): Promise<boolean> {
