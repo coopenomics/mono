@@ -1183,6 +1183,21 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
       }),
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_SEQ_MISMATCH });
 
+    // Пропуск seq (2 при локальном 0) — отказ по порядку, а не ложная порча книги
+    await expect(
+      h.controller.confirm(peerReq, {
+        edge_key: EDGE_KEY,
+        seq: '2',
+        ledger_chain_hash: 'a'.repeat(64),
+        op_ref: '1'.repeat(64),
+        doc_hash: '2'.repeat(64),
+        amount: { amount: '100.0000', unit: 'RUB' },
+        direction: IntercoopObligationDirection.INBOUND,
+        app: 'marketplace',
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_SEQ_MISMATCH });
+    expect(await h.reconciliationRepo.hasUnresolvedMismatch(EDGE_KEY)).toBe(false);
+
     // Неверная валюта KZT на ребре RUB при seq = currentSeq + 1 не должна подтверждаться
     const expectedWrongCurrencyHash = h.service.computeExpectedObligationHash({
       prevHash: GENESIS_LEDGER_HASH,

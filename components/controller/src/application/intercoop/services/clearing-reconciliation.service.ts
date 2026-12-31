@@ -1649,7 +1649,11 @@ export class ClearingReconciliationService {
       return this.computeNextStepHashForConfirm(link, body, incomingSeq, currentHash);
     }
 
-    return { localHash: currentHash, payloadMismatch: false };
+    throw new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_LEDGER_SEQ_MISMATCH,
+      `Clearing confirm seq ${incomingSeq.toString()} is out of order (local seq ${currentSeq.toString()})`,
+      { retryable: true, params: { edge_key: edgeKey, expected_seq: currentSeq.toString(), incoming_seq: incomingSeq.toString() } },
+    );
   }
 
   private computeNextStepHashForConfirm(
