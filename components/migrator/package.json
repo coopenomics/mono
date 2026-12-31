@@ -14,8 +14,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@coopenomics/docs-factory": "1.6.22",
-    "@coopenomics/docs-templates": "1.6.22",
+    "@coopenomics/docs-factory": "1.6.24",
+    "@coopenomics/docs-templates": "1.6.24",
     "@wharfkit/antelope": "^1.1.1",
     "@wharfkit/session": "^1.4.0",
     "@wharfkit/wallet-plugin-privatekey": "^1.1.0",
