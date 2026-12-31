@@ -279,7 +279,7 @@ function createNodeHarness(params: {
     set: jest.fn(async () => undefined),
   };
   const multiChainClient: Partial<MultiChainReadClient> = {
-    getRegisteredRpcUrl: jest.fn(() => undefined),
+    getRegisteredRpcUrl: jest.fn(() => null),
     getAccount: jest.fn(async () => null),
   };
   const signatureVerifier = new IntercoopPeerSignatureVerifier(
@@ -294,10 +294,10 @@ function createNodeHarness(params: {
   const httpRequests: IntercoopHttpRequestOptions[] = [];
   const httpClient: Pick<IntercoopHttpClient, 'resolveSigningWif' | 'requestJson'> = {
     resolveSigningWif: jest.fn(async () => WIFS[`${params.node.chain_id}:${params.node.account}`]),
-    requestJson: jest.fn(async <T>(options: IntercoopHttpRequestOptions): Promise<T> => {
+    requestJson: jest.fn(async (options: IntercoopHttpRequestOptions) => {
       httpRequests.push(options);
-      return (await params.requestRouter(params.node, options)) as T;
-    }),
+      return params.requestRouter(params.node, options);
+    }) as unknown as IntercoopHttpClient['requestJson'],
   };
 
   const findRoutesFn =
@@ -355,9 +355,9 @@ function createNodeHarness(params: {
     dispatchClearingEvent: jest.fn(async () => ({ acknowledged: true })),
   };
 
-  const notifyUserMock = jest.fn(async () => ({ outboxIds: ['outbox-1'] }));
+  const notifyUserMock = jest.fn(async () => ({ acknowledged: true, outboxIds: ['outbox-1'] }));
   const notifications: Pick<INotificationPort, 'notifyUser'> = {
-    notifyUser: notifyUserMock,
+    notifyUser: notifyUserMock as unknown as INotificationPort['notifyUser'],
   };
 
   const logger = new WinstonLoggerService();
