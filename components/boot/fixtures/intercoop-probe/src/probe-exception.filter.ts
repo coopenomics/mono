@@ -1,7 +1,10 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
-import type { Response } from 'express';
 import { CorePortError } from '@coopenomics/extension-sdk';
 import { IntercoopError } from '@coopenomics/intercoop';
+
+interface HttpResponseLike {
+  status(code: number): { json(body: unknown): void };
+}
 
 /**
  * Пробрасывает типизированные отказы портов ядра (`CorePortError` / `IntercoopError`)
@@ -10,7 +13,7 @@ import { IntercoopError } from '@coopenomics/intercoop';
 @Catch()
 export class ProbeExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
-    const res = host.switchToHttp().getResponse<Response>();
+    const res = host.switchToHttp().getResponse<HttpResponseLike>();
 
     if (exception instanceof IntercoopError) {
       res.status(exception.httpStatus).json(exception.toPayload());
