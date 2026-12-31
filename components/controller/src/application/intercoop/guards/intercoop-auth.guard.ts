@@ -69,6 +69,7 @@ function isHttpRpcUrl(value: string): boolean {
 }
 
 function isProposeRequest(method: string, pathWithQuery: string): boolean {
+  // enum-literal: стандартный HTTP-метод протокола intercoop v1
   if (method.toUpperCase() !== 'POST') return false;
   const pathname = pathWithQuery.split('?')[0].replace(/\/+$/, '');
   return pathname === PROPOSE_PATH;
