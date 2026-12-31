@@ -101,4 +101,15 @@ describe('toChainTimePoint: даты протоколов из прежних н
     expect(toChainTimePoint('1 сентября 2026')).toBe('2026-09-01T00:00:00');
     expect(toChainTimePoint('10 мартобря 2024 г.')).toBeNull();
   });
+
+  it('несуществующие день, месяц или время не превращает в дату цепи', () => {
+    expect(toChainTimePoint('31.02.2026')).toBeNull();
+    expect(toChainTimePoint('12.13.2026')).toBeNull();
+    expect(toChainTimePoint('12.02.2026 25:00')).toBeNull();
+    expect(toChainTimePoint('31 февраля 2026 г.')).toBeNull();
+    expect(toChainTimePoint('2026-02-31T10:00:00.000Z')).toBeNull();
+    expect(toChainTimePoint('2026-13-01T10:00:00.000Z')).toBeNull();
+    expect(toChainTimePoint('29.02.2025')).toBeNull();
+    expect(toChainTimePoint('29.02.2024')).toBe('2024-02-29T00:00:00');
+  });
 });

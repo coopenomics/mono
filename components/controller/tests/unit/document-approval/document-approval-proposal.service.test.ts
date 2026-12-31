@@ -191,6 +191,35 @@ describe('DocumentApprovalProposalService: решение совета', () => {
     expect(draftChain.approveDraft).not.toHaveBeenCalled();
   });
 
+  it('правило с повреждёнными данными документа не отправляет NaN в цепь и не теряет остальные документы', async () => {
+    const { service, draftChain } = build([]);
+    const broken = R.ParticipantApplication.registry_id;
+    const valid = R.SelectBranchStatement.registry_id;
+    logger.error.mockClear();
+
+    await service.handleDecisionTracked(
+      new DecisionTrackedEvent({
+        matched: true,
+        rule_id: 'r-broken',
+        hash: 'HASH1',
+        event_type: 'soviet_decision' as any,
+        vars_field: '',
+        decision_id: '77',
+        decision_date: '12.02.2026 10:30',
+        metadata: {
+          kind: DOCUMENT_APPROVAL_RULE_KIND,
+          registry_ids: [broken, valid],
+          versions: { [`${valid}`]: 4 },
+          text_hashes: { [`${broken}`]: 'a'.repeat(64), [`${valid}`]: 'b'.repeat(64) },
+        },
+      } as any)
+    );
+
+    expect(draftChain.approveDraft).toHaveBeenCalledTimes(1);
+    expect(draftChain.approveDraft).toHaveBeenCalledWith(expect.objectContaining({ registry_id: valid, version: 4 }));
+    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining(String(broken)));
+  });
+
   it('отклонение решения снимает правило и сообщает об этом', async () => {
     const { service, tracking, eventEmitter } = build([template(R.PrivacyPolicy.registry_id)]);
     await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });

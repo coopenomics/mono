@@ -195,8 +195,15 @@ export class DocumentApprovalProposalService {
     }
     const approved_at = toChainTimePoint(event.result.decision_date) ?? nowChainTimePoint();
 
-    for (const registry_id of metadata.registry_ids ?? []) {
+    for (const rawRegistryId of metadata.registry_ids ?? []) {
+      const registry_id = Number(rawRegistryId);
       const version = Number(metadata.versions?.[String(registry_id)]);
+      if (!Number.isInteger(registry_id) || registry_id <= 0 || !Number.isInteger(version) || version <= 0) {
+        this.logger.error(
+          `Правило ${event.result.rule_id}: некорректные данные утверждения документа ${String(rawRegistryId)} (редакция ${String(version)}) — запись пропущена`
+        );
+        continue;
+      }
       const text_hash = metadata.text_hashes?.[String(registry_id)] ?? sha256('');
       await this.approveWithRetry({
         coopname: config.coopname,
