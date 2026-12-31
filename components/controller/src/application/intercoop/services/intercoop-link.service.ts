@@ -23,6 +23,7 @@ import { IntercoopContract, WalletContract } from 'cooptypes';
 import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
+import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import {
   INTERCOOP_LINK_CHANGED_EVENT,
   type IntercoopLinkChangedEvent,
