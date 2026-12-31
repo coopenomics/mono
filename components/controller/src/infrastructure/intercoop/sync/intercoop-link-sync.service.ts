@@ -45,20 +45,25 @@ export class IntercoopLinkSyncService
   /** `intercoop::closelink` / `declink` стирает строку цепи: дельта удаления пустая, ищем по `scope` + `link_id`. */
   async processDelta(delta: IDelta): Promise<ISyncResult | null> {
     if (delta.present !== false) {
-      const result = await super.processDelta(delta);
-      if (result && (result.created || result.updated)) {
-        const coopname = String(delta.scope ?? '');
-        if (coopname) {
-          this.emitLinkChanged({
-            coopname,
-            edge_key: result.blockchainId ? String(result.blockchainId).toLowerCase() : undefined,
-            changed_at: new Date().toISOString(),
-          });
-        }
-      }
-      return result;
+      return this.handlePresentDelta(delta);
     }
+    return this.handleAbsentDelta(delta);
+  }
 
+  private async handlePresentDelta(delta: IDelta): Promise<ISyncResult | null> {
+    const result = await super.processDelta(delta);
+    const coopname = String(delta.scope ?? '');
+    if (result && (result.created || result.updated) && coopname) {
+      this.emitLinkChanged({
+        coopname,
+        edge_key: result.blockchainId ? String(result.blockchainId).toLowerCase() : undefined,
+        changed_at: new Date().toISOString(),
+      });
+    }
+    return result;
+  }
+
+  private async handleAbsentDelta(delta: IDelta): Promise<ISyncResult | null> {
     const coopname = String(delta.scope ?? '');
     const linkId = String(delta.primary_key ?? '');
     const blockNum = Number(delta.block_num);

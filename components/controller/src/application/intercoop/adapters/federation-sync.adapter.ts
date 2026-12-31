@@ -12,12 +12,14 @@ import {
 } from '@coopenomics/intercoop';
 import { intercoopChangeOpSchema } from '@coopenomics/intercoop/schemas';
 import config from '~/config/config';
+import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import {
   INTERCOOP_LINK_REPOSITORY,
   type IntercoopLinkRepository,
 } from '~/domain/intercoop/repositories/intercoop-link.repository';
 import {
   INTERCOOP_PEER_CURSOR_REPOSITORY,
+  type IntercoopPeerCursorItem,
   type IntercoopPeerCursorRepository,
 } from '~/domain/intercoop/repositories/intercoop-storage.repositories';
 import { ChangelogOutboxService } from '../services/changelog-outbox.service';
@@ -42,6 +44,40 @@ export class FederationSyncPortAdapter implements IFederationSyncPort {
   ) {}
 
   async publishChange(input: PublishFederationChangeInput): Promise<PublishFederationChangeResult> {
+    this.validatePublishInput(input);
+
+    const envelope = await this.changelogOutbox.publishLocal({
+      app: input.app,
+      entity_type: input.entity_type,
+      entity_key: input.entity_key,
+      op: input.op,
+      dto_version: input.dto_version,
+      payload: input.payload,
+      proof: input.proof ?? null,
+    });
+
+    return {
+      seq: envelope.seq,
+      payload_hash: envelope.payload_hash,
+      created_at: envelope.created_at,
+    };
+  }
+
+  async listPeers(input?: ListFederationPeersInput): Promise<FederationPeerInfo[]> {
+    const links = await this.loadCandidateLinks(input);
+    const cursors = await this.cursorRepo.findAll();
+    const latestSyncMsByEdge = this.buildLatestSyncMap(cursors);
+    const nowMs = Date.now();
+
+    const peers: FederationPeerInfo[] = [];
+    for (const link of links) {
+      const info = this.toPeerInfo(link, input?.app, latestSyncMsByEdge, nowMs);
+      if (info) peers.push(info);
+    }
+    return peers;
+  }
+
+  private validatePublishInput(input: PublishFederationChangeInput): void {
     if (!input || typeof input !== 'object') {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
@@ -68,75 +104,68 @@ export class FederationSyncPortAdapter implements IFederationSyncPort {
     if (input.proof) {
       assertNoPersonalData(input.proof, `federation.sync.publishChange(${input.app}).proof`);
     }
-
-    const envelope = await this.changelogOutbox.publishLocal({
-      app: input.app,
-      entity_type: input.entity_type,
-      entity_key: input.entity_key,
-      op: input.op,
-      dto_version: input.dto_version,
-      payload: input.payload,
-      proof: input.proof ?? null,
-    });
-
-    return {
-      seq: envelope.seq,
-      payload_hash: envelope.payload_hash,
-      created_at: envelope.created_at,
-    };
   }
 
-  async listPeers(input?: ListFederationPeersInput): Promise<FederationPeerInfo[]> {
-    const links =
-      input?.statuses && input.statuses.length > 0
-        ? await this.linkRepo.findByStatuses(config.coopname, input.statuses)
-        : await this.linkRepo.findAllByCoopname(config.coopname);
+  private loadCandidateLinks(input?: ListFederationPeersInput): Promise<IntercoopLinkDomainEntity[]> {
+    if (input?.statuses && input.statuses.length > 0) {
+      return this.linkRepo.findByStatuses(config.coopname, input.statuses);
+    }
+    return this.linkRepo.findAllByCoopname(config.coopname);
+  }
 
-    const cursors = await this.cursorRepo.findAll();
-    const latestSyncMsByEdge = new Map<string, number>();
+  private buildLatestSyncMap(cursors: IntercoopPeerCursorItem[]): Map<string, number> {
+    const map = new Map<string, number>();
     for (const cursor of cursors) {
       if (!cursor.last_sync_at) continue;
       const edgeKey = cursor.edge_key.toLowerCase();
       const ts = cursor.last_sync_at.getTime();
-      const prev = latestSyncMsByEdge.get(edgeKey);
+      const prev = map.get(edgeKey);
       if (prev === undefined || ts > prev) {
-        latestSyncMsByEdge.set(edgeKey, ts);
+        map.set(edgeKey, ts);
       }
     }
+    return map;
+  }
 
-    const nowMs = Date.now();
-    const peers: FederationPeerInfo[] = [];
+  private toPeerInfo(
+    link: IntercoopLinkDomainEntity,
+    appFilter: string | undefined,
+    latestSyncMsByEdge: Map<string, number>,
+    nowMs: number,
+  ): FederationPeerInfo | null {
+    if (link.present === false) return null;
+    if (!link.edge_key || !link.peer_chain_id || !link.peer_account) return null;
 
-    for (const link of links) {
-      if (link.present === false) continue;
-      if (!link.edge_key || !link.peer_chain_id || !link.peer_account) continue;
+    const enabledApps = [...(link.enabled_apps ?? [])];
+    if (appFilter && !enabledApps.includes(appFilter)) return null;
 
-      const enabledApps = [...(link.enabled_apps ?? [])];
-      if (input?.app && !enabledApps.includes(input.app)) continue;
+    const edgeKey = link.edge_key.toLowerCase();
+    const lagSeconds = this.resolvePeerLagSeconds(edgeKey, latestSyncMsByEdge, nowMs);
 
-      const edgeKey = link.edge_key.toLowerCase();
-      let lagSeconds = this.peerConsumer.getPeerLagSeconds(edgeKey, nowMs);
-      if (lagSeconds === undefined) {
-        const dbSyncMs = latestSyncMsByEdge.get(edgeKey);
-        if (dbSyncMs !== undefined) {
-          lagSeconds = Math.max(0, Math.floor((nowMs - dbSyncMs) / 1000));
-        }
-      }
+    return {
+      edge_key: edgeKey,
+      peer: {
+        chain_id: link.peer_chain_id.toLowerCase(),
+        account: link.peer_account.toLowerCase(),
+      },
+      status: link.status,
+      enabled_apps: enabledApps,
+      protocol_min: link.protocol_min ?? 1,
+      protocol_max: link.protocol_max ?? 1,
+      ...(lagSeconds !== undefined ? { lag_seconds: lagSeconds } : {}),
+    };
+  }
 
-      peers.push({
-        edge_key: edgeKey,
-        peer: {
-          chain_id: link.peer_chain_id.toLowerCase(),
-          account: link.peer_account.toLowerCase(),
-        },
-        status: link.status,
-        enabled_apps: enabledApps,
-        protocol_min: link.protocol_min ?? 1,
-        protocol_max: link.protocol_max ?? 1,
-        ...(lagSeconds !== undefined ? { lag_seconds: lagSeconds } : {}),
-      });
-    }
+  private resolvePeerLagSeconds(
+    edgeKey: string,
+    latestSyncMsByEdge: Map<string, number>,
+    nowMs: number,
+  ): number | undefined {
+    const liveLag = this.peerConsumer.getPeerLagSeconds(edgeKey, nowMs);
+    if (liveLag !== undefined) return liveLag;
 
-    return peers;
+    const dbSyncMs = latestSyncMsByEdge.get(edgeKey);
+    if (dbSyncMs === undefined) return undefined;
+    return Math.max(0, Math.floor((nowMs - dbSyncMs) / 1000));
   }
 }

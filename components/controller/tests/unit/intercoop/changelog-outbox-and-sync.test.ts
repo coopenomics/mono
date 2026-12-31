@@ -186,31 +186,37 @@ function createInMemoryChangelogRepo(): IntercoopChangelogRepository & {
 }
 
 function makeActiveLink(enabledApps: string[] = ['marketplace']): IntercoopLinkDomainEntity {
-  return new IntercoopLinkDomainEntity({
-    _id: 'link-1',
-    link_id: '1',
-    coopname: config.coopname,
-    edge_key: PEER_EDGE_KEY,
-    peer_chain_id: PEER_CHAIN,
-    peer_account: PEER_ACCOUNT,
-    status: IntercoopLinkStatus.ACTIVE,
-    blockchain_status: 1,
-    manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-    manifest_hash: '1'.repeat(64),
-    protocol_min: 1,
-    protocol_max: 1,
-    outbound_balance: '0.0000 RUB',
-    inbound_balance: '0.0000 RUB',
-    open_balance_limit: '100000.0000 RUB',
-    decayed_clearing_vol: '0',
-    ledger_chain_hash: '0'.repeat(64),
-    ledger_seq: '0',
-    last_reconcile_hash: '0'.repeat(64),
-    enabled_apps: enabledApps,
-    endpoint_url: 'https://beta.coop',
-    peer_rpc_url: 'https://rpc.beta.coop',
-    present: true,
-  });
+  return new IntercoopLinkDomainEntity(
+    {
+      _id: 'link-1',
+      status: IntercoopLinkStatus.ACTIVE,
+      endpoint_url: 'https://beta.coop',
+      peer_rpc_url: 'https://rpc.beta.coop',
+      present: true,
+    },
+    {
+      link_id: '1',
+      coopname: config.coopname,
+      edge_key: PEER_EDGE_KEY,
+      peer_chain_id: PEER_CHAIN,
+      peer_account: PEER_ACCOUNT,
+      blockchain_status: 1,
+      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+      manifest_hash: '1'.repeat(64),
+      protocol_min: 1,
+      protocol_max: 1,
+      outbound_balance: '0.0000 RUB',
+      inbound_balance: '0.0000 RUB',
+      open_balance_limit: '100000.0000 RUB',
+      decayed_clearing_vol: '0',
+      decay_updated_at: null,
+      ledger_chain_hash: '0'.repeat(64),
+      ledger_seq: '0',
+      last_reconcile_hash: '0'.repeat(64),
+      last_reconcile_at: null,
+      enabled_apps: enabledApps,
+    },
+  );
 }
 
 describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT', () => {
@@ -497,29 +503,35 @@ describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT
     const outbox = new ChangelogOutboxService(repo, mockHttpClient, mockLogger, null, null);
 
     const activeLink = makeActiveLink(['marketplace']);
-    const pausedLink = new IntercoopLinkDomainEntity({
-      _id: 'link-2',
-      link_id: '2',
-      coopname: config.coopname,
-      edge_key: edgeKeyOf('c'.repeat(64), 'coopgamma'),
-      peer_chain_id: 'c'.repeat(64),
-      peer_account: 'coopgamma',
-      status: IntercoopLinkStatus.PAUSED,
-      blockchain_status: 3,
-      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-      manifest_hash: '1'.repeat(64),
-      protocol_min: 1,
-      protocol_max: 1,
-      outbound_balance: '0.0000 RUB',
-      inbound_balance: '0.0000 RUB',
-      open_balance_limit: '0.0000 RUB',
-      decayed_clearing_vol: '0',
-      ledger_chain_hash: '0'.repeat(64),
-      ledger_seq: '0',
-      last_reconcile_hash: '0'.repeat(64),
-      enabled_apps: ['education'],
-      present: true,
-    });
+    const pausedLink = new IntercoopLinkDomainEntity(
+      {
+        _id: 'link-2',
+        status: IntercoopLinkStatus.PAUSED,
+        present: true,
+      },
+      {
+        link_id: '2',
+        coopname: config.coopname,
+        edge_key: edgeKeyOf('c'.repeat(64), 'coopgamma'),
+        peer_chain_id: 'c'.repeat(64),
+        peer_account: 'coopgamma',
+        blockchain_status: 3,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: '1'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 1,
+        outbound_balance: '0.0000 RUB',
+        inbound_balance: '0.0000 RUB',
+        open_balance_limit: '0.0000 RUB',
+        decayed_clearing_vol: '0',
+        decay_updated_at: null,
+        ledger_chain_hash: '0'.repeat(64),
+        ledger_seq: '0',
+        last_reconcile_hash: '0'.repeat(64),
+        last_reconcile_at: null,
+        enabled_apps: ['education'],
+      },
+    );
 
     const linkRepo = {
       findAllByCoopname: jest.fn().mockResolvedValue([activeLink, pausedLink]),

@@ -45,30 +45,35 @@ function makeDirectLink(params: {
   decayedClearingVol?: string;
   decayUpdatedAt?: string | null;
 }): IntercoopLinkDomainEntity {
-  return new IntercoopLinkDomainEntity({
-    _id: `link-${params.peerAccount}`,
-    link_id: '1',
-    coopname: COOP_LOCAL,
-    edge_key: edgeKeyOf(params.peerChain, params.peerAccount),
-    peer_chain_id: params.peerChain,
-    peer_account: params.peerAccount,
-    status: params.status ?? IntercoopLinkStatus.ACTIVE,
-    blockchain_status: 1,
-    manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-    manifest_hash: 'a'.repeat(64),
-    protocol_min: 1,
-    protocol_max: 1,
-    outbound_balance: params.outbound ?? '0.0000 RUB',
-    inbound_balance: params.inbound ?? '0.0000 RUB',
-    open_balance_limit: '500000.0000 RUB',
-    decayed_clearing_vol: params.decayedClearingVol ?? '0',
-    decay_updated_at: params.decayUpdatedAt ?? null,
-    ledger_chain_hash: '0'.repeat(64),
-    ledger_seq: '0',
-    last_reconcile_hash: '0'.repeat(64),
-    enabled_apps: params.enabledApps ?? ['marketplace'],
-    present: true,
-  });
+  return new IntercoopLinkDomainEntity(
+    {
+      _id: `link-${params.peerAccount}`,
+      status: params.status ?? IntercoopLinkStatus.ACTIVE,
+      present: true,
+    },
+    {
+      link_id: '1',
+      coopname: COOP_LOCAL,
+      edge_key: edgeKeyOf(params.peerChain, params.peerAccount),
+      peer_chain_id: params.peerChain,
+      peer_account: params.peerAccount,
+      blockchain_status: 1,
+      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+      manifest_hash: 'a'.repeat(64),
+      protocol_min: 1,
+      protocol_max: 1,
+      outbound_balance: params.outbound ?? '0.0000 RUB',
+      inbound_balance: params.inbound ?? '0.0000 RUB',
+      open_balance_limit: '500000.0000 RUB',
+      decayed_clearing_vol: params.decayedClearingVol ?? '0',
+      decay_updated_at: params.decayUpdatedAt ?? null,
+      ledger_chain_hash: '0'.repeat(64),
+      ledger_seq: '0',
+      last_reconcile_hash: '0'.repeat(64),
+      last_reconcile_at: null,
+      enabled_apps: params.enabledApps ?? ['marketplace'],
+    },
+  );
 }
 
 function createGraphStateRepo(initial: IntercoopGraphStateItem[] = []): IntercoopGraphStateRepository & {

@@ -192,6 +192,24 @@ function parseNonNegativeBigInt(raw: string | number | bigint | null | undefined
   return 0n;
 }
 
+function computeDeltaNetMinor(
+  inbound: ParsedAssetAmount,
+  outbound: ParsedAssetAmount,
+  amount?: MoneyAmount,
+): bigint {
+  if (!amount) return 0n;
+  const edgeUnit = inbound.unit || outbound.unit;
+  if (edgeUnit && amount.unit.toUpperCase() !== edgeUnit) return 0n;
+
+  const edgePrecision = inbound.unit ? inbound.precision : outbound.precision;
+  const amountMinor = parseDecimalToMinorUnits(amount.amount, edgePrecision);
+  if (amountMinor <= 0n) return 0n;
+
+  const netReceivable = inbound.minor - outbound.minor;
+  if (netReceivable <= 0n) return 0n;
+  return netReceivable < amountMinor ? netReceivable : amountMinor;
+}
+
 /**
  * Вычисляет балл прямого исходящего ребра `e` для операции на сумму `A` (FR19):
  *   `Score(e, A) = W_clear(e, t) + α · Δ_net(e, A)`
@@ -206,22 +224,9 @@ export function computeEdgeScore(input: EdgeScoreInput): EdgeScoreResult {
   const dtSec = updatedMs !== null && nowMs > updatedMs ? BigInt(Math.floor((nowMs - updatedMs) / 1000)) : 0n;
 
   const wClear = decayApply(rawVol, dtSec, input.halfLifeSec);
-
   const inbound = parseAssetToMinorUnits(input.link.inbound_balance);
   const outbound = parseAssetToMinorUnits(input.link.outbound_balance);
-  const edgeUnit = inbound.unit || outbound.unit;
-  const edgePrecision = inbound.unit ? inbound.precision : outbound.precision;
-
-  let deltaNet = 0n;
-  if (input.amount && (!edgeUnit || input.amount.unit.toUpperCase() === edgeUnit)) {
-    const amountMinor = parseDecimalToMinorUnits(input.amount.amount, edgePrecision);
-    if (amountMinor > 0n) {
-      const netReceivable = inbound.minor - outbound.minor;
-      if (netReceivable > 0n) {
-        deltaNet = netReceivable < amountMinor ? netReceivable : amountMinor;
-      }
-    }
-  }
+  const deltaNet = computeDeltaNetMinor(inbound, outbound, input.amount);
 
   const clampedAlpha = Number.isFinite(input.alpha) && input.alpha > 0 ? input.alpha : 0;
   const alphaScaled = BigInt(Math.round(clampedAlpha * Number(SCORE_ALPHA_SCALE)));

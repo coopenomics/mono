@@ -102,31 +102,37 @@ function buildSignedEnvelope(params: {
 }
 
 function makeLink(peerChain: string, peerAccount: string, endpointUrl: string): IntercoopLinkDomainEntity {
-  return new IntercoopLinkDomainEntity({
-    _id: `link-${peerAccount}`,
-    link_id: '1',
-    coopname: COOP_A,
-    edge_key: edgeKeyOf(peerChain, peerAccount),
-    peer_chain_id: peerChain,
-    peer_account: peerAccount,
-    status: IntercoopLinkStatus.ACTIVE,
-    blockchain_status: 1,
-    manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-    manifest_hash: '1'.repeat(64),
-    protocol_min: 1,
-    protocol_max: 1,
-    outbound_balance: '0.0000 RUB',
-    inbound_balance: '0.0000 RUB',
-    open_balance_limit: '100000.0000 RUB',
-    decayed_clearing_vol: '0',
-    ledger_chain_hash: '0'.repeat(64),
-    ledger_seq: '0',
-    last_reconcile_hash: '0'.repeat(64),
-    enabled_apps: ['marketplace'],
-    endpoint_url: endpointUrl,
-    peer_rpc_url: `https://rpc.${peerAccount}.coop`,
-    present: true,
-  });
+  return new IntercoopLinkDomainEntity(
+    {
+      _id: `link-${peerAccount}`,
+      status: IntercoopLinkStatus.ACTIVE,
+      endpoint_url: endpointUrl,
+      peer_rpc_url: `https://rpc.${peerAccount}.coop`,
+      present: true,
+    },
+    {
+      link_id: '1',
+      coopname: COOP_A,
+      edge_key: edgeKeyOf(peerChain, peerAccount),
+      peer_chain_id: peerChain,
+      peer_account: peerAccount,
+      blockchain_status: 1,
+      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+      manifest_hash: '1'.repeat(64),
+      protocol_min: 1,
+      protocol_max: 1,
+      outbound_balance: '0.0000 RUB',
+      inbound_balance: '0.0000 RUB',
+      open_balance_limit: '100000.0000 RUB',
+      decayed_clearing_vol: '0',
+      decay_updated_at: null,
+      ledger_chain_hash: '0'.repeat(64),
+      ledger_seq: '0',
+      last_reconcile_hash: '0'.repeat(64),
+      last_reconcile_at: null,
+      enabled_apps: ['marketplace'],
+    },
+  );
 }
 
 function createMemoryHarness(keysByNode: Map<string, string[]>) {

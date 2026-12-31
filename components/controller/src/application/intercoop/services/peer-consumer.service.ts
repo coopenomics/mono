@@ -70,6 +70,12 @@ interface PeerWorkerHandle {
   lastSyncAtMs: number | null;
 }
 
+interface SnapshotPartitionResult {
+  groupedByApp: Map<string, ChangelogEnvelope[]>;
+  systemApplied: number;
+  systemRelayed: number;
+}
+
 const BACKOFF_BASE_MS = 1_000;
 const BACKOFF_MAX_MS = 60_000;
 const POLL_PAGE_LIMIT = 200;
@@ -79,17 +85,6 @@ const WORKER_RECONCILE_INTERVAL_MS = 30_000;
 /**
  * Потребитель журналов репликации активных прямых соседей (`FR16`, `FR17`, `FR18`,
  * `NFR1`, `NFR4`, `NFR5`, `NFR15`, `NFR16`).
- *
- * Особенности:
- * - SSE-подписка `/intercoop/changes/stream` как основной транспорт (`< 1 с`/переход)
- *   с поллинг-страховкой `/intercoop/changes` и экспоненциальным backoff (без проглоченных ошибок);
- * - курсоры `intercoop_peer_cursors` разбираются и сравниваются строго через `BigInt`;
- * - защита от петель и дублей: `hop_count < max_hops` (`10`) и `UNIQUE (origin_chain_id, origin_coop, origin_seq)`;
- * - идемпотентная передача в приложение через `IntercoopAppHooksDispatcher` (`onSync('change' | 'snapshot')`)
- *   до продвижения курсора (at-least-once, 0 потерь) и равная ретрансляция с `hop_count + 1`
- *   и сохранением `origin_sig` без асимметричного сокрытия;
- * - полное восстановление по `/intercoop/snapshot` при `410 Gone`;
- * - полная изоляция сбоев партнёров от локальных операций узла (`NFR5`) и `O(direct edges)` памяти (`NFR15`).
  */
 @Injectable()
 export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
@@ -163,23 +158,8 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       const activeLinks = await this.linkRepo.findByStatuses(config.coopname, [
         IntercoopLinkStatus.ACTIVE,
       ]);
-      const activeKeys = new Set<string>();
-
-      for (const link of activeLinks) {
-        if (link.present === false || !link.edge_key || !link.endpoint_url) continue;
-        const edgeKey = link.edge_key.toLowerCase();
-        activeKeys.add(edgeKey);
-        if (!this.workers.has(edgeKey)) {
-          this.startPeerWorker(edgeKey);
-        }
-      }
-
-      for (const [edgeKey, handle] of this.workers.entries()) {
-        if (!activeKeys.has(edgeKey)) {
-          handle.abortController.abort();
-          this.workers.delete(edgeKey);
-        }
-      }
+      const activeKeys = this.startMissingWorkers(activeLinks);
+      this.stopInactiveWorkers(activeKeys);
     } catch (error: unknown) {
       this.logger.error(
         `Failed to reconcile peer consumer workers: ${error instanceof Error ? error.message : String(error)}`,
@@ -197,59 +177,16 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
 
     while (true) {
       const sinceSeq = await this.computeMinCursorSeq(edgeKey, subscribedApps);
-      const query = new URLSearchParams({
-        since: sinceSeq.toString(),
-        apps: subscribedApps.join(','),
-        limit: String(POLL_PAGE_LIMIT),
-      });
-
-      let rawPage: unknown;
-      try {
-        rawPage = await this.httpClient.requestJson({
-          baseUrl,
-          path: `/intercoop/changes?${query.toString()}`,
-          method: 'GET',
-          signed: true,
-        });
-      } catch (error: unknown) {
-        if (
-          error instanceof IntercoopError &&
-          error.code === IntercoopErrorCode.INTERCOOP_CURSOR_EXPIRED
-        ) {
-          const recovery = await this.recoverFromSnapshot(link, subscribedApps);
-          return processedCount + recovery.items_applied;
-        }
-        throw error;
+      const page = await this.fetchChangesPageOrRecover(link, baseUrl, subscribedApps, sinceSeq);
+      if ('recoveredCount' in page) {
+        return processedCount + page.recoveredCount;
       }
 
-      const parsed = changesResponseSchema.safeParse(rawPage);
-      if (!parsed.success) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-          `Invalid /intercoop/changes response from ${link.peer_account}: ${parsed.error.issues[0]?.message ?? 'schema error'}`,
-          { retryable: false },
-        );
-      }
-
-      for (const envelope of parsed.data.items) {
-        const outcome = await this.processIncomingEnvelope(link, envelope);
-        if (outcome.outcome === EnvelopeProcessOutcome.APPLIED) {
-          processedCount += 1;
-        }
-      }
-
-      const nextSeq = BigInt(parsed.data.next_seq);
-      if (nextSeq > sinceSeq) {
-        await this.advanceAllAppCursors(edgeKey, subscribedApps, nextSeq);
-      }
-      this.markEdgeSynced(edgeKey);
-
-      if (!parsed.data.has_more || parsed.data.items.length === 0) {
-        break;
+      processedCount += await this.applyChangesPage(link, edgeKey, subscribedApps, sinceSeq, page);
+      if (!page.has_more || page.items.length === 0) {
+        return processedCount;
       }
     }
-
-    return processedCount;
   }
 
   /**
@@ -259,31 +196,10 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
   async streamPeerOnce(link: IntercoopLinkDomainEntity, signal?: AbortSignal): Promise<void> {
     const { edgeKey, baseUrl, subscribedApps } = this.requireActiveEndpoint(link);
     const sinceSeq = await this.computeMinCursorSeq(edgeKey, subscribedApps);
-    const query = new URLSearchParams({
-      since: sinceSeq.toString(),
-      apps: subscribedApps.join(','),
-    });
+    const response = await this.openPeerStreamOrRecover(link, baseUrl, subscribedApps, sinceSeq, signal);
+    if (!response) return;
 
-    let response: globalThis.Response;
-    try {
-      response = await this.httpClient.openEventStream({
-        baseUrl,
-        path: `/intercoop/changes/stream?${query.toString()}`,
-        signal,
-      });
-    } catch (error: unknown) {
-      if (
-        error instanceof IntercoopError &&
-        error.code === IntercoopErrorCode.INTERCOOP_CURSOR_EXPIRED
-      ) {
-        await this.recoverFromSnapshot(link, subscribedApps);
-        return;
-      }
-      throw error;
-    }
-
-    const body = response.body;
-    if (!body) {
+    if (!response.body) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
         `Empty SSE stream body from ${link.peer_account}`,
@@ -291,40 +207,7 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    const reader = body.getReader();
-    const decoder = new TextDecoder('utf-8');
-    let buffer = '';
-
-    try {
-      while (!signal?.aborted) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (!value) continue;
-
-        buffer += decoder.decode(value, { stream: true });
-        if (Buffer.byteLength(buffer, 'utf8') > MAX_SSE_BUFFER_BYTES) {
-          throw new IntercoopError(
-            IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-            `SSE frame buffer exceeded ${MAX_SSE_BUFFER_BYTES} bytes from ${link.peer_account}`,
-            { retryable: true },
-          );
-        }
-
-        let boundary = this.findSseEventBoundary(buffer);
-        while (boundary !== null) {
-          const frame = buffer.slice(0, boundary.index);
-          buffer = buffer.slice(boundary.index + boundary.length);
-          await this.handleSseFrame(link, edgeKey, frame);
-          boundary = this.findSseEventBoundary(buffer);
-        }
-      }
-    } finally {
-      try {
-        await reader.cancel();
-      } catch {
-        // Поток уже закрыт
-      }
-    }
+    await this.readSseStreamBody(link, edgeKey, response.body, signal);
   }
 
   /**
@@ -339,25 +222,7 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
   ): Promise<SnapshotRecoveryResult> {
     const { edgeKey, baseUrl, subscribedApps } = this.requireActiveEndpoint(link);
     const targetApps = apps && apps.length > 0 ? apps : subscribedApps;
-    const query = new URLSearchParams({ apps: targetApps.join(',') });
-
-    const rawSnapshot = await this.httpClient.requestJson({
-      baseUrl,
-      path: `/intercoop/snapshot?${query.toString()}`,
-      method: 'GET',
-      signed: true,
-    });
-
-    const parsed = snapshotResponseSchema.safeParse(rawSnapshot);
-    if (!parsed.success) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-        `Invalid /intercoop/snapshot response from ${link.peer_account}: ${parsed.error.issues[0]?.message ?? 'schema error'}`,
-        { retryable: false },
-      );
-    }
-
-    const snapshot = parsed.data;
+    const snapshot = await this.fetchAndParseSnapshot(link, baseUrl, targetApps);
     const snapshotSeq = BigInt(snapshot.seq);
     const peerRef: IntercoopNodeRef = {
       chain_id: String(link.peer_chain_id).toLowerCase(),
@@ -370,14 +235,274 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
+    const partitioned = await this.partitionSnapshotItems(link, edgeKey, peerRef, snapshotSeq, snapshot.items);
+    const appCounts = await this.dispatchRecoveredApps(
+      edgeKey,
+      peerRef,
+      snapshot.seq,
+      snapshotSeq,
+      partitioned.groupedByApp,
+    );
+
+    await this.advanceAllAppCursors(edgeKey, targetApps, snapshotSeq);
+    this.markEdgeSynced(edgeKey);
+
+    const itemsApplied = partitioned.systemApplied + appCounts.applied;
+    const itemsRelayed = partitioned.systemRelayed + appCounts.relayed;
+    this.logger.log(
+      `Recovered edge ${edgeKey} (${peerRef.account}) from snapshot seq=${snapshot.seq} (applied=${itemsApplied}, relayed=${itemsRelayed})`,
+    );
+
+    return {
+      seq: snapshot.seq,
+      apps_recovered: appCounts.appsRecovered,
+      items_applied: itemsApplied,
+      items_relayed: itemsRelayed,
+    };
+  }
+
+  /**
+   * Идемпотентная обработка одного входящего конверта `ChangelogEnvelope` от соседа.
+   */
+  async processIncomingEnvelope(
+    link: IntercoopLinkDomainEntity,
+    rawEnvelope: unknown,
+  ): Promise<ProcessEnvelopeResult> {
+    const envelope = this.parseEnvelopeOrThrow(rawEnvelope);
+    const edgeKey = String(link.edge_key).toLowerCase();
+    const incomingSeq = BigInt(envelope.seq);
+
+    const skipOutcome = await this.checkEnvelopePreconditions(edgeKey, envelope, incomingSeq);
+    if (skipOutcome) return { outcome: skipOutcome };
+
+    this.verifyEnvelopeContent(envelope);
+    await this.verifyEnvelopeOriginSignature(link, envelope);
+
+    const originChainId = envelope.origin_chain_id.toLowerCase();
+    const originCoop = envelope.origin_coop.toLowerCase();
+    if (await this.changelogOutbox.hasOrigin(originChainId, originCoop, BigInt(envelope.origin_seq))) {
+      await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
+      this.markEdgeSynced(edgeKey);
+      return { outcome: EnvelopeProcessOutcome.DUPLICATE };
+    }
+
+    await this.deliverEnvelopeToTarget(link, envelope, originChainId);
+
+    const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
+      edgeKey,
+      app: envelope.app,
+      lastSeq: incomingSeq,
+    });
+    this.markEdgeSynced(edgeKey);
+
+    return relayed
+      ? { outcome: EnvelopeProcessOutcome.APPLIED, relayed_seq: relayed.seq }
+      : { outcome: EnvelopeProcessOutcome.DUPLICATE };
+  }
+
+  private startMissingWorkers(activeLinks: IntercoopLinkDomainEntity[]): Set<string> {
+    const activeKeys = new Set<string>();
+    for (const link of activeLinks) {
+      if (link.present === false || !link.edge_key || !link.endpoint_url) continue;
+      const edgeKey = link.edge_key.toLowerCase();
+      activeKeys.add(edgeKey);
+      if (!this.workers.has(edgeKey)) {
+        this.startPeerWorker(edgeKey);
+      }
+    }
+    return activeKeys;
+  }
+
+  private stopInactiveWorkers(activeKeys: Set<string>): void {
+    for (const [edgeKey, handle] of this.workers.entries()) {
+      if (!activeKeys.has(edgeKey)) {
+        handle.abortController.abort();
+        this.workers.delete(edgeKey);
+      }
+    }
+  }
+
+  private async fetchChangesPageOrRecover(
+    link: IntercoopLinkDomainEntity,
+    baseUrl: string,
+    subscribedApps: string[],
+    sinceSeq: bigint,
+  ): Promise<
+    | { recoveredCount: number }
+    | { items: ChangelogEnvelope[]; next_seq: string; has_more: boolean }
+  > {
+    const query = new URLSearchParams({
+      since: sinceSeq.toString(),
+      apps: subscribedApps.join(','),
+      limit: String(POLL_PAGE_LIMIT),
+    });
+
+    try {
+      const rawPage = await this.httpClient.requestJson({
+        baseUrl,
+        path: `/intercoop/changes?${query.toString()}`,
+        method: 'GET',
+        signed: true,
+      });
+      const parsed = changesResponseSchema.safeParse(rawPage);
+      if (!parsed.success) {
+        throw new IntercoopError(
+          IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+          `Invalid /intercoop/changes response from ${link.peer_account}: ${parsed.error.issues[0]?.message ?? 'schema error'}`,
+          { retryable: false },
+        );
+      }
+      return parsed.data;
+    } catch (error: unknown) {
+      if (error instanceof IntercoopError && error.code === IntercoopErrorCode.INTERCOOP_CURSOR_EXPIRED) {
+        const recovery = await this.recoverFromSnapshot(link, subscribedApps);
+        return { recoveredCount: recovery.items_applied };
+      }
+      throw error;
+    }
+  }
+
+  private async applyChangesPage(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    subscribedApps: string[],
+    sinceSeq: bigint,
+    page: { items: ChangelogEnvelope[]; next_seq: string },
+  ): Promise<number> {
+    let applied = 0;
+    for (const envelope of page.items) {
+      const result = await this.processIncomingEnvelope(link, envelope);
+      if (result.outcome === EnvelopeProcessOutcome.APPLIED) {
+        applied += 1;
+      }
+    }
+    const nextSeq = BigInt(page.next_seq);
+    if (nextSeq > sinceSeq) {
+      await this.advanceAllAppCursors(edgeKey, subscribedApps, nextSeq);
+    }
+    this.markEdgeSynced(edgeKey);
+    return applied;
+  }
+
+  private async openPeerStreamOrRecover(
+    link: IntercoopLinkDomainEntity,
+    baseUrl: string,
+    subscribedApps: string[],
+    sinceSeq: bigint,
+    signal?: AbortSignal,
+  ): Promise<globalThis.Response | null> {
+    const query = new URLSearchParams({
+      since: sinceSeq.toString(),
+      apps: subscribedApps.join(','),
+    });
+
+    try {
+      return await this.httpClient.openEventStream({
+        baseUrl,
+        path: `/intercoop/changes/stream?${query.toString()}`,
+        signal,
+      });
+    } catch (error: unknown) {
+      if (error instanceof IntercoopError && error.code === IntercoopErrorCode.INTERCOOP_CURSOR_EXPIRED) {
+        await this.recoverFromSnapshot(link, subscribedApps);
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private async readSseStreamBody(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    body: ReadableStream<Uint8Array>,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const reader = body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+
+    try {
+      while (!signal?.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+
+        buffer += decoder.decode(value, { stream: true });
+        this.assertSseBufferWithinLimit(buffer, link.peer_account ?? edgeKey);
+        buffer = await this.consumeCompleteSseFrames(link, edgeKey, buffer);
+      }
+    } finally {
+      try {
+        await reader.cancel();
+      } catch {
+        // Поток уже закрыт
+      }
+    }
+  }
+
+  private assertSseBufferWithinLimit(buffer: string, peerLabel: string): void {
+    if (Buffer.byteLength(buffer, 'utf8') > MAX_SSE_BUFFER_BYTES) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `SSE frame buffer exceeded ${MAX_SSE_BUFFER_BYTES} bytes from ${peerLabel}`,
+        { retryable: true },
+      );
+    }
+  }
+
+  private async consumeCompleteSseFrames(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    initialBuffer: string,
+  ): Promise<string> {
+    let buffer = initialBuffer;
+    let boundary = this.findSseEventBoundary(buffer);
+    while (boundary !== null) {
+      const frame = buffer.slice(0, boundary.index);
+      buffer = buffer.slice(boundary.index + boundary.length);
+      await this.handleSseFrame(link, edgeKey, frame);
+      boundary = this.findSseEventBoundary(buffer);
+    }
+    return buffer;
+  }
+
+  private async fetchAndParseSnapshot(
+    link: IntercoopLinkDomainEntity,
+    baseUrl: string,
+    targetApps: string[],
+  ) {
+    const query = new URLSearchParams({ apps: targetApps.join(',') });
+    const rawSnapshot = await this.httpClient.requestJson({
+      baseUrl,
+      path: `/intercoop/snapshot?${query.toString()}`,
+      method: 'GET',
+      signed: true,
+    });
+    const parsed = snapshotResponseSchema.safeParse(rawSnapshot);
+    if (!parsed.success) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Invalid /intercoop/snapshot response from ${link.peer_account}: ${parsed.error.issues[0]?.message ?? 'schema error'}`,
+        { retryable: false },
+      );
+    }
+    return parsed.data;
+  }
+
+  private async partitionSnapshotItems(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    peerRef: IntercoopNodeRef,
+    snapshotSeq: bigint,
+    items: ChangelogEnvelope[],
+  ): Promise<SnapshotPartitionResult> {
     const groupedByApp = new Map<string, ChangelogEnvelope[]>();
     const localChainId = config.blockchain.id.toLowerCase();
     const localCoop = config.coopname.toLowerCase();
+    let systemApplied = 0;
+    let systemRelayed = 0;
 
-    let itemsApplied = 0;
-    let itemsRelayed = 0;
-
-    for (const envelope of snapshot.items) {
+    for (const envelope of items) {
       const effectiveMaxHops = Math.min(envelope.max_hops, config.intercoop.max_hops);
       if (envelope.hop_count >= effectiveMaxHops) continue;
 
@@ -391,24 +516,10 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
         continue;
       }
 
-      if (
-        envelope.app === INTERCOOP_SYSTEM_APP &&
-        envelope.entity_type === INTERCOOP_LINK_STATE_ENTITY_TYPE
-      ) {
-        const updated = await this.graphRouter.applyAnnouncement(envelope.payload, {
-          rpcUrlHint:
-            envelope.origin_chain_id.toLowerCase() === peerRef.chain_id
-              ? (link.peer_rpc_url ?? undefined)
-              : undefined,
-        });
-        if (updated) itemsApplied += 1;
-
-        const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
-          edgeKey,
-          app: envelope.app,
-          lastSeq: snapshotSeq,
-        });
-        if (relayed) itemsRelayed += 1;
+      if (this.isLinkStateEnvelope(envelope)) {
+        const res = await this.applySnapshotLinkState(link, edgeKey, peerRef, snapshotSeq, envelope);
+        if (res.applied) systemApplied += 1;
+        if (res.relayed) systemRelayed += 1;
         continue;
       }
 
@@ -417,56 +528,77 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       groupedByApp.set(envelope.app, list);
     }
 
+    return { groupedByApp, systemApplied, systemRelayed };
+  }
+
+  private async applySnapshotLinkState(
+    link: IntercoopLinkDomainEntity,
+    edgeKey: string,
+    peerRef: IntercoopNodeRef,
+    snapshotSeq: bigint,
+    envelope: ChangelogEnvelope,
+  ): Promise<{ applied: boolean; relayed: boolean }> {
+    const rpcUrlHint =
+      envelope.origin_chain_id.toLowerCase() === peerRef.chain_id
+        ? (link.peer_rpc_url ?? undefined)
+        : undefined;
+    const applied = await this.graphRouter.applyAnnouncement(envelope.payload, { rpcUrlHint });
+    const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
+      edgeKey,
+      app: envelope.app,
+      lastSeq: snapshotSeq,
+    });
+    return { applied, relayed: Boolean(relayed) };
+  }
+
+  private async dispatchRecoveredApps(
+    edgeKey: string,
+    peerRef: IntercoopNodeRef,
+    snapshotSeqStr: string,
+    snapshotSeq: bigint,
+    groupedByApp: Map<string, ChangelogEnvelope[]>,
+  ): Promise<{ appsRecovered: string[]; applied: number; relayed: number }> {
     const appsRecovered: string[] = [];
+    let applied = 0;
+    let relayed = 0;
+
     for (const [app, appItems] of groupedByApp.entries()) {
       if (this.hooksDispatcher) {
         const hookResult = await this.hooksDispatcher.dispatchSync(app, {
           kind: 'snapshot',
           app,
           peer: peerRef,
-          seq: snapshot.seq,
+          seq: snapshotSeqStr,
           items: appItems,
         });
-        itemsApplied += hookResult.applied_count ?? (hookResult.applied ? appItems.length : 0);
+        applied += hookResult.applied_count ?? (hookResult.applied ? appItems.length : 0);
       }
       appsRecovered.push(app);
-
-      for (const envelope of appItems) {
-        const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
-          edgeKey,
-          app,
-          lastSeq: snapshotSeq,
-        });
-        if (relayed) itemsRelayed += 1;
-      }
+      relayed += await this.relaySnapshotAppItems(edgeKey, app, snapshotSeq, appItems);
     }
 
-    await this.advanceAllAppCursors(edgeKey, targetApps, snapshotSeq);
-    this.markEdgeSynced(edgeKey);
-
-    this.logger.log(
-      `Recovered edge ${edgeKey} (${peerRef.account}) from snapshot seq=${snapshot.seq} (applied=${itemsApplied}, relayed=${itemsRelayed})`,
-    );
-
-    return {
-      seq: snapshot.seq,
-      apps_recovered: appsRecovered,
-      items_applied: itemsApplied,
-      items_relayed: itemsRelayed,
-    };
+    return { appsRecovered, applied, relayed };
   }
 
-  /**
-   * Идемпотентная обработка одного входящего конверта `ChangelogEnvelope` от соседа:
-   * проверка схемы, ПДн, `payload_hash`, `origin_sig`, `hop_count < max_hops`,
-   * дедупликация `(origin_chain_id, origin_coop, origin_seq)`, вызов `onSync('change')`
-   * или `GraphRouterService.applyAnnouncement`, атомарная ретрансляция (`hop_count + 1`)
-   * и продвижение курсора `BigInt`.
-   */
-  async processIncomingEnvelope(
-    link: IntercoopLinkDomainEntity,
-    rawEnvelope: unknown,
-  ): Promise<ProcessEnvelopeResult> {
+  private async relaySnapshotAppItems(
+    edgeKey: string,
+    app: string,
+    snapshotSeq: bigint,
+    appItems: ChangelogEnvelope[],
+  ): Promise<number> {
+    let count = 0;
+    for (const envelope of appItems) {
+      const stored = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
+        edgeKey,
+        app,
+        lastSeq: snapshotSeq,
+      });
+      if (stored) count += 1;
+    }
+    return count;
+  }
+
+  private parseEnvelopeOrThrow(rawEnvelope: unknown): ChangelogEnvelope {
     const parsed = changelogEnvelopeSchema.safeParse(rawEnvelope);
     if (!parsed.success) {
       throw new IntercoopError(
@@ -475,86 +607,65 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
         { retryable: false },
       );
     }
+    return parsed.data;
+  }
 
-    const envelope = parsed.data;
-    const edgeKey = String(link.edge_key).toLowerCase();
-    const incomingSeq = BigInt(envelope.seq);
-
-    // 1. Сравнение курсора строго через BigInt (без потери точности > 2^53).
+  private async checkEnvelopePreconditions(
+    edgeKey: string,
+    envelope: ChangelogEnvelope,
+    incomingSeq: bigint,
+  ): Promise<EnvelopeProcessOutcome | null> {
     const existingCursor = await this.cursorRepo.find(edgeKey, envelope.app);
     const currentCursorSeq = existingCursor ? BigInt(existingCursor.last_seq) : 0n;
     if (incomingSeq <= currentCursorSeq) {
-      return { outcome: EnvelopeProcessOutcome.STALE_CURSOR_SKIPPED };
+      return EnvelopeProcessOutcome.STALE_CURSOR_SKIPPED;
     }
 
-    // 2. Защита от зацикливания по глубине `hop_count < max_hops`.
     const effectiveMaxHops = Math.min(envelope.max_hops, config.intercoop.max_hops);
     if (envelope.hop_count >= effectiveMaxHops) {
       await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
       this.markEdgeSynced(edgeKey);
-      return { outcome: EnvelopeProcessOutcome.HOP_LIMIT_DROPPED };
+      return EnvelopeProcessOutcome.HOP_LIMIT_DROPPED;
     }
 
-    // 3. Собственная запись, вернувшаяся по циклу графа — немедленно отбрасываем.
-    const originChainId = envelope.origin_chain_id.toLowerCase();
-    const originCoop = envelope.origin_coop.toLowerCase();
-    const originSeq = BigInt(envelope.origin_seq);
     if (
-      originChainId === config.blockchain.id.toLowerCase() &&
-      originCoop === config.coopname.toLowerCase()
+      envelope.origin_chain_id.toLowerCase() === config.blockchain.id.toLowerCase() &&
+      envelope.origin_coop.toLowerCase() === config.coopname.toLowerCase()
     ) {
       await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
       this.markEdgeSynced(edgeKey);
-      return { outcome: EnvelopeProcessOutcome.LOOP_DROPPED };
+      return EnvelopeProcessOutcome.LOOP_DROPPED;
     }
 
-    // 4. Проверка ПДн, хэша payload и подписи автора `origin_sig`.
-    this.verifyEnvelopeContent(envelope);
-    await this.verifyEnvelopeOriginSignature(link, envelope);
+    return null;
+  }
 
-    // 5. Проверка дубля по `UNIQUE (origin_chain_id, origin_coop, origin_seq)`.
-    const alreadySeen = await this.changelogOutbox.hasOrigin(originChainId, originCoop, originSeq);
-    if (alreadySeen) {
-      await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
-      this.markEdgeSynced(edgeKey);
-      return { outcome: EnvelopeProcessOutcome.DUPLICATE };
+  private async deliverEnvelopeToTarget(
+    link: IntercoopLinkDomainEntity,
+    envelope: ChangelogEnvelope,
+    originChainId: string,
+  ): Promise<void> {
+    if (this.isLinkStateEnvelope(envelope)) {
+      const rpcUrlHint =
+        originChainId === String(link.peer_chain_id ?? '').toLowerCase()
+          ? (link.peer_rpc_url ?? undefined)
+          : undefined;
+      await this.graphRouter.applyAnnouncement(envelope.payload, { rpcUrlHint });
+      return;
     }
-
-    // 6. Доставка обработчику ДО фиксации курсора и outbox (гарантия at-least-once, NFR4).
-    if (
-      envelope.app === INTERCOOP_SYSTEM_APP &&
-      envelope.entity_type === INTERCOOP_LINK_STATE_ENTITY_TYPE
-    ) {
-      await this.graphRouter.applyAnnouncement(envelope.payload, {
-        rpcUrlHint:
-          originChainId === String(link.peer_chain_id ?? '').toLowerCase()
-            ? (link.peer_rpc_url ?? undefined)
-            : undefined,
-      });
-    } else if (this.hooksDispatcher) {
+    if (this.hooksDispatcher) {
       await this.hooksDispatcher.dispatchSync(envelope.app, {
         kind: 'change',
         envelope,
       });
     }
+  }
 
-    // 7. Атомарная ретрансляция в локальный outbox (`hop_count + 1`, сохранение `origin_sig`)
-    // и монотонное продвижение курсора внутри `inTransaction(db, ...)`.
-    const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
-      edgeKey,
-      app: envelope.app,
-      lastSeq: incomingSeq,
-    });
-    this.markEdgeSynced(edgeKey);
-
-    if (!relayed) {
-      return { outcome: EnvelopeProcessOutcome.DUPLICATE };
-    }
-
-    return {
-      outcome: EnvelopeProcessOutcome.APPLIED,
-      relayed_seq: relayed.seq,
-    };
+  private isLinkStateEnvelope(envelope: ChangelogEnvelope): boolean {
+    return (
+      envelope.app === INTERCOOP_SYSTEM_APP &&
+      envelope.entity_type === INTERCOOP_LINK_STATE_ENTITY_TYPE
+    );
   }
 
   private startPeerWorker(edgeKey: string): void {
@@ -574,34 +685,57 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
 
     while (!this.shuttingDown && !signal.aborted) {
       try {
-        const link = await this.linkRepo.findByEdgeKey(handle.edgeKey);
-        if (!link || link.present === false || link.status !== IntercoopLinkStatus.ACTIVE || !link.endpoint_url) {
-          this.workers.delete(handle.edgeKey);
-          return;
-        }
-
-        // Страховочный поллинг догоняет пропущенный backlog (включая 410 Gone → снимок),
-        // затем открываем живой SSE-поток для доставки < 1 с.
-        await this.pollPeerOnce(link);
-        handle.consecutiveErrors = 0;
-        handle.lastError = null;
-        handle.lastSyncAtMs = Date.now();
-
-        if (signal.aborted || this.shuttingDown) return;
-        await this.streamPeerOnce(link, signal);
-        handle.consecutiveErrors = 0;
+        const shouldContinue = await this.runPeerIteration(handle, signal);
+        if (!shouldContinue) return;
       } catch (error: unknown) {
         if (signal.aborted || this.shuttingDown) return;
-        handle.consecutiveErrors += 1;
-        const message = error instanceof Error ? error.message : String(error);
-        handle.lastError = message;
-        const delayMs = this.computeBackoffMs(handle.consecutiveErrors);
-        this.logger.warn(
-          `PeerConsumer error on edge ${handle.edgeKey} (attempt=${handle.consecutiveErrors}, backoff=${delayMs}ms): ${message}`,
-        );
-        await this.waitBackoff(delayMs, signal);
+        await this.handlePeerLoopError(handle, error, signal);
       }
     }
+  }
+
+  private async runPeerIteration(handle: PeerWorkerHandle, signal: AbortSignal): Promise<boolean> {
+    const link = await this.linkRepo.findByEdgeKey(handle.edgeKey);
+    if (!this.isRunnableActiveLink(link)) {
+      this.workers.delete(handle.edgeKey);
+      return false;
+    }
+
+    await this.pollPeerOnce(link);
+    handle.consecutiveErrors = 0;
+    handle.lastError = null;
+    handle.lastSyncAtMs = Date.now();
+
+    if (signal.aborted || this.shuttingDown) return false;
+    await this.streamPeerOnce(link, signal);
+    handle.consecutiveErrors = 0;
+    return true;
+  }
+
+  private isRunnableActiveLink(
+    link: IntercoopLinkDomainEntity | null,
+  ): link is IntercoopLinkDomainEntity {
+    return Boolean(
+      link &&
+        link.present !== false &&
+        link.status === IntercoopLinkStatus.ACTIVE &&
+        link.endpoint_url,
+    );
+  }
+
+  private async handlePeerLoopError(
+    handle: PeerWorkerHandle,
+    error: unknown,
+    signal: AbortSignal,
+  ): Promise<void> {
+    handle.consecutiveErrors += 1;
+    const message = error instanceof Error ? error.message : String(error);
+    handle.lastError = message;
+    const delayMs = this.computeBackoffMs(handle.consecutiveErrors);
+    this.logger.warn(
+      `PeerConsumer error on edge ${handle.edgeKey} (attempt=${handle.consecutiveErrors}, backoff=${delayMs}ms): ${message}`,
+    );
+    await this.waitBackoff(delayMs, signal);
   }
 
   private async waitBackoff(ms: number, signal: AbortSignal): Promise<void> {
@@ -625,14 +759,28 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     edgeKey: string,
     rawFrame: string,
   ): Promise<void> {
-    const lines = rawFrame.split(/\r?\n/);
+    const parsed = this.extractSseFrame(rawFrame, edgeKey);
+    if (!parsed) return;
+
+    const json = JSON.parse(parsed.rawData) as unknown;
+    // enum-literal: стандартное имя SSE-события ошибки протокола intercoop v1
+    if (parsed.eventName === 'error') {
+      this.throwSseErrorPayload(json);
+    }
+
+    await this.processIncomingEnvelope(link, json);
+  }
+
+  private extractSseFrame(
+    rawFrame: string,
+    edgeKey: string,
+  ): { eventName: string; rawData: string } | null {
     let eventName = 'message';
     const dataLines: string[] = [];
 
-    for (const line of lines) {
+    for (const line of rawFrame.split(/\r?\n/)) {
       if (!line) continue;
       if (line.startsWith(':')) {
-        // Heartbeat-комментарий подтверждает живость соединения.
         this.markEdgeSynced(edgeKey);
         continue;
       }
@@ -643,23 +791,20 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (dataLines.length === 0) return;
-    const rawData = dataLines.join('\n');
-    const parsedJson = JSON.parse(rawData) as unknown;
+    if (dataLines.length === 0) return null;
+    return { eventName, rawData: dataLines.join('\n') };
+  }
 
-    // enum-literal: стандартное имя SSE-события ошибки протокола intercoop v1
-    if (eventName === 'error') {
-      const errObj = parsedJson as { code?: string; message?: string; retryable?: boolean };
-      const code =
-        errObj.code && Object.values(IntercoopErrorCode).includes(errObj.code as IntercoopErrorCode)
-          ? (errObj.code as IntercoopErrorCode)
-          : IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE;
-      throw new IntercoopError(code, errObj.message ?? `SSE stream error (${code})`, {
-        retryable: errObj.retryable ?? true,
-      });
-    }
-
-    await this.processIncomingEnvelope(link, parsedJson);
+  private throwSseErrorPayload(raw: unknown): never {
+    const errObj = (raw ?? {}) as { code?: string; message?: string; retryable?: boolean };
+    const knownCodes = new Set<string>(Object.values(IntercoopErrorCode));
+    const code =
+      errObj.code && knownCodes.has(errObj.code)
+        ? (errObj.code as IntercoopErrorCode)
+        : IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE;
+    throw new IntercoopError(code, errObj.message ?? `SSE stream error (${code})`, {
+      retryable: errObj.retryable ?? true,
+    });
   }
 
   private findSseEventBoundary(buffer: string): { index: number; length: number } | null {
