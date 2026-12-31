@@ -57,6 +57,7 @@ interface StoredSignatureRecord {
   document_version?: string;
   signatures?: DocumentSignatureEntry[];
   bundle_meta?: Record<string, unknown>;
+  bundle_meta_json?: string;
   updated_at?: string;
 }
 
@@ -141,9 +142,7 @@ export class DocumentBundleService {
       format_version: formatVersion,
       document_version: MODERN_DOC_VERSION,
       signatures: [],
-      ...(documentMetaKey(input.meta) !== stored.meta_key
-        ? { bundle_meta: input.meta as Record<string, unknown> }
-        : {}),
+      bundle_meta_json: JSON.stringify(input.meta),
     });
 
     return { doc_hash: docHashLower, format_version: formatVersion, stored };
@@ -449,7 +448,7 @@ export class DocumentBundleService {
       document_version: documentVersion,
       sig_file_base64: sigFileBase64,
       signatures: merged,
-      ...(documentMetaKey(meta) !== stored.meta_key ? { bundle_meta: meta } : {}),
+      bundle_meta_json: JSON.stringify(meta),
     });
   }
 
@@ -932,15 +931,8 @@ export class DocumentBundleService {
       sig_file_base64: sigFileBase64,
       document_version: documentVersion,
       signatures: mergedSignatures,
-      ...this.optionalBundleMeta(bundle.meta, storageMeta),
+      bundle_meta_json: JSON.stringify(bundle.meta),
     });
-  }
-
-  private optionalBundleMeta(
-    meta: Record<string, unknown>,
-    storageMeta: Record<string, unknown>,
-  ): { bundle_meta?: Record<string, unknown> } {
-    return documentMetaKey(meta) !== documentMetaKey(storageMeta) ? { bundle_meta: meta } : {};
   }
 
   private async resolvePersistedDocumentVersion(
@@ -1025,6 +1017,7 @@ export class DocumentBundleService {
       formatVersion?: IntercoopDocumentFormatVersion;
       sigFileBase64?: string;
       documentVersion?: string;
+      bundleMetaJson?: string;
       bundleMeta?: Record<string, unknown>;
     } = { signatures: [] };
 
@@ -1033,9 +1026,26 @@ export class DocumentBundleService {
       this.applySignatureRecord(state, rec);
     }
     return {
-      ...state,
       signatures: this.deduplicateSignatures(state.signatures),
+      formatVersion: state.formatVersion,
+      sigFileBase64: state.sigFileBase64,
+      documentVersion: state.documentVersion,
+      bundleMeta: state.bundleMetaJson
+        ? this.parseMetaJson(state.bundleMetaJson)
+        : state.bundleMeta,
     };
+  }
+
+  private parseMetaJson(raw: string): Record<string, unknown> | undefined {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
   }
 
   private applySignatureRecord(
@@ -1044,6 +1054,7 @@ export class DocumentBundleService {
       formatVersion?: IntercoopDocumentFormatVersion;
       sigFileBase64?: string;
       documentVersion?: string;
+      bundleMetaJson?: string;
       bundleMeta?: Record<string, unknown>;
     },
     rec: StoredSignatureRecord,
@@ -1051,6 +1062,9 @@ export class DocumentBundleService {
     state.formatVersion ??= rec.format_version;
     state.sigFileBase64 ??= rec.sig_file_base64;
     state.documentVersion ??= rec.document_version;
+    if (!state.bundleMetaJson && typeof rec.bundle_meta_json === 'string') {
+      state.bundleMetaJson = rec.bundle_meta_json;
+    }
     if (!state.bundleMeta && rec.bundle_meta && typeof rec.bundle_meta === 'object') {
       state.bundleMeta = rec.bundle_meta;
     }
@@ -1289,7 +1303,9 @@ export class DocumentBundleService {
       })),
     };
 
-    return Buffer.from(canonicalJcs(sigFile), 'utf-8').toString('base64');
+    const serialized =
+      version === LEGACY_DOC_VERSION ? JSON.stringify(sigFile) : canonicalJcs(sigFile);
+    return Buffer.from(serialized, 'utf-8').toString('base64');
   }
 
   private async assertExpectedSignersPresent(
