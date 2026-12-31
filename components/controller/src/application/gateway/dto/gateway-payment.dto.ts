@@ -4,6 +4,7 @@ import { PaymentStatusEnum } from '~/domain/gateway/enums/payment-status.enum';
 import { PaymentTypeEnum, PaymentDirectionEnum } from '~/domain/gateway/enums/payment-type.enum';
 import type { PaymentDomainInterface } from '~/domain/gateway/interfaces/payment-domain.interface';
 import { PaymentDetailsDTO } from './payment-details.dto';
+import { PaymentConfirmationDTO } from './payment-confirmation.dto';
 import { UserCertificateUnion } from '~/application/document/unions/user-certificate.union';
 import { IndividualCertificateDTO } from '~/application/common/dto/individual-certificate.dto';
 import { EntrepreneurCertificateDTO } from '~/application/common/dto/entrepreneur-certificate.dto';
@@ -93,6 +94,12 @@ export class GatewayPaymentDTO implements PaymentDomainInterface {
 
   @Field(() => GraphQLJSON, { nullable: true, description: 'Подписанный документ заявления' })
   statement?: any;
+
+  @Field(() => PaymentConfirmationDTO, {
+    nullable: true,
+    description: 'Ссылка на внешнее подтверждение платежа приложением каталога',
+  })
+  confirmation?: PaymentConfirmationDTO | null;
 
   // Поля для обратной совместимости
   @Field(() => String, { nullable: true, description: 'Хеш исходящего платежа (устарело)' })

@@ -85,6 +85,7 @@ function toDomain(row: Row): PaymentDomainInterface {
     payment_details: orUndefined(row.payment_details) as PaymentDomainInterface['payment_details'],
     blockchain_data: orUndefined(row.blockchain_data) as PaymentDomainInterface['blockchain_data'],
     statement: orUndefined(row.statement) as PaymentDomainInterface['statement'],
+    confirmation: orUndefined(row.confirmation) as PaymentDomainInterface['confirmation'],
   };
 }
 
@@ -109,6 +110,7 @@ function toColumns(data: PaymentDomainInterface) {
     payment_details: json(data.payment_details),
     blockchain_data: json(data.blockchain_data),
     statement: json(data.statement),
+    confirmation: json(data.confirmation),
   };
 }
 

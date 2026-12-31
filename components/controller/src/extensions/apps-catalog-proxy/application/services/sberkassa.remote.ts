@@ -8,8 +8,54 @@ import {
   type InnerPage,
   type InnerPageRequest,
   type InnerPayment,
+  type InnerPaymentConfirmation,
   type InnerPaymentFilters,
 } from '@coopenomics/innercoop';
+import { EXTENSION_ROW_BY_PACKAGE } from './marketplace.remote';
+
+const PAGE_NAME_RE = /^[a-z][a-z0-9-]{0,47}$/;
+const QUERY_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
+const QUERY_KEYS_MAX = 8;
+const QUERY_VALUE_MAX = 256;
+
+/**
+ * Проверить и нормализовать ссылку подтверждения от приложения каталога (13F-3):
+ * имя стола (`app`) жёстко задаётся ядром по пакету, чтобы приложение не могло
+ * указать чужой рабочий стол.
+ */
+function sanitizeConfirmation(packageId: string, raw: unknown): InnerPaymentConfirmation | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const app = EXTENSION_ROW_BY_PACKAGE[packageId];
+  const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 80) : '';
+  const operationId = typeof obj.operation_id === 'string' ? obj.operation_id.trim().slice(0, 128) : '';
+  const page = typeof obj.page === 'string' ? obj.page.trim() : '';
+  if (!app || !label || !operationId || !PAGE_NAME_RE.test(page)) return undefined;
+
+  let query: Record<string, string> | undefined;
+  if (obj.query && typeof obj.query === 'object' && !Array.isArray(obj.query)) {
+    const clean: Record<string, string> = {};
+    for (const [key, val] of Object.entries(obj.query as Record<string, unknown>)) {
+      if (Object.keys(clean).length >= QUERY_KEYS_MAX) break;
+      if (QUERY_KEY_RE.test(key) && typeof val === 'string' && val.length <= QUERY_VALUE_MAX) {
+        clean[key] = val;
+      }
+    }
+    if (Object.keys(clean).length > 0) query = clean;
+  }
+
+  const confirmedAt =
+    typeof obj.confirmed_at === 'string' && obj.confirmed_at.length <= 64 ? obj.confirmed_at.trim() : undefined;
+
+  return {
+    app,
+    label,
+    operation_id: operationId,
+    page,
+    ...(query ? { query } : {}),
+    ...(confirmedAt ? { confirmed_at: confirmedAt } : {}),
+  };
+}
 
 /**
  * Порты ядра для «Сберкассы» в своём контейнере (вынос робота Сбер-платежей).
@@ -69,10 +115,10 @@ export class SberkassaRemote {
     if (port !== 'sberkassaPayments') {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port, method });
     }
-    return this.dispatch(method, args);
+    return this.dispatch(packageId, method, args);
   }
 
-  private async dispatch(method: string, args: unknown[]): Promise<unknown> {
+  private async dispatch(packageId: string, method: string, args: unknown[]): Promise<unknown> {
     switch (method) {
       case 'findByHash':
         return revivePayment(await this.payments.findByHash(String(args[0] ?? '')));
@@ -80,10 +126,16 @@ export class SberkassaRemote {
         return revivePayment(
           await this.payments.list((args[0] ?? {}) as InnerPaymentFilters, (args[1] ?? {}) as InnerPageRequest),
         );
-      case 'update':
-        return revivePayment(
-          await this.payments.update(String(args[0] ?? ''), (args[1] ?? {}) as Partial<InnerPayment>),
-        );
+      case 'update': {
+        const raw = (args[1] ?? {}) as Partial<InnerPayment>;
+        const patch: Partial<InnerPayment> = { ...raw };
+        if ('confirmation' in raw) {
+          const clean = sanitizeConfirmation(packageId, raw.confirmation);
+          if (clean) patch.confirmation = clean;
+          else delete patch.confirmation;
+        }
+        return revivePayment(await this.payments.update(String(args[0] ?? ''), patch));
+      }
       case 'notifyOrderStatus':
         return this.notifyOrderStatus(args[0]);
       default:

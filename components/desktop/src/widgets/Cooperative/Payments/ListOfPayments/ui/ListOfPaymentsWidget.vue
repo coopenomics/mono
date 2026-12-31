@@ -582,6 +582,13 @@ onMounted(async () => {
   if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
 });
 
+watch(
+  () => route.query.focus,
+  (focus) => {
+    if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
+  },
+);
+
 // Смена фильтра по пайщику (например сброс фильтра из контекстной строки)
 // перезагружает список без пересоздания виджета.
 watch(

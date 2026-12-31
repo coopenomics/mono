@@ -197,7 +197,11 @@ export class AccessRolesService {
   private appTitle(extensionName: string, declaredTitle?: string): string {
     if (extensionName === 'core') return t('accessRoles.platformTitle');
     const titleFromRole = this.registry.list().find((r) => r.extensionName === extensionName && r.appTitle)?.appTitle;
-    return declaredTitle ?? titleFromRole ?? AppRegistry[extensionName]?.title ?? extensionName;
+    const titleFromAttachment = this.registry
+      .platformRoles()
+      .flatMap((role) => this.registry.attachmentsOf(role.key))
+      .find((attachment) => attachment.extensionName === extensionName && attachment.appTitle)?.appTitle;
+    return declaredTitle ?? titleFromRole ?? titleFromAttachment ?? AppRegistry[extensionName]?.title ?? extensionName;
   }
 
   private async present(role: RoleView, active: RoleAssignmentData[]): Promise<AssignableRoleDTO> {

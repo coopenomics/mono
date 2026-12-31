@@ -6066,6 +6066,7 @@ export const ReturnTypes: Record<string,any> = {
 		id:"ID",
 		income_hash:"String",
 		is_final:"Boolean",
+		confirmation:"PaymentConfirmation",
 		memo:"String",
 		message:"String",
 		outcome_hash:"String",
@@ -7170,6 +7171,14 @@ export const ReturnTypes: Record<string,any> = {
 		issued_by:"String",
 		number:"Int",
 		series:"Int"
+	},
+	PaymentConfirmation:{
+		app:"String",
+		confirmed_at:"String",
+		label:"String",
+		operation_id:"String",
+		page:"String",
+		query:"JSON"
 	},
 	PaymentDetails:{
 		amount_plus_fee:"String",

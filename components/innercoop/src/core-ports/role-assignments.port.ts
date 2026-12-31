@@ -48,6 +48,8 @@ export interface InnerAttachedRole {
   key: string;
   /** Полномочия роли в этом приложении: вместе они называют её права в его таблице. */
   permissions: readonly InnerRolePermission[];
+  /** Название приложения для карточки общей роли в «Управлении доступом». */
+  appTitle?: string;
 }
 
 export interface IRoleAssignmentsPort {

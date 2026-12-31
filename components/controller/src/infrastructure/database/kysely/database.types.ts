@@ -855,6 +855,7 @@ export interface PaymentFiles {
 export interface Payments {
   blockchain_data: Json | null;
   completed_at: Timestamp | null;
+  confirmation: Json | null;
   coopname: string;
   created_at: Generated<Timestamp>;
   direction: PaymentsDirectionEnum;
