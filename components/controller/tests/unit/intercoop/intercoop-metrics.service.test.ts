@@ -6,7 +6,7 @@ import {
   IntercoopMetricsService,
   IntercoopVerifyFailureKind,
 } from '~/application/intercoop/services/intercoop-metrics.service';
-import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
+import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 
 describe('IntercoopMetricsService (NFR20)', () => {
   const originalEnabled = config.intercoop.enabled;
@@ -28,35 +28,41 @@ describe('IntercoopMetricsService (NFR20)', () => {
       debug: jest.fn(),
     };
 
-    const sampleLink: IntercoopLinkDomainEntity = {
-      edge_key: 'a'.repeat(64),
-      link_id: '1',
-      coopname: config.coopname,
-      peer_chain_id: '11'.repeat(32),
-      peer_account: 'partnercoop',
-      status: IntercoopLinkStatus.ACTIVE,
-      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-      manifest_hash: 'b'.repeat(64),
-      protocol_min: 1,
-      protocol_max: 2,
-      outbound_balance: '150.0000 RUB',
-      inbound_balance: '40.0000 RUB',
-      open_balance_limit: '500.0000 RUB',
-      decayed_clearing_vol: '2500000',
-      decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
-      ledger_chain_hash: 'c'.repeat(64),
-      ledger_seq: '5',
-      last_reconcile_hash: undefined,
-      last_reconcile_at: null,
-      enabled_apps: ['marketplace'],
-      endpoint_url: 'https://partner.example',
-      peer_rpc_url: 'https://rpc.partner.example',
-      degraded_reason: undefined,
-      peer_org_meta: { short_name: 'ПК Партнёр' },
-      last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
-      unreachable_since: null,
-      present: true,
-    };
+    const sampleLink = new IntercoopLinkDomainEntity(
+      {
+        _id: 'a'.repeat(64),
+        present: true,
+        status: IntercoopLinkStatus.ACTIVE,
+        endpoint_url: 'https://partner.example',
+        peer_rpc_url: 'https://rpc.partner.example',
+        degraded_reason: null,
+        peer_org_meta: { short_name: 'ПК Партнёр' },
+        last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
+        unreachable_since: null,
+      },
+      {
+        link_id: '1',
+        coopname: config.coopname,
+        edge_key: 'a'.repeat(64),
+        peer_chain_id: '11'.repeat(32),
+        peer_account: 'partnercoop',
+        blockchain_status: 1,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: 'b'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 2,
+        outbound_balance: '150.0000 RUB',
+        inbound_balance: '40.0000 RUB',
+        open_balance_limit: '500.0000 RUB',
+        decayed_clearing_vol: '2500000',
+        decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
+        ledger_chain_hash: 'c'.repeat(64),
+        ledger_seq: '5',
+        last_reconcile_hash: '',
+        last_reconcile_at: null,
+        enabled_apps: ['marketplace'],
+      },
+    );
 
     const linkRepo = {
       findAllByCoopname: jest.fn().mockResolvedValue([sampleLink]),

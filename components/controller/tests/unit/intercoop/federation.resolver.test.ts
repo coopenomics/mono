@@ -7,43 +7,49 @@ import config from '~/config/config';
 import { IntercoopReconciliationStatus } from '~/domain/intercoop/enums/intercoop.enums';
 import { FederationResolver } from '~/application/intercoop/resolvers/federation.resolver';
 import { IntercoopClearingLimitMode } from '~/application/intercoop/services/clearing-reconciliation.service';
-import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
+import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 
 describe('FederationResolver', () => {
   const edgeKey = 'e'.repeat(64);
   const peerChainId = '22'.repeat(32);
 
   function createSampleLink(overrides: Partial<IntercoopLinkDomainEntity> = {}): IntercoopLinkDomainEntity {
-    return {
-      edge_key: edgeKey,
-      link_id: '7',
-      coopname: config.coopname,
-      peer_chain_id: peerChainId,
-      peer_account: 'partner1',
-      status: IntercoopLinkStatus.ACTIVE,
-      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
-      manifest_hash: 'f'.repeat(64),
-      protocol_min: 1,
-      protocol_max: 2,
-      outbound_balance: '100.0000 RUB',
-      inbound_balance: '30.0000 RUB',
-      open_balance_limit: '500.0000 RUB',
-      decayed_clearing_vol: '1000000',
-      decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
-      ledger_chain_hash: 'd'.repeat(64),
-      ledger_seq: '3',
-      last_reconcile_hash: undefined,
-      last_reconcile_at: null,
-      enabled_apps: ['marketplace'],
-      endpoint_url: 'https://partner1.example',
-      peer_rpc_url: 'https://rpc.partner1.example',
-      degraded_reason: undefined,
-      peer_org_meta: { short_name: 'ПК Партнёр', country: 'RU' },
-      last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
-      unreachable_since: null,
-      present: true,
-      ...overrides,
-    };
+    const entity = new IntercoopLinkDomainEntity(
+      {
+        _id: edgeKey,
+        present: true,
+        status: IntercoopLinkStatus.ACTIVE,
+        endpoint_url: 'https://partner1.example',
+        peer_rpc_url: 'https://rpc.partner1.example',
+        degraded_reason: null,
+        peer_org_meta: { short_name: 'ПК Партнёр', country: 'RU' },
+        last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
+        unreachable_since: null,
+      },
+      {
+        link_id: '7',
+        coopname: config.coopname,
+        edge_key: edgeKey,
+        peer_chain_id: peerChainId,
+        peer_account: 'partner1',
+        blockchain_status: 1,
+        manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+        manifest_hash: 'f'.repeat(64),
+        protocol_min: 1,
+        protocol_max: 2,
+        outbound_balance: '100.0000 RUB',
+        inbound_balance: '30.0000 RUB',
+        open_balance_limit: '500.0000 RUB',
+        decayed_clearing_vol: '1000000',
+        decay_updated_at: new Date('2026-12-31T00:00:00.000Z').toISOString(),
+        ledger_chain_hash: 'd'.repeat(64),
+        ledger_seq: '3',
+        last_reconcile_hash: '',
+        last_reconcile_at: null,
+        enabled_apps: ['marketplace'],
+      },
+    );
+    return Object.assign(entity, overrides);
   }
 
   function createHarness() {
