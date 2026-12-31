@@ -11,8 +11,8 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
-import { BACKEND_URL, CHAIRMAN, COOP, caseName, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tableRows, tokenOf } from '../core'
-import { ensureCapitalProgram } from './cap-results.helpers'
+import { BACKEND_URL, CHAIRMAN, COOP, caseName, deposit, expectCode, freshMember, gqlGateway as gql, gqlGatewayError as gqlError, login, signDocument, tableRows, tokenOf } from '../core'
+import { capitalMember, ensureCapitalProgram, programInvest } from './cap-results.helpers'
 
 const ROLE = 'blagorost-transfer'
 const IMPORT = 'mutation($d:CapitalImportContributorInput!){ capitalImportContributor(data:$d){ __typename } }'
@@ -32,6 +32,12 @@ async function chainBalance(username: string, wallet: string): Promise<number> {
   const rows = await tableRows<any>('ledger2', COOP, 'userwallets')
   const row = rows.find(r => r.username === username && r.wallet_name === wallet)
   return row ? num(row.available) : 0
+}
+
+async function chainInvestPool(): Promise<number> {
+  const rows = await tableRows<any>('capital', 'capital', 'state')
+  const row = rows.find(r => r.coopname === COOP)
+  return row ? num(row.global_available_invest_pool) : 0
 }
 
 async function capitalGrants(token: string): Promise<string[]> {
@@ -74,6 +80,11 @@ describe('Благорост: трансляция паевого взноса �
   beforeAll(async () => {
     await ensureCapitalProgram()
     chairman = await tokenOf(CHAIRMAN)
+    // Пополняем глобальный инвест-пул программы (0C1-34): wthshare обеспечен
+    // свободным остатком global_available_invest_pool и списывает его.
+    const investor = await capitalMember('shi')
+    await deposit(investor.account, 5000)
+    await programInvest(investor, await tokenOf(investor), 5000)
     holder = await memberWithBlagorost('sht', '3000.0000 RUB')
     await gql(chairman, ASSIGN, { d: { username: holder.account, role: ROLE } })
     holderToken = await login(holder)
@@ -93,6 +104,7 @@ describe('Благорост: трансляция паевого взноса �
     const before = (await gql<any>(holderToken, STATE, { d: { username: holder.account } })).capitalShareTransferState
     expect(num(before.blagorost_balance)).toBe(3000)
     const shareBefore = await chainBalance(holder.account, 'w.wal.share')
+    const poolBefore = await chainInvestPool()
 
     const { doc, signed } = await signedStatement(holderToken, holder, '1000.0000 RUB')
     expect(doc.html).toContain('«Благорост» в сумме 1000.00 RUB')
@@ -101,6 +113,7 @@ describe('Благорост: трансляция паевого взноса �
     expect(num(after.blagorost_balance)).toBe(2000)
     expect(await chainBalance(holder.account, 'w.cap.blago')).toBe(2000)
     expect(await chainBalance(holder.account, 'w.wal.share')).toBe(shareBefore + 1000)
+    expect(await chainInvestPool()).toBeCloseTo(poolBefore - 1000, 4)
 
     // Одно заявление — одна трансляция: второго списания нет.
     expectCode(await gqlError(holderToken, TRANSFER, transferInput(holder, '1000.0000 RUB', signed)), 'CAPITAL_SHARE_TRANSFER_STATEMENT_USED')
@@ -152,5 +165,16 @@ describe('Благорост: трансляция паевого взноса �
     await gql(chairman, REVOKE, { d: { username: who.account, role: ROLE } })
     expectCode(await gqlError(token, TRANSFER, transferInput(who, '50.0000 RUB', signed)), 'KIT_INSUFFICIENT_RIGHTS')
     expect(await chainBalance(who.account, 'w.cap.blago')).toBe(100)
+  })
+
+  it(caseName('cap.share-transfer.side.08', 'сумма сверх свободного инвест-пула отклоняется с CAPITAL_INVEST_POOL_INSUFFICIENT'), async () => {
+    const pool = await chainInvestPool()
+    const overPool = `${(Math.ceil(pool) + 5000).toFixed(4)} RUB`
+    const whale = await memberWithBlagorost('shw', overPool)
+    await gql(chairman, ASSIGN, { d: { username: whale.account, role: ROLE } })
+    const token = await login(whale)
+    const { signed } = await signedStatement(token, whale, overPool)
+    expectCode(await gqlError(token, TRANSFER, transferInput(whale, overPool, signed)), 'CAPITAL_INVEST_POOL_INSUFFICIENT')
+    expect(await chainBalance(whale.account, 'w.cap.blago')).toBeCloseTo(num(overPool), 4)
   })
 })
