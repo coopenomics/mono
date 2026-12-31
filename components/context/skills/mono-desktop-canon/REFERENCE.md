@@ -49,6 +49,7 @@
 | `BaseRadioCard` | `BaseRadioCardProps` | карточка-radio |
 | `BaseCard` | `BaseCardProps`, `BaseCardVariant` (`default`/`flat`/`inset`/`quiet`) | `q-card flat` |
 | `BaseTable` | `BaseTableProps`, `BaseTableColumn` | `q-table` |
+| `BaseMarkupTable` | `BaseMarkupTableProps`, `BaseMarkupTableSeparator` | `q-markup-table` |
 | `BaseChip` | `BaseChipProps`, `BaseChipVariant` (`neutral`/`accent`/`pos`/`neg`/`warn`/`info`), size `sm`/`lg` | `q-chip` |
 | `BaseBadge` | `BaseBadgeProps`, `BaseBadgeVariant` | `q-badge` |
 | `BaseDialog` | `BaseDialogProps`, `BaseDialogSize` | `q-dialog` |
@@ -63,7 +64,7 @@
 
 ## Экспорты `shared/ui/domain` (импорт `from 'src/shared/ui/domain'`)
 
-`AccountBadge`, `ActivityTimeline`, `AmountInput`, `AuthCard`, `CommandPalette`, `ContactSheet`, `DataRow`, `DetailsDrawer`, `DocumentPreview`, `DocumentRow`, `DocumentSignatures`, `FileUploader`, `FilterBar`, `IdentityPanel`, `NotificationCenter`, `OtpInput`, `PersonCard`, `RailUserCard`, `SignatureCard`, `VerticalStepper`, `WalletCard`.
+`AccountBadge`, `ActivityTimeline`, `AmountInput`, `AuthCard`, `CommandPalette`, `CodeBlock`, `ContactSheet`, `DataRow`, `DetailsDrawer`, `DocumentPreview`, `DocumentRow`, `DocumentSignatures`, `FileUploader`, `FilterBar`, `IdentityPanel`, `NotificationCenter`, `OtpInput`, `PersonCard`, `RailUserCard`, `SignatureCard`, `VerticalStepper`, `WalletCard`.
 
 Типы — рядом (`<Имя>/<Имя>.types.ts`), напр. `Identity`, `Person`, `DocumentRowDoc`, `Signature`, `ActivityEvent`, `StepperStep`, `FilterDefinition`, `NotificationItem`.
 
@@ -81,7 +82,7 @@
 
 ## Маппинг прямых Quasar → обёртки
 
-`q-btn`→`BaseButton`, `q-input`→`BaseInput`, `q-select`→`BaseSelect`, `q-dialog`/`ModalBase`→`BaseDialog`, `q-card`→`BaseCard`, `q-table`→`BaseTable`, `q-chip`→`BaseChip`, `q-badge`→`BaseBadge`, `q-banner`→`BaseBanner`, `q-form`→`BaseForm`, `q-checkbox`→`BaseCheckbox`.
+`q-btn`→`BaseButton`, `q-input`→`BaseInput`, `q-select`→`BaseSelect`, `q-dialog`/`ModalBase`→`BaseDialog`, `q-card`→`BaseCard`, `q-table`→`BaseTable`, `q-markup-table`/сырой `<table>`→`BaseMarkupTable`, `q-chip`→`BaseChip`, `q-badge`→`BaseBadge`, `q-banner`→`BaseBanner`, `q-form`→`BaseForm`, `q-checkbox`→`BaseCheckbox`.
 
 ## Маппинг старых токенов/значений → канон
 
@@ -114,7 +115,8 @@
 - `.hover-card` scale transforms → плоский hover (только bg).
 - Bouncy easing `cubic-bezier(0.175,…1.275)` → `--p-ease-standard`.
 - Gradient на active sidebar / dialog headers / member card → soft-accent + rail / hairline / `BaseCard`.
-- Прямой `q-btn/q-input/q-dialog/q-table/q-card` в features/widgets/pages → обёртки.
+- Прямой `q-btn/q-input/q-dialog/q-table/q-card` и голый `<table>` в features/widgets/pages → обёртки.
+- Разметка `.table-wrap > .table-scroll > table.table` + `TableSkeleton` рядом → `BaseTable` с пропом `loading` (каркас внутри той же таблицы).
 
 ## Именование
 
