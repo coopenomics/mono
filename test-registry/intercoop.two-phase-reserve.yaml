@@ -108,11 +108,14 @@ cases:
     scenario: >
       Защита границ резерва: сосед не может отменить инициаторский резерв или подменить маршрут Commit,
       зафиксированный HoldTicket нельзя компенсировать, ошибка валидации не оставляет висящий резерв,
-      а идемпотентный параллельный Reserve того же hold_id возвращает тот же HoldTicket.
+      идемпотентный параллельный Reserve того же hold_id возвращает тот же HoldTicket, подмена подписей
+      или fx_quotes в HoldTicket и неподтверждённый ответ Commit отклоняются, ретрай Commit не дублирует
+      подпись 1110, таймаут onRoute('reserve') шлёт release, а fallback после каскадного отката сохраняет hold_id.
     expect: >
       Входящие Release/Commit/Compensate проверяют роль, совпадение сохранённого маршрута и предыдущий
-      узел маршрута; Committed отклоняет компенсацию INTERCOOP_HOLD_ALREADY_FINALIZED, невалидный
-      metadata.fx_quotes отклоняется до создания записи, повторный Reserve вызывает onRoute('reserve') один раз.
+      узел маршрута; Committed отклоняет компенсацию INTERCOOP_HOLD_ALREADY_FINALIZED, подмена подписей/fx_quotes
+      и committed=false отклоняются, повторный Commit переиспользует statement_1110, таймаут хука освобождает
+      ресурс, а каскадный откат Фазы 1 очищает запись для повторного маршрута с тем же hold_id.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
     status: written
     external: unreachable

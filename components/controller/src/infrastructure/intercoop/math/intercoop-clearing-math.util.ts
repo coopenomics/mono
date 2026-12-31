@@ -291,7 +291,13 @@ export function extractEdgeBalanceMeta(
   const inboundParsed = parseAssetToMinorUnits(link.inbound_balance);
   const edgeUnit =
     limitParsed.unit || outboundParsed.unit || inboundParsed.unit || fallbackUnit.toUpperCase();
-  const precision = limitParsed.unit ? limitParsed.precision : defaultPrecision;
+  const precision = limitParsed.unit
+    ? limitParsed.precision
+    : outboundParsed.unit
+      ? outboundParsed.precision
+      : inboundParsed.unit
+        ? inboundParsed.precision
+        : defaultPrecision;
   return { limitParsed, outboundParsed, inboundParsed, edgeUnit, precision };
 }
 

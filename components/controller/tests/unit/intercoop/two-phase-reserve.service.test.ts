@@ -243,9 +243,9 @@ function createInMemoryHoldRepo(): IntercoopHoldRepository & { items: Map<string
       });
       return true;
     },
-    async deleteById(holdId) {
+    async deleteById(holdId, expectedStatus = IntercoopHoldStatus.RESERVED) {
       const existing = items.get(holdId);
-      if (!existing || existing.status !== IntercoopHoldStatus.RESERVED) return false;
+      if (!existing || existing.status !== expectedStatus) return false;
       return items.delete(holdId);
     },
     async findExpired(now = new Date(), limit = 100) {
@@ -1215,5 +1215,219 @@ describe('TwoPhaseReserveService, IntercoopRouteController & DoS Protection (99D
     const [first, second] = await Promise.all([nodeA.adapter.reserve(input), nodeA.adapter.reserve(input)]);
     expect(second).toEqual(first);
     expect(nodeB.hooksCalls.filter((c) => c.kind === 'reserve' && c.hold_id === 'hold-parallel-same')).toHaveLength(1);
+  });
+
+  it('отклоняет подмену подписей и fx_quotes в HoldTicket, валидирует ответ Commit и переиспользует подпись 1110 при ретрае', async () => {
+    const fxQuotes: FxQuote[] = [
+      {
+        from_unit: 'RUB',
+        to_unit: 'RUB',
+        rate: '1',
+        quoted_at: '2026-12-31T05:00:00.000Z',
+        valid_until: '2026-12-31T06:00:00.000Z',
+        oracle_source: 'identity',
+      },
+    ];
+
+    // 1. Вредоносный сосед вставляет заранее поддельную подпись инициатора A в HoldTicket → INTERCOOP_INVALID_SIGNATURE.
+    let legitTicket: HoldTicket | null = null;
+    const { nodeA: cleanA } = buildThreeNodeMesh();
+    setActiveNode(NODE_A);
+    legitTicket = await cleanA.adapter.reserve({
+      hold_id: 'hold-sig-inject',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-sig',
+      qty: '1',
+      amount: { amount: '100.0000', unit: 'RUB' },
+      metadata: { fx_quotes: fxQuotes },
+    });
+
+    const { nodeA: sigInjectA } = buildThreeNodeMesh({
+      overrideTransport: async (_sender, _baseUrl, path) => {
+        if (path === '/intercoop/route/reserve' && legitTicket) {
+          const downstreamSigs = legitTicket.signatures.filter((s) => s.account !== 'coopa');
+          return {
+            handled: true,
+            result: {
+              ...legitTicket,
+              signatures: [
+                ...downstreamSigs,
+                {
+                  chain_id: NODE_A.chain_id,
+                  account: NODE_A.account,
+                  signature: 'SIG_K1_forged_initiator_sig',
+                  signed_at: '2026-12-31T05:00:00.000Z',
+                },
+              ],
+            },
+          };
+        }
+        return { handled: false };
+      },
+    });
+    setActiveNode(NODE_A);
+    await expect(
+      sigInjectA.adapter.reserve({
+        hold_id: 'hold-sig-inject',
+        target: NODE_B,
+        app: 'marketplace',
+        resource_key: 'offer-sig',
+        qty: '1',
+        amount: { amount: '100.0000', unit: 'RUB' },
+        metadata: { fx_quotes: fxQuotes },
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE });
+
+    // 2. Подмена fx_quotes в возвращённом HoldTicket отклоняется INTERCOOP_INVALID_PAYLOAD.
+    const { nodeA: fxTamperA } = buildThreeNodeMesh({
+      overrideTransport: async (_sender, _baseUrl, path) => {
+        if (path === '/intercoop/route/reserve' && legitTicket) {
+          return {
+            handled: true,
+            result: {
+              ...legitTicket,
+              fx_quotes: [],
+              signatures: legitTicket.signatures.filter((s) => s.account !== 'coopa'),
+            },
+          };
+        }
+        return { handled: false };
+      },
+    });
+    setActiveNode(NODE_A);
+    await expect(
+      fxTamperA.adapter.reserve({
+        hold_id: 'hold-sig-inject',
+        target: NODE_B,
+        app: 'marketplace',
+        resource_key: 'offer-sig',
+        qty: '1',
+        amount: { amount: '100.0000', unit: 'RUB' },
+        metadata: { fx_quotes: fxQuotes },
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
+
+    // 3. Ответ Commit с committed: false отклоняется и не переводит резерв в COMMITTED;
+    // при повторном Commit после сетевого сбоя countersignAsCoop не вызывается повторно.
+    let failNextCommit = true;
+    const { nodeA: retryA } = buildThreeNodeMesh({
+      overrideTransport: async (_sender, _baseUrl, path) => {
+        if (path === '/intercoop/route/commit' && failNextCommit) {
+          failNextCommit = false;
+          return { handled: true, result: { hold_id: 'hold-commit-retry', committed: false } };
+        }
+        return { handled: false };
+      },
+    });
+    setActiveNode(NODE_A);
+    await retryA.adapter.reserve({
+      hold_id: 'hold-commit-retry',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-retry',
+      qty: '0.00001',
+      amount: { amount: '100.0000', unit: 'RUB' },
+    });
+    await expect(
+      retryA.adapter.commit({
+        hold_id: 'hold-commit-retry',
+        app: 'marketplace',
+        proof: { tx: 'tx-1' },
+        document_hash: DOC_1110_HASH,
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_TRANSIT_COMMIT_FAILED });
+    expect(retryA.holdRepo.items.get('hold-commit-retry')?.status).toBe(IntercoopHoldStatus.RESERVED);
+    expect(retryA.countersignMock).toHaveBeenCalledTimes(1);
+
+    const committed = await retryA.adapter.commit({
+      hold_id: 'hold-commit-retry',
+      app: 'marketplace',
+      proof: { tx: 'tx-1' },
+      document_hash: DOC_1110_HASH,
+    });
+    expect(committed.committed).toBe(true);
+    expect(retryA.countersignMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('освобождает резерв в приложении при таймауте onRoute(reserve) и позволяет fallback с тем же hold_id после каскадного отката', async () => {
+    // 1. Таймаут 500 мс на onRoute('reserve') шлёт release в приложение (не оставляя висящий остаток).
+    const { nodeB: timeoutB } = buildThreeNodeMesh({
+      targetHook: async (payload) => {
+        if (payload.kind === 'reserve') {
+          await new Promise((resolve) => {
+            // timing: timeout — имитация медленного хука для проверки компенсационного release
+            setTimeout(resolve, 560);
+          });
+        }
+        return { ok: true };
+      },
+    });
+    setActiveNode(NODE_B);
+    await expect(
+      timeoutB.controller.reserve(makeAuthReq(NODE_C), {
+        hold_id: 'hold-timeout-cleanup',
+        app: 'marketplace',
+        initiator: NODE_A,
+        target: NODE_B,
+        route_nodes: [NODE_A, NODE_C, NODE_B],
+        route_length: 2,
+        hop_index: 2,
+        resource_key: 'offer-timeout-cleanup',
+        qty: '1',
+        amount: { amount: '100.0000', unit: 'RUB' },
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT });
+    expect(timeoutB.holdRepo.items.size).toBe(0);
+    expect(timeoutB.hooksCalls.some((c) => c.kind === 'release' && c.hold_id === 'hold-timeout-cleanup')).toBe(true);
+    await new Promise((resolve) => {
+      // timing: timeout — дожидаемся завершения позднего ответа хука, чтобы не оставлять открытый таймер в Jest
+      setTimeout(resolve, 100);
+    });
+
+    // 2. Fallback на альтернативный маршрут A → C2 → B с тем же hold_id работает даже если B
+    // успел создать резерв на отклонённой ветке A → C → B и получил reserve_cascade_rollback.
+    let dropFirstCResponse = true;
+    const { nodeA, nodeC, nodeC2, nodeB } = buildThreeNodeMesh({
+      includeAlternativeRoute: true,
+      overrideTransport: async (sender, baseUrl, path, body) => {
+        if (
+          dropFirstCResponse &&
+          sender.account === 'coopa' &&
+          baseUrl === 'https://coopc.coop.test' &&
+          path === '/intercoop/route/reserve'
+        ) {
+          dropFirstCResponse = false;
+          // Выполняем реальный reserve на C→B, затем имитируем потерю ответа к A (таймаут).
+          const prevNode: IntercoopNodeRef = { chain_id: config.blockchain.id, account: config.coopname };
+          setActiveNode(NODE_C);
+          try {
+            await nodeC.controller.reserve(makeAuthReq(NODE_A), body);
+          } finally {
+            setActiveNode(prevNode);
+          }
+          throw new IntercoopError(IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE, 'Response lost after reserve', {
+            retryable: true,
+          });
+        }
+        return { handled: false };
+      },
+    });
+    setActiveNode(NODE_A);
+    const ticket = await nodeA.adapter.reserve({
+      hold_id: 'hold-same-id-fallback',
+      target: NODE_B,
+      app: 'marketplace',
+      resource_key: 'offer-same-id',
+      qty: '1',
+      amount: { amount: '300.0000', unit: 'RUB' },
+    });
+    expect(ticket.route_nodes).toEqual([NODE_A, NODE_C2, NODE_B]);
+    expect(nodeC.holdRepo.items.size).toBe(0);
+    expect(nodeC2?.holdRepo.items.get('hold-same-id-fallback')?.status).toBe(IntercoopHoldStatus.RESERVED);
+    expect(nodeB.holdRepo.items.get('hold-same-id-fallback')?.edge_key).toBe(
+      edgeKeyOf(NODE_C2.chain_id, NODE_C2.account),
+    );
+    expect(nodeB.hooksCalls.some((c) => c.kind === 'release' && c.hold_id === 'hold-same-id-fallback')).toBe(true);
   });
 });

@@ -599,11 +599,14 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
     return affectedCount(result) > 0;
   }
 
-  async deleteById(holdId: string): Promise<boolean> {
+  async deleteById(
+    holdId: string,
+    expectedStatus: IntercoopHoldStatus = IntercoopHoldStatus.RESERVED,
+  ): Promise<boolean> {
     const result = await this.db
       .deleteFrom('intercoop_holds')
       .where('hold_id', '=', holdId)
-      .where('status', '=', IntercoopHoldStatus.RESERVED)
+      .where('status', '=', expectedStatus)
       .execute();
     return affectedCount(result) > 0;
   }

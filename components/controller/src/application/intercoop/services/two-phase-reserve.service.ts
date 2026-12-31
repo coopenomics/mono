@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { NOTIFICATION_PORT, type INotificationPort } from '@coopenomics/innercoop';
 import {
   assertNoPersonalData,
+  canonicalJcs,
   edgeKeyOf,
   formatNodeId,
   INTERCOOP_HOOKS_DISPATCHER,
@@ -21,6 +22,7 @@ import {
   type FederationReserveInput,
   type FederationSendCommandInput,
   type FederationSendCommandResult,
+  type FxQuote,
   type HoldEdgeAmount,
   type HoldSignature,
   type HoldTicket,
@@ -102,6 +104,7 @@ export const INTERCOOP_HOLD_SAFETY_MARGIN_SEC = 30;
 const MAX_ROUTE_FALLBACK_ATTEMPTS = 8;
 const EXPIRED_CLEANUP_BATCH_LIMIT = 100;
 const COMMAND_SIGNATURE_FIELD = '_signature' as const;
+const RESERVE_CASCADE_ROLLBACK_REASON = 'reserve_cascade_rollback' as const;
 
 const FALLBACK_TRIGGER_CODES: ReadonlySet<IntercoopErrorCode> = new Set([
   IntercoopErrorCode.INTERCOOP_RESOURCE_UNAVAILABLE,
@@ -463,6 +466,11 @@ export class TwoPhaseReserveService {
       );
       if (released) {
         await this.releaseHoldResources(hold, req.reason);
+        if (req.reason === RESERVE_CASCADE_ROLLBACK_REASON) {
+          // Стираем временный откат Фазы 1, чтобы инициатор мог повторить тот же hold_id
+          // по альтернативному маршруту графа (FR20) без конфликта PK.
+          await this.holdRepo.deleteById(hold.hold_id, IntercoopHoldStatus.RELEASED);
+        }
       }
       return { hold_id: hold.hold_id, committed: false };
     });
@@ -755,11 +763,17 @@ export class TwoPhaseReserveService {
     nowMs: number,
   ): Promise<HoldTicket> {
     let hookSucceeded = false;
+    const onLateReserveResolve = (res: IntercoopRouteHookResult): void => {
+      if (res.ok) {
+        void this.dispatchReleaseHookSafe(req.app, req.hold_id, 'late_reserve_timeout_rollback');
+      }
+    };
     try {
       const hookResult = await this.invokeRouteHook(
         req.app,
         this.buildTargetReserveHookPayload(req, expiresAt),
         INTERCOOP_HOOK_RESERVE_TIMEOUT_MS,
+        onLateReserveResolve,
       );
       if (!hookResult.ok) {
         throw new IntercoopError(
@@ -772,11 +786,16 @@ export class TwoPhaseReserveService {
       return await this.finalizeTargetHold(req, amountsByEdge, expiresAt, nowMs);
     } catch (error: unknown) {
       await this.holdRepo.deleteById(req.hold_id);
-      if (hookSucceeded) {
-        await this.dispatchReleaseHookSafe(req.app, req.hold_id, 'target_hold_finalize_failed');
+      if (hookSucceeded || this.isAmbiguousReserveFailure(error)) {
+        const reason = hookSucceeded ? 'target_hold_finalize_failed' : 'reserve_hook_timeout_rollback';
+        await this.dispatchReleaseHookSafe(req.app, req.hold_id, reason);
       }
       throw error;
     }
+  }
+
+  private isAmbiguousReserveFailure(error: unknown): boolean {
+    return error instanceof IntercoopError && error.code === IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT;
   }
 
   private buildTargetReserveHookPayload(
@@ -901,8 +920,26 @@ export class TwoPhaseReserveService {
       return signedTicket;
     } catch (error: unknown) {
       await this.rollbackLocalAndDownstreamReserve(req.hold_id, req.app, outLink, error);
-      throw error;
+      throw this.attachTransitFailedEdge(error, outLink);
     }
+  }
+
+  private attachTransitFailedEdge(error: unknown, outLink: IntercoopLinkDomainEntity): unknown {
+    if (
+      !(error instanceof IntercoopError) ||
+      !FALLBACK_TRIGGER_CODES.has(error.code) ||
+      error.code === IntercoopErrorCode.INTERCOOP_RESOURCE_UNAVAILABLE ||
+      typeof error.params?.failed_edge === 'string'
+    ) {
+      return error;
+    }
+    const failedEdge = this.formatDirectionalEdge(outLink, EdgeReserveDirection.OUTBOUND) ?? outLink.edge_key;
+    if (!failedEdge) return error;
+    return new IntercoopError(error.code, error.message, {
+      httpStatus: error.httpStatus,
+      retryable: error.retryable,
+      params: { ...(error.params ?? {}), failed_edge: failedEdge },
+    });
   }
 
   private async rollbackLocalAndDownstreamReserve(
@@ -916,7 +953,7 @@ export class TwoPhaseReserveService {
 
     // Снимаем возможный частичный резерв у соседа при любом отказе Фазы 1 (FR21, FR22):
     // release идемпотентен и для ещё не созданного резерва ничего не меняет.
-    await this.sendBestEffortRelease(outLink.endpoint_url, holdId, app, 'reserve_cascade_rollback');
+    await this.sendBestEffortRelease(outLink.endpoint_url, holdId, app, RESERVE_CASCADE_ROLLBACK_REASON);
   }
 
   // ── Фаза 2: Commit, Statement 1110 countersign и компенсация вперёд ────────
@@ -952,6 +989,7 @@ export class TwoPhaseReserveService {
         rawResponse,
         'POST /intercoop/route/commit response',
       );
+      this.assertCommitResponseAccepted(hold.hold_id, response);
       await this.holdRepo.transitionStatus(hold.hold_id, IntercoopHoldStatus.RESERVED, IntercoopHoldStatus.COMMITTED, {
         proof_json: response.proof ?? null,
       });
@@ -978,6 +1016,12 @@ export class TwoPhaseReserveService {
     if (!input.document_hash) {
       return { commitProof };
     }
+    const cachedStatement = this.extractCachedStatement1110(hold.proof_json, input.document_hash);
+    if (cachedStatement) {
+      commitProof.statement_1110 = cachedStatement;
+      return { commitProof, documentHash: input.document_hash };
+    }
+
     // FR29 / FR34: автоподпись Заявления 1110 ключом кооператива до отправки Commit по маршруту.
     const countersigned = await this.documentBundleService.countersignAsCoop(input.document_hash, {
       meta: {
@@ -986,14 +1030,51 @@ export class TwoPhaseReserveService {
         document_type: 'statement_1110',
       },
     });
-    commitProof.statement_1110 = {
+    const statement1110 = {
       doc_hash: countersigned.doc_hash,
       signer: countersigned.signer,
       public_key: countersigned.public_key,
       signed_at: countersigned.signed_at,
       signed_hash: countersigned.signed_hash,
     };
+    commitProof.statement_1110 = statement1110;
+    await this.holdRepo.updateHoldDetails(hold.hold_id, {
+      proof_json: { ...(hold.proof_json ?? {}), statement_1110: statement1110 },
+    });
     return { commitProof, documentHash: countersigned.doc_hash };
+  }
+
+  private extractCachedStatement1110(
+    proofJson: Record<string, unknown> | null,
+    expectedDocHash: string,
+  ): Record<string, unknown> | null {
+    const raw = proofJson?.statement_1110;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const candidate = raw as Record<string, unknown>;
+    if (
+      typeof candidate.doc_hash !== 'string' ||
+      candidate.doc_hash.toLowerCase() !== expectedDocHash.toLowerCase()
+    ) {
+      return null;
+    }
+    return candidate;
+  }
+
+  private assertCommitResponseAccepted(expectedHoldId: string, response: RouteCommitResponse): void {
+    if (response.hold_id !== expectedHoldId) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Commit response hold_id ${response.hold_id} does not match ${expectedHoldId}`,
+        { retryable: false },
+      );
+    }
+    if (!response.committed) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_TRANSIT_COMMIT_FAILED,
+        `Downstream peer did not confirm commit for hold ${expectedHoldId}`,
+        { retryable: false, params: { hold_id: expectedHoldId } },
+      );
+    }
   }
 
   private async handleTargetCommit(
@@ -1106,6 +1187,7 @@ export class TwoPhaseReserveService {
         rawResponse,
         'POST /intercoop/route/commit transit response',
       );
+      this.assertCommitResponseAccepted(req.hold_id, response);
       const mergedProof = response.proof ?? transitResult.data ?? null;
       await this.holdRepo.transitionStatus(hold.hold_id, IntercoopHoldStatus.RESERVED, IntercoopHoldStatus.COMMITTED, {
         proof_json: mergedProof,
@@ -1247,7 +1329,8 @@ export class TwoPhaseReserveService {
       config.intercoop.http_timeout_ms,
     );
 
-    const data = hookResult.data ?? {};
+    const data: Record<string, unknown> = { ...(hookResult.data ?? {}) };
+    delete data[COMMAND_SIGNATURE_FIELD];
     assertNoPersonalData(data, 'onRoute(command).data');
     const wif = await this.httpClient.resolveSigningWif();
     const signature = signCommandResponse({
@@ -1401,13 +1484,14 @@ export class TwoPhaseReserveService {
         );
       }
     }
+    const failedEdge = this.formatDirectionalEdge(inLink, EdgeReserveDirection.INBOUND) ?? edgeKey;
     throw new IntercoopError(
       IntercoopErrorCode.INTERCOOP_RATE_LIMIT_EXCEEDED,
       `Reserve DoS limit exceeded on edge ${edgeKey} (${String(details.reason)})`,
       {
         httpStatus: 429,
         retryable: true,
-        params: { edge_key: edgeKey, abuse_count: abuseCount, ...details },
+        params: { edge_key: edgeKey, failed_edge: failedEdge, abuse_count: abuseCount, ...details },
       },
     );
   }
@@ -1551,6 +1635,13 @@ export class TwoPhaseReserveService {
         { retryable: false },
       );
     }
+    if (this.canonicalFxQuotes(ticket.fx_quotes) !== this.canonicalFxQuotes(req.fx_quotes)) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        'Returned HoldTicket fx_quotes do not match reserve request',
+        { retryable: false },
+      );
+    }
   }
 
   private assertTicketExpiryWithinTtl(ticket: HoldTicket, nowMs: number): void {
@@ -1593,6 +1684,14 @@ export class TwoPhaseReserveService {
     currentHopIndex: number,
   ): Promise<void> {
     const { signatures, ...ticketBody } = ticket;
+    const expectedCount = ticket.route_nodes.length - (currentHopIndex + 1);
+    if (signatures.length !== expectedCount) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `HoldTicket signature count ${signatures.length} does not match expected downstream hops ${expectedCount}`,
+        { retryable: false },
+      );
+    }
     for (let idx = currentHopIndex + 1; idx < ticket.route_nodes.length; idx += 1) {
       const node = ticket.route_nodes[idx];
       const entry = signatures.find(
@@ -1659,6 +1758,7 @@ export class TwoPhaseReserveService {
     app: string,
     payload: IntercoopRouteHookPayload,
     timeoutMs: number,
+    onLateResolve?: (result: IntercoopRouteHookResult) => void,
   ): Promise<IntercoopRouteHookResult> {
     if (!this.hooksDispatcher) {
       throw new IntercoopError(
@@ -1668,11 +1768,22 @@ export class TwoPhaseReserveService {
       );
     }
 
+    let timedOut = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const callPromise = this.hooksDispatcher.dispatchRoute(app, payload);
+    if (onLateResolve) {
+      void callPromise.then(
+        (res) => {
+          if (timedOut) onLateResolve(res);
+        },
+        () => undefined,
+      );
+    }
     try {
       const timeoutPromise = new Promise<never>((_resolve, reject) => {
         // timing: timeout — жёсткий локальный бюджет вызова хука onRoute (500 мс для reserve по NFR2)
         timer = setTimeout(() => {
+          timedOut = true;
           reject(
             new IntercoopError(
               IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT,
@@ -1682,7 +1793,7 @@ export class TwoPhaseReserveService {
           );
         }, timeoutMs);
       });
-      return await Promise.race([this.hooksDispatcher.dispatchRoute(app, payload), timeoutPromise]);
+      return await Promise.race([callPromise, timeoutPromise]);
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -1856,16 +1967,15 @@ export class TwoPhaseReserveService {
   }
 
   private assertValidReserveQty(qty: string): void {
-    if (typeof qty !== 'string' || qty.length > 64) {
+    if (typeof qty !== 'string' || !this.isPositiveDecimal(qty)) {
       throw new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_AMOUNT, 'Reserve qty must be positive', {
         retryable: false,
       });
     }
-    if (!decimalStringSchema.safeParse(qty).success || parseDecimalToMinorUnits(qty, 4) <= 0n) {
-      throw new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_AMOUNT, 'Reserve qty must be positive', {
-        retryable: false,
-      });
-    }
+  }
+
+  private isPositiveDecimal(raw: string): boolean {
+    return raw.length <= 64 && decimalStringSchema.safeParse(raw).success && /[1-9]/.test(raw);
   }
 
   private validateCommitInput(input: FederationCommitInput): FederationCommitInput {
@@ -1987,12 +2097,7 @@ export class TwoPhaseReserveService {
         { retryable: false },
       );
     }
-    if (
-      req.qty.length > 64 ||
-      req.amount.amount.length > 64 ||
-      parseDecimalToMinorUnits(req.qty, 4) <= 0n ||
-      parseDecimalToMinorUnits(req.amount.amount, 4) <= 0n
-    ) {
+    if (!this.isPositiveDecimal(req.qty) || !this.isPositiveDecimal(req.amount.amount)) {
       throw new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_AMOUNT, 'Reserve qty and amount must be positive', {
         retryable: false,
       });
@@ -2167,7 +2272,22 @@ export class TwoPhaseReserveService {
     return (
       existing.route_length === req.route_length &&
       this.sameRouteNodes(existing.route_nodes, req.route_nodes) &&
-      this.holdAmountsMatch(existing, req.amount)
+      this.holdAmountsMatch(existing, req.amount) &&
+      this.canonicalFxQuotes(existing.fx_quotes) === this.canonicalFxQuotes(req.fx_quotes)
+    );
+  }
+
+  private canonicalFxQuotes(quotes: readonly FxQuote[] | undefined): string {
+    return canonicalJcs(
+      (quotes ?? []).map((quote) => ({
+        from_unit: quote.from_unit.toUpperCase(),
+        oracle_source: quote.oracle_source,
+        quoted_at: quote.quoted_at,
+        rate: quote.rate,
+        ...(quote.signature ? { signature: quote.signature } : {}),
+        to_unit: quote.to_unit.toUpperCase(),
+        valid_until: quote.valid_until,
+      })),
     );
   }
 

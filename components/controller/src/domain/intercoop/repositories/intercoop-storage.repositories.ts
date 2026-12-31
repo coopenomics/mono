@@ -181,7 +181,7 @@ export interface IntercoopHoldRepository {
     patch?: Partial<Pick<IntercoopHoldItem, 'ticket_json' | 'proof_json'>>,
   ): Promise<boolean>;
   /** Удаляет временный незафиксированный резерв при мгновенном откате Фазы 1. */
-  deleteById(holdId: string): Promise<boolean>;
+  deleteById(holdId: string, expectedStatus?: IntercoopHoldStatus): Promise<boolean>;
   findExpired(now?: Date, limit?: number): Promise<IntercoopHoldItem[]>;
 }
 
