@@ -39,6 +39,7 @@
     "start": "esno src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "predocs": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(!fs.existsSync('../intercoop/dist/protocol/edge-key.d.ts'))cp.execSync('pnpm --filter @coopenomics/intercoop run build',{stdio:'inherit'})\"",
     "docs": "typedoc",
     "dev": "nodemon --watch src --ext ts --exec 'unbuild'"
   },
