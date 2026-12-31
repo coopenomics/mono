@@ -662,6 +662,12 @@ describe('DocumentBundleService & IntercoopDocumentsController (99D-8)', () => {
 
     const chainDoc = await service.buildChainDocumentForContract(docHashLower, [PEER_ACCOUNT, config.coopname]);
     expect(chainDoc.signatures).toHaveLength(2);
+    // Контракт сверяет meta_hash с байтами meta и hash с цепочкой meta_hash + doc_hash
+    expect(fastSha256Hex(chainDoc.meta)).toBe(chainDoc.meta_hash);
+    expect([
+      fastSha256Hex(chainDoc.meta_hash + chainDoc.doc_hash),
+      fastSha256Hex(chainDoc.meta_hash + chainDoc.doc_hash.toUpperCase()),
+    ]).toContain(chainDoc.hash);
     // Обе подписи обязаны соответствовать одному chainDoc.hash по формуле C++ DocumentCoreDetail
     for (const sig of chainDoc.signatures) {
       expect(sig.signed_hash).toBe(fastSha256Hex(`${chainDoc.hash}${sig.signed_at}`));

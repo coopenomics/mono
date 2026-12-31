@@ -72,15 +72,18 @@ export function edgeKeyOf(chainId: string, account: string): string {
 
 export function makeSignedChainDoc(signer: string, privateKeyWif: string, fixedHash?: string) {
   const key = PrivateKey.fromString(privateKeyWif)
-  const hash = (fixedHash ?? generateRandomSHA256()).toLowerCase()
+  const doc_hash = (fixedHash ?? generateRandomSHA256()).toLowerCase()
+  const meta = '{}'
+  const meta_hash = sha256Hex(meta)
+  const hash = sha256Hex(meta_hash + doc_hash)
   const signed_at = new Date().toISOString().slice(0, 19)
   const signed_hash = computeSignedHash(hash, signed_at)
   return {
     version: '1.0.0',
     hash,
-    doc_hash: hash,
-    meta_hash: hash,
-    meta: '{}',
+    doc_hash,
+    meta_hash,
+    meta,
     signatures: [{
       id: 1,
       signer,
@@ -88,7 +91,7 @@ export function makeSignedChainDoc(signer: string, privateKeyWif: string, fixedH
       signature: key.sign(Buffer.from(signed_hash, 'hex'), false).toString(),
       signed_hash,
       signed_at,
-      meta: '{}',
+      meta,
     }],
   }
 }

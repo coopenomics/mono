@@ -81,15 +81,18 @@ function nextLedgerHash(prevHashHex: string, jcs: string): string {
 
 function makeSignedDoc(signer: string, privateKeyWif: string) {
   const key = PrivateKey.fromString(privateKeyWif)
-  const hash = generateRandomSHA256()
+  const doc_hash = generateRandomSHA256()
+  const meta = '{}'
+  const meta_hash = sha256Hex(meta)
+  const hash = sha256Hex(meta_hash + doc_hash)
   const signed_at = new Date().toISOString().slice(0, 19)
   const signed_hash = computeSignedHash(hash, signed_at)
   return {
     version: '1.0.0',
     hash,
-    doc_hash: hash,
-    meta_hash: hash,
-    meta: '{}',
+    doc_hash,
+    meta_hash,
+    meta,
     signatures: [{
       id: 1,
       signer,
@@ -97,7 +100,7 @@ function makeSignedDoc(signer: string, privateKeyWif: string) {
       signature: key.sign(Buffer.from(signed_hash, 'hex'), false).toString(),
       signed_hash,
       signed_at,
-      meta: '{}',
+      meta,
     }],
   }
 }

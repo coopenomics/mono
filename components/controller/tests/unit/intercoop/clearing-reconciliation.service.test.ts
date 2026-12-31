@@ -916,6 +916,16 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
     // 4. Ручная фиксация банковского погашения нетто-сальдо (4000.0000 RUB)
     // Превышение баланса отклоняется заранее
     link.outbound_balance = '4000.0000 RUB';
+    link.inbound_balance = '4000.0000 RUB';
+    await expect(
+      h.service.recordBankSettlement({
+        edgeKey: EDGE_KEY,
+        periodId: '2026-12',
+        direction: IntercoopObligationDirection.INBOUND,
+        amount: { amount: '4000.0000', unit: 'RUB' },
+        settlementReference: 'ПП № 123 от 31.12.2026',
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
     link.inbound_balance = '0.0000 RUB';
     await expect(
       h.service.recordBankSettlement({

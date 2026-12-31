@@ -143,7 +143,7 @@ export class DocumentBundleService {
       format_version: formatVersion,
       document_version: MODERN_DOC_VERSION,
       signatures: [],
-      bundle_meta_json: JSON.stringify(input.meta),
+      bundle_meta_json: Classes.serializeDocumentMeta(input.meta, MODERN_DOC_VERSION),
     });
 
     return { doc_hash: docHashLower, format_version: formatVersion, stored };
@@ -397,9 +397,12 @@ export class DocumentBundleService {
     );
     const signed = signDocumentDigestWithKey(signed_hash, wif);
 
-    const signatureMeta = options?.meta
-      ? JSON.stringify({ law: '63-FZ-art12-p5', ...options.meta })
-      : JSON.stringify({ law: '63-FZ-art12-p5', role: 'cooperative_countersign' });
+    const signatureMeta = Classes.serializeDocumentMeta(
+      options?.meta
+        ? { law: '63-FZ-art12-p5', ...options.meta }
+        : { law: '63-FZ-art12-p5', role: 'cooperative_countersign' },
+      MODERN_DOC_VERSION,
+    );
 
     const createdSig: DocumentSignatureEntry = {
       id: nextSignatureId,
@@ -457,7 +460,7 @@ export class DocumentBundleService {
       signing_doc_hash: signingDocHash,
       sig_file_base64: sigFileBase64,
       signatures: merged,
-      bundle_meta_json: JSON.stringify(meta),
+      bundle_meta_json: Classes.serializeDocumentMeta(meta, documentVersion),
     });
   }
 
@@ -491,7 +494,7 @@ export class DocumentBundleService {
       hash: normalizedHash,
       doc_hash: docHash,
       meta_hash: meta_hash.toLowerCase(),
-      meta: JSON.stringify(meta),
+      meta: Classes.serializeDocumentMeta(meta, version),
       signatures: normalizedSignatures,
     };
   }
@@ -959,7 +962,7 @@ export class DocumentBundleService {
       document_version: signingParams.documentVersion,
       signing_doc_hash: signingParams.signingDocHash,
       signatures: mergedSignatures,
-      bundle_meta_json: JSON.stringify(bundle.meta),
+      bundle_meta_json: Classes.serializeDocumentMeta(bundle.meta, signingParams.documentVersion),
     });
   }
 
@@ -1300,7 +1303,12 @@ export class DocumentBundleService {
       signed_at: String(rawSig.signed_at),
       signed_hash: String(rawSig.signed_hash).toLowerCase(),
       ...(rawSig.meta !== undefined
-        ? { meta: typeof rawSig.meta === 'string' ? rawSig.meta : JSON.stringify(rawSig.meta) }
+        ? {
+            meta:
+              typeof rawSig.meta === 'string'
+                ? rawSig.meta
+                : Classes.serializeDocumentMeta(rawSig.meta, MODERN_DOC_VERSION),
+          }
         : {}),
     };
   }

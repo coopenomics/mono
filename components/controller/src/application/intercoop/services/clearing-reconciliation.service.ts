@@ -1398,6 +1398,7 @@ export class ClearingReconciliationService {
     this.assertCurrencyMatchesEdge(input.amount.unit, unit);
 
     const amountMinor = this.requirePositiveMinorAmount(input.amount.amount, precision, 'Settlement amount must be positive');
+    this.assertSettlementDirectionMatchesPeriod(link, period, input, edgeKey);
     const isOutbound = input.direction === IntercoopObligationDirection.OUTBOUND;
     const balanceMinor = parseAssetToMinorUnits(isOutbound ? link.outbound_balance : link.inbound_balance).minor;
     if (amountMinor > balanceMinor) {
@@ -1415,6 +1416,31 @@ export class ClearingReconciliationService {
       isOutbound,
       assetStr: formatMoneyAmountToAsset({ amount: input.amount.amount, unit }, precision),
     };
+  }
+
+  private assertSettlementDirectionMatchesPeriod(
+    link: IntercoopLinkDomainEntity,
+    period: IntercoopReconciliationItem,
+    input: RecordBankSettlementInput,
+    edgeKey: string,
+  ): void {
+    const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
+    const precision = limitParsed.unit ? limitParsed.precision : DEFAULT_PRECISION;
+    const outboundMinor = parseDecimalToMinorUnits(period.outbound_total, precision);
+    const inboundMinor = parseDecimalToMinorUnits(period.inbound_total, precision);
+    const netDirection =
+      outboundMinor === inboundMinor
+        ? null
+        : outboundMinor > inboundMinor
+          ? IntercoopObligationDirection.OUTBOUND
+          : IntercoopObligationDirection.INBOUND;
+    if (netDirection === null || input.direction !== netDirection) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Bank settlement direction must match period net direction (${netDirection ?? 'none'})`,
+        { retryable: false, params: { edge_key: edgeKey, period_id: period.period_id } },
+      );
+    }
   }
 
   private resolveSettledStatus(
