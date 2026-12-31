@@ -8,6 +8,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import axios from 'axios'
 import { Client } from 'pg'
 import { PrivateKey } from 'eosjs/dist/eosjs-key-conversions'
@@ -191,7 +192,7 @@ export class ThreeCoopEnv {
   constructor(stateFile?: string) {
     const resolved = stateFile
       || process.env.THREE_COOP_STATE_FILE
-      || path.resolve(__dirname, '../../../../.three-coop/bootstrap-state.json')
+      || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../.three-coop/bootstrap-state.json')
     this.state = JSON.parse(fs.readFileSync(resolved, 'utf8')) as ThreeCoopState
     this.subnet1 = new Blockchain(parseRpcNetwork(this.state.coops.coopa.rpcUrlHost), [this.state.default_wif])
     this.subnet2 = new Blockchain(parseRpcNetwork(this.state.coops.coopb.rpcUrlHost), [this.state.default_wif])

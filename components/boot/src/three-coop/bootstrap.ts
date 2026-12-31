@@ -12,6 +12,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import axios from 'axios'
 import { Client } from 'pg'
 import { PrivateKey } from 'eosjs/dist/eosjs-key-conversions'
@@ -29,7 +30,7 @@ import { walletDraftId, walletProgramId } from '../tests/capital/consts'
 import { subscriberIdentity } from '../subscriber-identity'
 import type { Account, Contract } from '../types'
 
-const ROOT_DIR = path.resolve(__dirname, '../../../..')
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const STATE_DIR = path.join(ROOT_DIR, '.three-coop')
 const SERVER_SECRET = process.env.THREE_COOP_SERVER_SECRET || 'SECRET'
 const PG_PASSWORD = process.env.THREE_COOP_PG_PASSWORD || 'postgres!23!23'
