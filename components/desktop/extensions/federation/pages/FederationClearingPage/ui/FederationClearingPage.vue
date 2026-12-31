@@ -460,9 +460,7 @@ const reconciliationsHasMore = computed(
 );
 
 const canFinalizeSelected = computed(
-  () =>
-    selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.OPEN ||
-    selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.PENDING_SIGN,
+  () => selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.PENDING_SIGN,
 );
 
 const canSettleSelected = computed(

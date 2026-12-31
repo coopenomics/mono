@@ -51,7 +51,7 @@
         "PINNED_CUSTOM": "Собственный манифест"
       },
       "limitMode": {
-        "PREPAID": "Предоплата",
+        "PREPAYMENT": "Предоплата",
         "CLEARING": "Клиринговый лимит"
       }
     },
@@ -92,7 +92,7 @@
       "metricTotal": "Всего связей",
       "metricActive": "Активные",
       "metricPaused": "Пауза и выход",
-      "metricIssues": "Деградация и сверка",
+      "metricIssues": "Деградация связей",
       "tabAll": "Все",
       "tabActive": "Активные",
       "tabDegraded": "Деградация",

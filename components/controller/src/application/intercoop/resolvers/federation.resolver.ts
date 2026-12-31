@@ -253,6 +253,13 @@ export class FederationResolver {
   ): Promise<FederationDiscoveryResultDTO> {
     const descriptor = await this.discoveryService.discoverPeer(data.domainOrUrl);
     const manifestMode = data.manifestMode ?? descriptor.manifest_mode;
+    if (manifestMode === IntercoopManifestMode.PINNED_CUSTOM && !data.customManifestHash?.trim()) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        'customManifestHash is required for PINNED_CUSTOM manifest mode',
+        { retryable: false },
+      );
+    }
     const manifestHash =
       manifestMode === IntercoopManifestMode.PINNED_CUSTOM && data.customManifestHash
         ? data.customManifestHash.trim().toLowerCase()

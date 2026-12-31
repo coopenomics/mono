@@ -2622,7 +2622,7 @@ export type MessageKey =
   | 'federation.status.direction.INBOUND'
   | 'federation.status.direction.OUTBOUND'
   | 'federation.status.limitMode.CLEARING'
-  | 'federation.status.limitMode.PREPAID'
+  | 'federation.status.limitMode.PREPAYMENT'
   | 'federation.status.link.ACTIVE'
   | 'federation.status.link.CLOSED'
   | 'federation.status.link.DEGRADED'

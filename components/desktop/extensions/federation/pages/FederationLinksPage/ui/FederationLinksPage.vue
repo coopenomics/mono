@@ -235,6 +235,7 @@ const canManage = computed(() => desktop.hasGrant('federation', 'Federation:mana
 const activeTab = ref<StatusTabKey>('all');
 const search = ref('');
 const items = ref<IFederationLink[]>([]);
+const graphCounts = ref<{ active: number; pausedOrSuspended: number; issues: number } | null>(null);
 const totalCount = ref(0);
 const currentPage = ref(1);
 const totalPages = ref(1);
@@ -249,10 +250,13 @@ const selected = ref<IFederationLink | null>(null);
 const hasMore = computed(() => currentPage.value < totalPages.value);
 
 const activeCount = computed(
-  () => items.value.filter((i) => i.status === Zeus.IntercoopLinkStatus.ACTIVE).length,
+  () =>
+    graphCounts.value?.active ??
+    items.value.filter((i) => i.status === Zeus.IntercoopLinkStatus.ACTIVE).length,
 );
 const pausedOrSuspendedCount = computed(
   () =>
+    graphCounts.value?.pausedOrSuspended ??
     items.value.filter(
       (i) =>
         i.status === Zeus.IntercoopLinkStatus.PAUSED ||
@@ -261,6 +265,7 @@ const pausedOrSuspendedCount = computed(
 );
 const issuesCount = computed(
   () =>
+    graphCounts.value?.issues ??
     items.value.filter(
       (i) => i.status === Zeus.IntercoopLinkStatus.DEGRADED || i.hasLedgerMismatch,
     ).length,
@@ -311,8 +316,21 @@ async function fetchPage(page: number, append: boolean): Promise<void> {
   }
 }
 
+async function loadGraphCounts(): Promise<void> {
+  try {
+    const graph = await federationApi.loadGraph();
+    graphCounts.value = {
+      active: graph.activeLinksCount,
+      pausedOrSuspended: graph.pausedLinksCount + graph.suspendedLinksCount,
+      issues: graph.degradedLinksCount,
+    };
+  } catch {
+    // Счётчики графа — вспомогательная сводка: сама таблица связей уже показала ошибку загрузки.
+  }
+}
+
 async function reload(): Promise<void> {
-  await fetchPage(1, false);
+  await Promise.all([fetchPage(1, false), loadGraphCounts()]);
 }
 
 async function loadMore(): Promise<void> {

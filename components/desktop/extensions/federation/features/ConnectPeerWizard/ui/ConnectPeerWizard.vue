@@ -126,7 +126,7 @@ BaseDialog(
 
     //- Шаг 4: Уровень 2 — подключение приложений и оферта ЦПП
     .federation-wizard__body(v-else-if='step === 4')
-      BaseBanner(variant='pos') {{ $t('federation.wizard.enableAppIntro') }}
+      BaseBanner(:variant='createdLinkActive ? "pos" : "info"') {{ $t('federation.wizard.enableAppIntro') }}
 
       DataRow(
         v-if='createdEdgeKey',
@@ -136,50 +136,51 @@ BaseDialog(
         mono
       )
 
-      BaseSelect(
-        v-if='discoveredAppOptions.length',
-        v-model='selectedApp',
-        :options='discoveredAppOptions',
-        :label='$t("federation.wizard.appCodeLabel")',
-        creatable
-      )
-      BaseInput(
-        v-else,
-        v-model='selectedApp',
-        mono,
-        :label='$t("federation.wizard.appCodeLabel")',
-        :placeholder='$t("federation.governance.appPlaceholder")',
-        stack-label
-      )
+      template(v-if='createdLinkActive')
+        BaseSelect(
+          v-if='discoveredAppOptions.length',
+          v-model='selectedApp',
+          :options='discoveredAppOptions',
+          :label='$t("federation.wizard.appCodeLabel")',
+          creatable
+        )
+        BaseInput(
+          v-else,
+          v-model='selectedApp',
+          mono,
+          :label='$t("federation.wizard.appCodeLabel")',
+          :placeholder='$t("federation.governance.appPlaceholder")',
+          stack-label
+        )
 
-      .row.q-col-gutter-md
-        .col-12.col-sm-4
-          BaseInput(
-            v-model='dtoVersion',
-            mono,
-            :label='$t("federation.wizard.dtoVersionLabel")',
-            :placeholder='$t("federation.governance.dtoPlaceholder")',
-            stack-label
-          )
-        .col-12.col-sm-8
-          BaseInput(
-            v-model='offerDocHash',
-            mono,
-            :label='$t("federation.wizard.offerDocHashLabel")',
-            :placeholder='$t("federation.wizard.offerDocHashPlaceholder")',
-            stack-label
-          )
+        .row.q-col-gutter-md
+          .col-12.col-sm-4
+            BaseInput(
+              v-model='dtoVersion',
+              mono,
+              :label='$t("federation.wizard.dtoVersionLabel")',
+              :placeholder='$t("federation.governance.dtoPlaceholder")',
+              stack-label
+            )
+          .col-12.col-sm-8
+            BaseInput(
+              v-model='offerDocHash',
+              mono,
+              :label='$t("federation.wizard.offerDocHashLabel")',
+              :placeholder='$t("federation.wizard.offerDocHashPlaceholder")',
+              stack-label
+            )
 
   template(#footer)
     .federation-wizard__footer
       .federation-wizard__footer-left
         BaseButton(
-          v-if='step === 1 || step === 4',
+          v-if='step === 1 || (step === 4 && createdLinkActive)',
           variant='ghost',
           @click='closeWizard'
         ) {{ step === 4 ? $t('federation.wizard.skipApps') : $t('federation.common.cancel') }}
         BaseButton(
-          v-else,
+          v-else-if='step < 4',
           variant='ghost',
           @click='step = step - 1'
         ) {{ $t('federation.common.back') }}
@@ -209,12 +210,18 @@ BaseDialog(
         ) {{ $t('federation.wizard.proposeAction') }}
 
         BaseButton(
-          v-else-if='step === 4',
+          v-else-if='step === 4 && createdLinkActive',
           variant='primary',
           :loading='enablingApp',
           :disabled='!canEnableApp',
           @click='onEnableApp'
         ) {{ $t('federation.wizard.enableAppAction') }}
+
+        BaseButton(
+          v-else-if='step === 4',
+          variant='primary',
+          @click='closeWizard'
+        ) {{ $t('federation.common.done') }}
 </template>
 
 <script setup lang="ts">
@@ -256,6 +263,7 @@ const openBalanceLimitAmount = ref('0.0000');
 const statementDocHash = ref('');
 const submitting = ref(false);
 const createdEdgeKey = ref('');
+const createdLinkActive = ref(false);
 
 const selectedApp = ref('');
 const dtoVersion = ref('1');
@@ -305,6 +313,7 @@ const canPropose = computed(
 
 const canEnableApp = computed(
   () =>
+    createdLinkActive.value &&
     createdEdgeKey.value.length > 0 &&
     selectedApp.value.trim().length > 0 &&
     dtoVersion.value.trim().length > 0 &&
@@ -328,6 +337,7 @@ function resetForm(): void {
   openBalanceLimitAmount.value = '0.0000';
   statementDocHash.value = '';
   createdEdgeKey.value = '';
+  createdLinkActive.value = false;
   selectedApp.value = '';
   dtoVersion.value = '1';
   offerDocHash.value = '';
@@ -380,6 +390,8 @@ async function onProposeLink(): Promise<void> {
       statementDocHash: statementDocHash.value.trim() || undefined,
     });
     createdEdgeKey.value = res.edgeKey;
+    const link = await federationApi.loadLink(res.edgeKey);
+    createdLinkActive.value = link?.status === Zeus.IntercoopLinkStatus.ACTIVE;
     SuccessAlert(t('federation.wizard.proposeSuccess'));
     emit('connected', res.edgeKey);
     step.value = 4;
