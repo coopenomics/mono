@@ -102,10 +102,13 @@ function makeSignedDoc(signer: string, privateKeyWif: string) {
   }
 }
 
+let txSeq = 0
+
 async function transact(actor: string, account: string, name: string, data: unknown) {
+  txSeq = (txSeq + 1) % 600
   return blockchain.api.transact({
     actions: [{ account, name, authorization: [{ actor, permission: 'active' }], data }],
-  }, { blocksBehind: 3, expireSeconds: 30 })
+  }, { blocksBehind: 3, expireSeconds: 30 + txSeq })
 }
 
 async function approveLatestDecision(coopname: string, hash: string) {
