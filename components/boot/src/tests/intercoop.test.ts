@@ -9,8 +9,7 @@ import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { computeSignedHash } from '../utils/signedHash'
 import { signWalletAgreement } from './wallet/signWalletAgreement'
-import { signVote } from './shared/signVote'
-import { signProtocol } from './shared/signProtocol'
+import { processDecision } from './soviet/processDecision'
 import { ThreeCoopEnv } from './intercoop/three-coop-client'
 import {
   runScenario1MembershipAndAttestation,
@@ -113,25 +112,7 @@ async function approveLatestDecision(coopname: string, hash: string) {
   const decisions = await blockchain.getTableRows(SovietContract.contractName.production, coopname, 'decisions', 200)
   const decision = (decisions as any[]).find(d => d.hash === hash)
   expect(decision, `повестка совета с hash=${hash} не найдена`).toBeDefined()
-
-  const chairWif = config.private_keys[0]!
-  const vote = await signVote(coopname, CHAIRMAN, decision.id, chairWif)
-  await transact(coopname, SovietContract.contractName.production, 'votefor', vote)
-
-  const protocol = await signProtocol(CHAIRMAN, decision.id, chairWif)
-  await transact(coopname, SovietContract.contractName.production, 'authorize', {
-    coopname,
-    chairman: CHAIRMAN,
-    decision_id: decision.id,
-    document: protocol,
-    permission: 'active',
-  })
-
-  await transact(coopname, SovietContract.contractName.production, 'exec', {
-    executer: CHAIRMAN,
-    coopname,
-    decision_id: decision.id,
-  })
+  await processDecision(blockchain, Number(decision.id))
 }
 
 async function getLink(coopname: string, edgeKey: string): Promise<IntercoopContract.Tables.Links.ILink | undefined> {
