@@ -22,7 +22,8 @@
  * прежний остаток (`refresh_contributor_program_rewards`): доля пайщика в
  * распределении считается от остатка кошелька, и уменьшенный остаток не
  * должен съесть уже заработанное. До настройки программы распределений не
- * было, и фиксация пропускается.
+ * было, и фиксация пропускается; сама трансляция без настроенного состояния
+ * отклоняется с кодом `CAPITAL_NOT_INITIALIZED` (пула расходов нет).
  *
  * Записи в RAM нет: заявление исполняется сразу и публикуется в реестр
  * документов; хэш заявления — хэш процесса (процесс из одного действия).
@@ -62,8 +63,10 @@ void capital::wthshare(eosio::name coopname, eosio::name username, eosio::asset 
 
   // Фиксируем начисления программы на прежний остаток до его уменьшения и
   // списываем сумму трансляции из общего инвестиционного пула программы (0C1-34).
-  Capital::State::is_initialized(coopname);
-  Capital::Core::refresh_contributor_program_rewards(coopname, username);
+  // Отсутствие настроенной программы отклонит spend_invest_pool_for_share_transfer
+  // с кодом CAPITAL_NOT_INITIALIZED.
+  if (Capital::State::has_global_state(coopname))
+    Capital::Core::refresh_contributor_program_rewards(coopname, username);
   Capital::State::spend_invest_pool_for_share_transfer(coopname, amount);
 
   Ledger2::apply(_capital, coopname, operations::capital::WITHDRAW_FROM_CAPITAL,

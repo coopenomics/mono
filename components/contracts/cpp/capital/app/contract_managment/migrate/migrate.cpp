@@ -140,8 +140,9 @@ static void digest_project_texts(eosio::name coopname) {
  *
  * Идемпотентность: защищена хвостовым полем state.migration_version >= 1.
  * Повторный вызов migrate — no-op. На тестовых/свежих стендах с меньшим
- * остатком пула — no-op. После подтверждения на проде шаг удаляется в
- * следующем релизе.
+ * остатком пула корректировка не списывается, но версия всё равно фиксируется:
+ * иначе более поздний деплой после случайного пополнения пула применил бы её
+ * задним числом. После подтверждения на проде шаг удаляется в следующем релизе.
  */
 static void adjust_voskhod_invest_pool_2026() {
   static const eosio::name kCoop = "voskhod"_n;
@@ -156,14 +157,14 @@ static void adjust_voskhod_invest_pool_2026() {
   if (itr->migration_version.has_value() && itr->migration_version.value() >= kMigrationVer) {
     return;
   }
-  if (itr->global_available_invest_pool < kCorrection) {
-    return;
-  }
 
+  const bool can_adjust = itr->global_available_invest_pool >= kCorrection;
   const eosio::asset pool     = Capital::State::ext_or_zero(itr->program_expense_pool, _root_govern_symbol);
   const eosio::asset reserved = Capital::State::ext_or_zero(itr->program_expense_reserved, _root_govern_symbol);
   states.modify(itr, RamPayer::of(states), [&](auto &s) {
-    s.global_available_invest_pool -= kCorrection;
+    if (can_adjust) {
+      s.global_available_invest_pool -= kCorrection;
+    }
     s.program_expense_pool     = pool;
     s.program_expense_reserved = reserved;
     s.migration_version        = kMigrationVer;
