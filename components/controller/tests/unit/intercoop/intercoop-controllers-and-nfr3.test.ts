@@ -14,6 +14,7 @@ import {
   signedCompatibilityManifestSchema,
   wellKnownIntercoopDescriptorSchema,
 } from '@coopenomics/intercoop/schemas';
+import config from '~/config/config';
 import { WellKnownController } from '~/application/intercoop/controllers/well-known.controller';
 import { IntercoopPublicController } from '~/application/intercoop/controllers/intercoop-public.controller';
 import { IntercoopLinkController } from '~/application/intercoop/controllers/intercoop-link.controller';
@@ -178,7 +179,12 @@ describe('Intercoop Controllers (OpenAPI v1) & NFR3 benchmark (< 50 мс)', () =
     const multiChainClient = {
       registerRpcUrl: jest.fn(),
       getTableRows: jest.fn().mockResolvedValue({
-        rows: [{ username: PEER_ACCOUNT, status: 'confirmed', document: { hash: offerHash } }],
+        rows: [
+          {
+            username: PEER_ACCOUNT,
+            programs: [{ program_id: '1', doc_hash: offerHash.toUpperCase(), version: 1, draft_id: 0, signed_at: '' }],
+          },
+        ],
         more: false,
       }),
     } as unknown as MultiChainReadClient;
@@ -220,6 +226,16 @@ describe('Intercoop Controllers (OpenAPI v1) & NFR3 benchmark (< 50 мс)', () =
     expect(() => linkStatusResponseSchema.parse(enabled)).not.toThrow();
     expect(enabled.enabled_apps).toContain('marketplace');
     expect(blockchain.transact).toHaveBeenCalledTimes(1);
+    expect(multiChainClient.getTableRows).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        code: 'wallet',
+        scope: config.coopname,
+        table: 'users',
+        lower_bound: PEER_ACCOUNT,
+        upper_bound: PEER_ACCOUNT,
+      }),
+    );
 
     // 2. app-enable без подписанной оферты ЦПП → INTERCOOP_DOCUMENT_REQUIRED
     (multiChainClient.getTableRows as jest.Mock).mockResolvedValueOnce({ rows: [], more: false });

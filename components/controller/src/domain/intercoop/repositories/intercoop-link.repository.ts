@@ -15,4 +15,9 @@ export interface IntercoopLinkRepository extends IBlockchainSyncRepository<Inter
   findByStatuses(coopname: string, statuses: IntercoopLinkStatus[]): Promise<IntercoopLinkDomainEntity[]>;
   /** Обновляет только off-chain атрибуты ребра (URL, RPC, причина degraded, отметки аттестации). */
   updateOffchainMeta(edgeKey: string, meta: Partial<IIntercoopLinkOffchainMeta>): Promise<void>;
+  /**
+   * Помечает запись удалённой из цепи (`intercoop::closelink` стирает строку):
+   * дельта удаления не содержит `edge_key`, поэтому ищем по первичному ключу цепи.
+   */
+  markAbsentByLinkId(linkId: string, blockNum: number): Promise<boolean>;
 }

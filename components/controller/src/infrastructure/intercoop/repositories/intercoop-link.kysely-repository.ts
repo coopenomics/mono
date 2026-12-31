@@ -6,7 +6,7 @@ import {
   type IBlockchainSyncRepository,
 } from '@coopenomics/extension-kit/sync';
 import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
-import type { IntercoopLinkStatus } from '~/domain/intercoop/enums/intercoop.enums';
+import { IntercoopLinkStatus } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
   IIntercoopLinkBlockchainData,
   IIntercoopLinkDatabaseData,
@@ -90,5 +90,18 @@ export class IntercoopLinkKyselyRepository
     if (Object.keys(patch).length === 0) return;
 
     await this.repository.update({ edge_key: edgeKey.toLowerCase() }, patch);
+  }
+
+  async markAbsentByLinkId(linkId: string, blockNum: number): Promise<boolean> {
+    const record = await this.repository.findOne({ link_id: linkId });
+    if (!record) return false;
+
+    const entity = IntercoopLinkMapper.toDomain(record);
+    entity.present = false;
+    entity.block_num = blockNum;
+    entity.status = IntercoopLinkStatus.CLOSED;
+    entity.blockchain_status = 5;
+    await this.update(entity);
+    return true;
   }
 }

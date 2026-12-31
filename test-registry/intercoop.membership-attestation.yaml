@@ -15,6 +15,7 @@ sources:
     - components/controller/src/application/intercoop/**
     - components/controller/src/infrastructure/database/migrations/1798700000000-create-intercoop-tables.ts
     - components/controller/scripts/sign-intercoop-manifest.ts
+    - components/notifications/src/workflows/intercoop-link-status/**
 
 cases:
   - id: intercoop.auth.happy.01
@@ -77,6 +78,19 @@ cases:
     external: unreachable
     external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
+  - id: intercoop.auth.break.03
+    level: backend
+    kind: break
+    scenario: >
+      Разрешение intercoop аккаунта партнёра задано мультиподписью (порог больше веса одного ключа),
+      а запрос подписан одним ключом.
+    expect: >
+      С одним ключом порог не покрывается, fallback на active не обходит мультиподпись — запрос отклоняется.
+    test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
   - id: intercoop.manifest.happy.01
     level: backend
     kind: happy
@@ -133,6 +147,18 @@ cases:
     expect: >
       MultiChainReadClient.getLinkRow возвращает null после проверки полного 256-битного равенства.
     test: components/controller/tests/unit/intercoop/discovery-attestation.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.sync.side.01
+    level: backend
+    kind: side
+    scenario: >
+      intercoop::closelink стирает строку intercoop::links: дельта удаления приходит с пустым value.
+    expect: >
+      Проекция intercoop_links помечается absent (CLOSED) по link_id цепи, версии для форка сохраняются.
+    test: components/controller/tests/unit/intercoop/intercoop-link-sync.service.test.ts
     status: written
     external: unreachable
     external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"

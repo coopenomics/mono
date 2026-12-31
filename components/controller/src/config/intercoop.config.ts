@@ -40,7 +40,7 @@ export const intercoopEnvSchema = z.object({
   INTERCOOP_CLEARING_HALF_LIFE_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).default(90)),
   INTERCOOP_CLEARING_ALPHA: z.preprocess(emptyToUndefined, z.coerce.number().min(0).default(1)),
   INTERCOOP_AUTH_WINDOW_SEC: z.preprocess(emptyToUndefined, z.coerce.number().int().min(30).default(300)),
-  INTERCOOP_REPLAY_TTL_SEC: z.preprocess(emptyToUndefined, z.coerce.number().int().min(60).default(360)),
+  INTERCOOP_REPLAY_TTL_SEC: z.preprocess(emptyToUndefined, z.coerce.number().int().min(300).default(360)),
   INTERCOOP_KEY_CACHE_TTL_SEC: z.preprocess(emptyToUndefined, z.coerce.number().int().min(30).default(300)),
   INTERCOOP_UNREACHABLE_DEGRADE_SEC: z.preprocess(emptyToUndefined, z.coerce.number().int().min(30).default(300)),
   INTERCOOP_ATTESTATION_CRON: z.preprocess(emptyToUndefined, z.string().min(5).default('0 3 * * *')),

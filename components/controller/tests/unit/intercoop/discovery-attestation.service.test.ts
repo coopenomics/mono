@@ -294,6 +294,42 @@ describe('DiscoveryAttestationService (degraded ↔ active, FR14, NFR12, NFR19)'
     expect(notifications.notify).toHaveBeenCalledTimes(1);
   });
 
+  it('деградирует ребро, если discovery-дескриптор принадлежит другому узлу', async () => {
+    jest.spyOn(service, 'discoverPeer').mockResolvedValue({
+      ...VALID_DESCRIPTOR,
+      account: 'coopomega',
+    });
+
+    const result = await service.evaluateAndSyncLinkHealth(makeLink());
+    expect(result.changed).toBe(true);
+    expect(result.next_status).toBe(IntercoopLinkStatus.DEGRADED);
+    expect(result.reason_code).toBe(IntercoopErrorCode.INTERCOOP_INVALID_PEER);
+    expect(blockchain.transact).toHaveBeenCalledTimes(1);
+  });
+
+  it('не деградирует ребро сразу при недоступности RPC проверки хэшей, а ждёт порог 5 минут', async () => {
+    jest.spyOn(service, 'discoverPeer').mockResolvedValue(VALID_DESCRIPTOR);
+    multiChainClient.getCodeHash.mockRejectedValue(
+      new IntercoopError(IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE, 'rpc down'),
+    );
+
+    const t0 = 1_700_000_000_000;
+    const first = await service.evaluateAndSyncLinkHealth(makeLink({ unreachable_since: null }), t0);
+    expect(first.changed).toBe(false);
+    expect(first.next_status).toBe(IntercoopLinkStatus.ACTIVE);
+    expect(blockchain.transact).not.toHaveBeenCalled();
+    expect(linkRepo.updateOffchainMeta).toHaveBeenCalledWith(EDGE_KEY, { unreachable_since: new Date(t0) });
+
+    const second = await service.evaluateAndSyncLinkHealth(
+      makeLink({ unreachable_since: new Date(t0) }),
+      t0 + 301_000,
+    );
+    expect(second.changed).toBe(true);
+    expect(second.next_status).toBe(IntercoopLinkStatus.DEGRADED);
+    expect(second.reason_code).toBe(IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE);
+    expect(blockchain.transact).toHaveBeenCalledTimes(1);
+  });
+
   it('проверяет взаимное членство между разными подсетями через read-only get_table_rows', async () => {
     multiChainClient.getTableRows
       .mockResolvedValueOnce({ rows: [{ username: PEER_ACCOUNT, status: 'accepted' }], more: false })
@@ -332,5 +368,33 @@ describe('DiscoveryAttestationService (degraded ↔ active, FR14, NFR12, NFR19)'
     });
     const collided = await client.getLinkRow(PEER_CHAIN, 'voskhod', EDGE_KEY, 'https://rpc.peer.coop.example');
     expect(collided).toBeNull();
+  });
+
+  it('MultiChainReadClient использует переданный RPC только на один вызов и не подменяет пул цепи', async () => {
+    const client = new MultiChainReadClient(logger as unknown as WinstonLoggerService);
+    client.registerRpcUrl(PEER_CHAIN, 'https://trusted.rpc.example');
+
+    const fetchWithTimeout = jest
+      .spyOn(client as unknown as { fetchWithTimeout: (...args: unknown[]) => Promise<Response> }, 'fetchWithTimeout')
+      .mockResolvedValue(
+        new Response(JSON.stringify({ account_name: 'soviet', code_hash: HASH_SOV.toUpperCase() }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+
+    const hash = await client.getCodeHash(PEER_CHAIN, 'soviet', 'https://other.rpc.example');
+    expect(hash).toBe(HASH_SOV);
+    expect(client.getRegisteredRpcUrl(PEER_CHAIN)).toBe('https://trusted.rpc.example');
+    expect(fetchWithTimeout).toHaveBeenCalledWith(
+      'https://other.rpc.example/v1/chain/get_code_hash',
+      expect.anything(),
+    );
+
+    fetchWithTimeout.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
+    await expect(client.getCodeHash(PEER_CHAIN, 'soviet')).rejects.toMatchObject({
+      code: IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
+      retryable: true,
+    });
   });
 });

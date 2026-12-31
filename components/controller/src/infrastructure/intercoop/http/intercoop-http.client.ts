@@ -151,7 +151,8 @@ export class IntercoopHttpClient {
   private throwParsedPeerError(status: number, bodyText: string, url: string): never {
     try {
       const parsed = JSON.parse(bodyText) as Partial<IntercoopErrorPayload>;
-      if (parsed && typeof parsed.code === 'string' && parsed.code in IntercoopErrorCode) {
+      const knownCodes = new Set<string>(Object.values(IntercoopErrorCode));
+      if (parsed && typeof parsed.code === 'string' && knownCodes.has(parsed.code)) {
         throw new IntercoopError(
           parsed.code as IntercoopErrorCode,
           parsed.message ?? `Peer returned ${parsed.code}`,

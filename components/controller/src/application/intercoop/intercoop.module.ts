@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { VaultDomainModule } from '~/domain/vault/vault-domain.module';
+import { RedisModule } from '~/infrastructure/redis/redis.module';
 import {
   INTERCOOP_LINK_REPOSITORY,
 } from '~/domain/intercoop/repositories/intercoop-link.repository';
@@ -51,6 +53,9 @@ import { IntercoopLinkService } from './services/intercoop-link.service';
  * `IntercoopLinkController`) без `forwardRef` и без импортов из `extensions/`.
  */
 @Module({
+  // Redis и Vault не глобальные: без явного импорта Nest не найдёт REDIS_PROVIDER
+  // и VAULT_DOMAIN_SERVICE при подъёме контроллера.
+  imports: [RedisModule, VaultDomainModule],
   controllers: [WellKnownController, IntercoopPublicController, IntercoopLinkController],
   providers: [
     ...intercoopStoreProviders,

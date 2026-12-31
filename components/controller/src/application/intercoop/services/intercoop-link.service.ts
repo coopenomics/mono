@@ -17,7 +17,7 @@ import {
   linkProposeRequestSchema,
   linkStatusResponseSchema,
 } from '@coopenomics/intercoop/schemas';
-import { IntercoopContract, SovietContract } from 'cooptypes';
+import { IntercoopContract, WalletContract } from 'cooptypes';
 import config from '~/config/config';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
@@ -34,10 +34,6 @@ import { DiscoveryAttestationService, type MutualMembershipCheckResult } from '.
 export type IntercoopGovernanceAction = 'pause' | 'resume' | 'suspend';
 
 export type LinkStatusResponse = z.infer<typeof linkStatusResponseSchema>;
-
-enum ChainAgreementStatus {
-  DECLINED = 'declined',
-}
 
 /**
  * Сервис управления жизненным циклом двухуровневой федеративной связи
@@ -74,8 +70,6 @@ export class IntercoopLinkService {
       );
     }
 
-    this.multiChainClient.registerRpcUrl(peer.chain_id, body.public_rpc_url);
-
     // Обязательная локальная аттестация Уровня 1 перед принятием предложения (FR10–FR12)
     const level1 = await this.attestation.attestPeerLevel1({
       peerChainId: peer.chain_id,
@@ -100,7 +94,8 @@ export class IntercoopLinkService {
         peer_rpc_url: body.public_rpc_url,
         last_attested_at: new Date(),
       });
-      return this.buildStatusResponse(peer.edge_key, existing.status, existing.enabled_apps ?? []);
+      const status = existing.present === false ? IntercoopLinkStatus.PROPOSED : existing.status;
+      return this.buildStatusResponse(peer.edge_key, status, existing.enabled_apps ?? []);
     }
 
     // Сохраняем предварительные метаданные и проверяем состояние взаимного членства
@@ -267,34 +262,34 @@ export class IntercoopLinkService {
   }
 
   /**
-   * Проверяет, подписана ли организацией-партнёром оферта ЦПП (`soviet::agreements3`)
-   * по хэшу документа `offerDocHash` (FR13).
+   * Проверяет, подписана ли организацией-партнёром оферта ЦПП (`wallet::users.programs[]`)
+   * по хэшу документа `offerDocHash` (FR13). Программные соглашения (ЦПП) живут
+   * именно в `wallet::users`, а не в `soviet::agreements3`.
    */
   async verifyProgramOfferSigned(peerAccount: string, offerDocHash: string): Promise<boolean> {
     const normalizedHash = offerDocHash.trim().toLowerCase();
+    const normalizedPeer = peerAccount.trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(normalizedHash)) return false;
 
-    try {
-      const result = await this.multiChainClient.getTableRows<{
-        username?: string;
-        status?: ChainAgreementStatus;
-        document?: { hash?: string };
-      }>(config.blockchain.id, {
-        code: SovietContract.contractName.production,
+    const result = await this.multiChainClient.getTableRows<WalletContract.Tables.Users.IUser>(
+      config.blockchain.id,
+      {
+        code: WalletContract.contractName.production,
         scope: config.coopname,
-        table: SovietContract.Tables.Agreements.tableName,
-        limit: 100,
-      });
+        table: WalletContract.Tables.Users.tableName,
+        lower_bound: normalizedPeer,
+        upper_bound: normalizedPeer,
+        index_position: 'primary',
+        key_type: 'name',
+        limit: 1,
+      },
+    );
 
-      return result.rows.some(
-        (row) =>
-          String(row.username ?? '').toLowerCase() === peerAccount.toLowerCase() &&
-          String(row.document?.hash ?? '').toLowerCase() === normalizedHash &&
-          row.status !== ChainAgreementStatus.DECLINED,
-      );
-    } catch {
-      return false;
-    }
+    const row = result.rows[0];
+    if (!row || String(row.username ?? '').toLowerCase() !== normalizedPeer) return false;
+    return (row.programs ?? []).some(
+      (program) => String(program?.doc_hash ?? '').toLowerCase() === normalizedHash,
+    );
   }
 
   private async submitEnableApp(edgeKey: string, app: string): Promise<void> {
@@ -322,7 +317,7 @@ export class IntercoopLinkService {
 
   private async requireLink(edgeKey: string) {
     const link = await this.linkRepo.findByEdgeKey(edgeKey);
-    if (!link) {
+    if (!link || link.present === false) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_LINK_NOT_FOUND,
         `Federation link ${edgeKey} not found`,

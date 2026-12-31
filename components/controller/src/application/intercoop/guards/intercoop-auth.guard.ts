@@ -235,9 +235,10 @@ export class IntercoopAuthGuard implements CanActivate {
     if (registered) return registered;
 
     const existingLink = await this.linkRepository.findByPeer(chainId, account);
-    if (existingLink?.peer_rpc_url) {
-      this.multiChainClient.registerRpcUrl(chainId, existingLink.peer_rpc_url);
-      return existingLink.peer_rpc_url;
+    if (existingLink) {
+      // Для уже известного ребра доверяем только сохранённому RPC. Адрес из тела
+      // запроса не принимаем: иначе можно подменить RPC и подсунуть свои ключи.
+      return existingLink.peer_rpc_url ?? null;
     }
 
     // Для первичного `POST /intercoop/link/propose` от нового партнёра из другой подсети
@@ -279,6 +280,7 @@ export class IntercoopAuthGuard implements CanActivate {
     if (request.body === undefined || request.body === null) return '';
     if (Buffer.isBuffer(request.body)) return request.body;
     if (typeof request.body === 'string') return request.body;
+    if (typeof request.body === 'object' && Object.keys(request.body as object).length === 0) return '';
     return JSON.stringify(request.body);
   }
 }

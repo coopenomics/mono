@@ -251,4 +251,46 @@ describe('IntercoopAuthGuard (FR9, NFR9)', () => {
     expect(keys).toEqual([PUB_INTERCOOP]);
     expect(WIF_ROTATED.length).toBeGreaterThan(0);
   });
+
+  it('не принимает одну подпись ключа с весом ниже порога разрешения intercoop', () => {
+    const first = createFreshWif();
+    const second = createFreshWif();
+    const keys = extractIntercoopPermissionKeys({
+      permissions: [
+        { perm_name: 'active', required_auth: { threshold: 1, keys: [{ key: PUB_ACTIVE, weight: 1 }] } },
+        {
+          perm_name: 'intercoop',
+          required_auth: {
+            threshold: 2,
+            keys: [
+              { key: first.pub, weight: 1 },
+              { key: second.pub, weight: 1 },
+            ],
+          },
+        },
+      ],
+    });
+    expect(keys).toEqual([]);
+  });
+
+  it('для известного ребра без сохранённого RPC не доверяет адресу из тела запроса', async () => {
+    const rotated = createFreshWif();
+    keyStore.set(`${CHAIN_A}:${COOP_A}`, [PUB_INTERCOOP]);
+    linkRepo.findByPeer.mockResolvedValue({
+      edge_key: edgeKeyOf(CHAIN_A, COOP_A),
+      peer_rpc_url: null,
+    } as never);
+    multiChainClient.getRegisteredRpcUrl.mockReturnValue(null);
+
+    const req = buildSignedRequest({
+      wif: rotated.wif,
+      body: {
+        edge_key: edgeKeyOf(CHAIN_A, COOP_A),
+        public_rpc_url: 'https://attacker.example',
+      },
+    });
+    await expect(guard.authenticateRequest(req)).rejects.toBeInstanceOf(IntercoopError);
+    expect(multiChainClient.getAccount).toHaveBeenCalledWith(CHAIN_A, COOP_A, undefined);
+    expect(multiChainClient.getInfo).not.toHaveBeenCalled();
+  });
 });

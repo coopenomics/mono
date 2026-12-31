@@ -339,7 +339,18 @@ export class DiscoveryAttestationService {
     const probe = await this.probePeerDescriptor(link, nowMs);
     if ('evaluation' in probe) return probe.evaluation;
 
-    const failureCode = await this.verifyLinkLevels(link, probe.descriptor);
+    let failureCode: IntercoopErrorCode | null;
+    try {
+      failureCode = await this.verifyLinkLevels(link, probe.descriptor);
+    } catch (error: unknown) {
+      if (error instanceof IntercoopError) {
+        if (error.code === IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE) {
+          return this.handleUnreachablePeer(link, nowMs);
+        }
+        return this.applyDegradation(link, error.code, nowMs, true);
+      }
+      throw error;
+    }
     if (failureCode) {
       return this.applyDegradation(link, failureCode, nowMs, true);
     }
@@ -364,8 +375,9 @@ export class DiscoveryAttestationService {
 
     try {
       const descriptor = await this.discoverPeer(link.endpoint_url);
-      if (link.unreachable_since) {
-        await this.linkRepo.updateOffchainMeta(String(link.edge_key).toLowerCase(), { unreachable_since: null });
+      const identityMismatch = this.checkDescriptorIdentity(link, descriptor);
+      if (identityMismatch) {
+        return { evaluation: await this.applyDegradation(link, identityMismatch, nowMs, true) };
       }
       return { descriptor };
     } catch (error: unknown) {
@@ -379,13 +391,50 @@ export class DiscoveryAttestationService {
     }
   }
 
+  private checkDescriptorIdentity(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+  ): IntercoopErrorCode | null {
+    const identityMatches =
+      this.sameLower(descriptor.chain_id, link.peer_chain_id) && this.sameLower(descriptor.account, link.peer_account);
+    if (!identityMatches) return IntercoopErrorCode.INTERCOOP_INVALID_PEER;
+    return this.checkDescriptorManifest(link, descriptor);
+  }
+
+  private sameLower(left: unknown, right: unknown): boolean {
+    return String(left ?? '').toLowerCase() === String(right ?? '').toLowerCase();
+  }
+
+  private checkDescriptorManifest(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+  ): IntercoopErrorCode | null {
+    const manifestMode = link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED;
+    if (manifestMode === IntercoopManifestMode.PINNED_CUSTOM) {
+      return this.matchesPinnedDescriptor(link, descriptor) ? null : IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH;
+    }
+    return descriptor.manifest_mode === IntercoopManifestMode.ANO_SIGNED
+      ? null
+      : IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH;
+  }
+
+  private matchesPinnedDescriptor(
+    link: IntercoopLinkDomainEntity,
+    descriptor: WellKnownIntercoopDescriptor,
+  ): boolean {
+    return (
+      descriptor.manifest_mode === IntercoopManifestMode.PINNED_CUSTOM &&
+      this.sameLower(descriptor.manifest_hash, link.manifest_hash)
+    );
+  }
+
   private async verifyLinkLevels(
     link: IntercoopLinkDomainEntity,
     descriptor: WellKnownIntercoopDescriptor,
   ): Promise<IntercoopErrorCode | null> {
     const manifestMode = link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED;
     const manifestHash = link.manifest_hash ?? '';
-    const jurisdiction = descriptor.organization?.country ?? config.intercoop.jurisdiction;
+    const jurisdiction = config.intercoop.jurisdiction;
 
     const level1 = await this.attestPeerLevel1({
       peerChainId: link.peer_chain_id!,
@@ -445,10 +494,11 @@ export class DiscoveryAttestationService {
 
     if (previousStatus === IntercoopLinkStatus.DEGRADED) {
       await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
-      await this.notifyChairmen(
-        `Federation link recovered to ACTIVE (${link.peer_account})`,
-        link.peer_account ?? edgeKey,
-      );
+      await this.notifyChairmen({
+        peer: link.peer_account ?? edgeKey,
+        reasonCode: 'RECOVERED',
+        recovered: true,
+      });
       return {
         edge_key: edgeKey,
         previous_status: previousStatus,
@@ -468,7 +518,7 @@ export class DiscoveryAttestationService {
   /**
    * Плановая переаттестация всех активных и деградировавших связей не реже 1 раза в сутки (NFR12).
    */
-  @Cron('0 3 * * *')
+  @Cron(config.intercoop.attestation_cron)
   async runScheduledAttestation(): Promise<LinkHealthEvaluationResult[]> {
     if (!config.intercoop.enabled) return [];
     const links = await this.linkRepo.findByStatuses(config.coopname, [
@@ -546,10 +596,11 @@ export class DiscoveryAttestationService {
 
     await this.submitSetDegraded(edgeKey, true, reasonCode);
     if (notify) {
-      await this.notifyChairmen(
-        `Federation link degraded (${link.peer_account}): ${reasonCode}`,
-        link.peer_account ?? edgeKey,
-      );
+      await this.notifyChairmen({
+        peer: link.peer_account ?? edgeKey,
+        reasonCode,
+        recovered: false,
+      });
     }
 
     return {
@@ -582,7 +633,11 @@ export class DiscoveryAttestationService {
     });
   }
 
-  private async notifyChairmen(eventTitle: string, peerLabel: string): Promise<void> {
+  private async notifyChairmen(input: {
+    peer: string;
+    reasonCode: string;
+    recovered: boolean;
+  }): Promise<void> {
     if (!this.notifications) return;
     try {
       const chairmen = await this.userRepo.findByRoles(['chairman']);
@@ -597,13 +652,14 @@ export class DiscoveryAttestationService {
 
       await this.notifications.notify({
         coopname: config.coopname,
-        workflowId: Workflows.SecurityEvent.id,
+        workflowId: Workflows.IntercoopLinkStatus.id,
         to: recipients,
         payload: {
-          event: eventTitle,
-          ip: peerLabel,
+          peer: input.peer,
+          reasonCode: input.reasonCode,
+          recovered: input.recovered,
           time: new Date().toISOString(),
-          securityUrl: `${config.frontend_url}/${config.coopname}/federation`,
+          url: `${config.frontend_url}/${config.coopname}/federation`,
         },
       });
     } catch (error: unknown) {
@@ -644,6 +700,8 @@ export class DiscoveryAttestationService {
           table: SovietContract.Tables.Participants.tableName,
           lower_bound: participantAccount,
           upper_bound: participantAccount,
+          index_position: 'primary',
+          key_type: 'name',
           limit: 1,
         },
         rpcUrlOverride,
@@ -651,7 +709,10 @@ export class DiscoveryAttestationService {
       const row = result.rows[0];
       if (!row || String(row.username ?? '').toLowerCase() !== participantAccount) return false;
       return row.status === ChainParticipantStatus.ACCEPTED;
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof IntercoopError && error.code === IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE) {
+        throw error;
+      }
       return false;
     }
   }

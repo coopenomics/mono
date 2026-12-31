@@ -96,6 +96,7 @@ import { workflow as accessRoleAssignedWorkflow } from './access-role-assigned';
 import { workflow as accessRoleRevokedWorkflow } from './access-role-revoked';
 import { workflow as birthdayGreetingWorkflow } from './birthday-greeting';
 import { workflow as informationalMailingWorkflow } from './informational-mailing';
+import { workflow as intercoopLinkStatusWorkflow } from './intercoop-link-status';
 
 // Импортируем все воркфлоу
 export * as Welcome from './welcome';
@@ -287,6 +288,7 @@ export const allWorkflows: WorkflowDefinition[] = [
   birthdayGreetingWorkflow,
   informationalMailingWorkflow,
   appRightsRequestedWorkflow,
+  intercoopLinkStatusWorkflow,
 ];
 
 // Экспортируем воркфлоу по ID для удобного доступа
@@ -299,3 +301,4 @@ export * as BranchMeetingReminder from './branch-meeting-reminder';
 export * as BranchTrustedRequested from './branch-trusted-requested';
 export * as AppRightsRequested from './app-rights-requested';
 export * as BranchTrustedResolved from './branch-trusted-resolved';
+export * as IntercoopLinkStatus from './intercoop-link-status';

@@ -81,12 +81,15 @@ export class MultiChainReadClient {
     const existing = this.pool.get(normalizedChain);
     if (existing && existing.rpcUrl === normalizedUrl) return;
 
-    const client = new APIClient({
-      provider: new FetchProvider(normalizedUrl, {
+    this.pool.set(normalizedChain, { rpcUrl: normalizedUrl, client: this.buildClient(normalizedUrl) });
+  }
+
+  private buildClient(rpcUrl: string): APIClient {
+    return new APIClient({
+      provider: new FetchProvider(rpcUrl, {
         fetch: (input, init) => this.fetchWithTimeout(input, init),
       }),
     });
-    this.pool.set(normalizedChain, { rpcUrl: normalizedUrl, client });
   }
 
   /** Возвращает зарегистрированный read-only RPC URL для `chain_id` (или `null`). */
@@ -98,7 +101,10 @@ export class MultiChainReadClient {
   private resolveClient(chainId: string, rpcUrlOverride?: string): { client: APIClient; rpcUrl: string } {
     const normalizedChain = normalizeChainId(chainId);
     if (rpcUrlOverride) {
-      this.registerRpcUrl(normalizedChain, rpcUrlOverride);
+      // Адрес из запроса партнёра используется только на один вызов и не попадает
+      // в пул: иначе чужой узел мог бы подменить проверенный RPC для всей цепи.
+      const normalizedUrl = rpcUrlOverride.trim().replace(/\/+$/, '');
+      return { client: this.buildClient(normalizedUrl), rpcUrl: normalizedUrl };
     }
     const entry = this.pool.get(normalizedChain);
     if (!entry) {
@@ -128,14 +134,18 @@ export class MultiChainReadClient {
   /** Read-only `v1/chain/get_info`. */
   async getInfo(chainId: string, rpcUrlOverride?: string): Promise<MultiChainInfoResult> {
     const { client } = this.resolveClient(chainId, rpcUrlOverride);
-    const info = await client.v1.chain.get_info();
-    const json = info.toJSON() as Record<string, unknown>;
-    return {
-      chain_id: String(json.chain_id).toLowerCase(),
-      head_block_num: Number(json.head_block_num),
-      last_irreversible_block_num: Number(json.last_irreversible_block_num),
-      head_block_time: String(json.head_block_time),
-    };
+    try {
+      const info = await client.v1.chain.get_info();
+      const json = info.toJSON() as Record<string, unknown>;
+      return {
+        chain_id: String(json.chain_id).toLowerCase(),
+        head_block_num: Number(json.head_block_num),
+        last_irreversible_block_num: Number(json.last_irreversible_block_num),
+        head_block_time: String(json.head_block_time),
+      };
+    } catch (error: unknown) {
+      throw this.peerUnreachable('get_info', chainId, error);
+    }
   }
 
   /** Read-only `v1/chain/get_code_hash` — хэш WASM-байткода контракта для аттестации. */
@@ -151,8 +161,11 @@ export class MultiChainReadClient {
       return hash;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
+      if (/account_query_exception|unknown key|does not exist|no such account/i.test(message)) {
+        return null;
+      }
       this.logger.warn(`MultiChainReadClient.getCodeHash(${accountName}) failed: ${message}`);
-      return null;
+      throw this.peerUnreachable('get_code_hash', chainId, error);
     }
   }
 
@@ -163,26 +176,40 @@ export class MultiChainReadClient {
     rpcUrlOverride?: string,
   ): Promise<MultiChainTableRowsResult<T>> {
     const { client } = this.resolveClient(chainId, rpcUrlOverride);
-    const response = (await client.call({
-      path: '/v1/chain/get_table_rows',
-      params: {
-        json: true,
-        code: params.code,
-        scope: params.scope,
-        table: params.table,
-        lower_bound: params.lower_bound !== undefined ? String(params.lower_bound) : undefined,
-        upper_bound: params.upper_bound !== undefined ? String(params.upper_bound) : undefined,
-        index_position: params.index_position,
-        key_type: params.key_type,
-        limit: params.limit ?? 100,
-        reverse: params.reverse ?? false,
-      },
-    })) as MultiChainTableRowsResult<T>;
-    return {
-      rows: Array.isArray(response?.rows) ? response.rows : [],
-      more: Boolean(response?.more),
-      next_key: response?.next_key,
-    };
+    try {
+      const response = (await client.call({
+        path: '/v1/chain/get_table_rows',
+        params: {
+          json: true,
+          code: params.code,
+          scope: params.scope,
+          table: params.table,
+          lower_bound: params.lower_bound !== undefined ? String(params.lower_bound) : undefined,
+          upper_bound: params.upper_bound !== undefined ? String(params.upper_bound) : undefined,
+          index_position: params.index_position,
+          key_type: params.key_type,
+          limit: params.limit ?? 100,
+          reverse: params.reverse ?? false,
+        },
+      })) as MultiChainTableRowsResult<T>;
+      return {
+        rows: Array.isArray(response?.rows) ? response.rows : [],
+        more: Boolean(response?.more),
+        next_key: response?.next_key,
+      };
+    } catch (error: unknown) {
+      throw this.peerUnreachable('get_table_rows', chainId, error);
+    }
+  }
+
+  private peerUnreachable(operation: string, chainId: string, error: unknown): IntercoopError {
+    if (error instanceof IntercoopError) return error;
+    const message = error instanceof Error ? error.message : String(error);
+    return new IntercoopError(
+      IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
+      `Peer RPC ${operation} failed for chain ${chainId}: ${message}`,
+      { retryable: true, params: { chain_id: chainId, operation } },
+    );
   }
 
   /** Read-only `v1/chain/get_account`. */
@@ -197,7 +224,7 @@ export class MultiChainReadClient {
       return response.toJSON() as unknown as MultiChainAccountResult;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/account_query_exception|unknown key|Account Query Exception/i.test(message)) {
+      if (/account_query_exception|unknown key|Account Query Exception|does not exist/i.test(message)) {
         return null;
       }
       throw new IntercoopError(
@@ -229,6 +256,8 @@ export class MultiChainReadClient {
         table: IntercoopContract.Tables.Links.tableName,
         lower_bound: edgeId,
         upper_bound: edgeId,
+        index_position: 'primary',
+        key_type: 'i64',
         limit: 1,
       },
       rpcUrlOverride,

@@ -52,10 +52,18 @@ function verifySingleKeyOverMessage(
   if (rawRs) {
     const keyObj = getSecp256k1KeyObject(pub);
     if (keyObj) {
-      return cryptoVerify('sha256', msgBuf, { key: keyObj, dsaEncoding: 'ieee-p1363' }, rawRs);
+      try {
+        return cryptoVerify('sha256', msgBuf, { key: keyObj, dsaEncoding: 'ieee-p1363' }, rawRs);
+      } catch {
+        // Некорректная подпись не должна ронять проверку запроса исключением.
+      }
     }
   }
-  return signature.verifyDigest(Checksum256.from(fastSha256Hex(msgBuf)), pub);
+  try {
+    return signature.verifyDigest(Checksum256.from(fastSha256Hex(msgBuf)), pub);
+  } catch {
+    return false;
+  }
 }
 
 /** Четыре обязательных заголовка аутентификации протокола `intercoop` v1 (FR9, NFR9). */
@@ -74,6 +82,7 @@ export interface IntercoopAuthHeaders {
 export interface AntelopePermissionEntry {
   perm_name?: string;
   required_auth?: {
+    threshold?: number;
     keys?: Array<{ key?: string; weight?: number }>;
   };
 }
@@ -183,6 +192,33 @@ export function verifyIntercoopDigestSignature(
   return null;
 }
 
+function eligiblePermissionKey(
+  item: { key?: string; weight?: number } | undefined,
+  threshold: number,
+): string | null {
+  if (!item || typeof item.key !== 'string' || item.key.length === 0) return null;
+  const weight = Number(item.weight ?? 1);
+  // Протокол несёт одну подпись: ключ должен самостоятельно покрывать порог разрешения.
+  if (!Number.isFinite(weight) || weight < threshold) return null;
+  try {
+    return normalizeAntelopePublicKey(item.key);
+  } catch {
+    return null;
+  }
+}
+
+function eligiblePermissionKeys(entry: AntelopePermissionEntry | undefined): string[] {
+  if (!entry?.required_auth) return [];
+  const threshold = Number(entry.required_auth.threshold ?? 1);
+  if (!Number.isFinite(threshold) || threshold <= 0) return [];
+  const normalized: string[] = [];
+  for (const item of entry.required_auth.keys ?? []) {
+    const key = eligiblePermissionKey(item, threshold);
+    if (key) normalized.push(key);
+  }
+  return [...new Set(normalized)];
+}
+
 /**
  * Извлекает публичные ключи разрешения аккаунта COOPOS: приоритет — `intercoop`,
  * при отсутствии или пустом наборе ключей — fallback на `active` (FR9, ARCH §1).
@@ -195,24 +231,15 @@ export function extractIntercoopPermissionKeys(
   const permissions = account?.permissions;
   if (!Array.isArray(permissions) || permissions.length === 0) return [];
 
-  const readKeys = (permName: string): string[] => {
-    const entry = permissions.find((p) => p?.perm_name === permName);
-    const rawKeys = entry?.required_auth?.keys ?? [];
-    const normalized: string[] = [];
-    for (const item of rawKeys) {
-      if (typeof item?.key !== 'string' || item.key.length === 0) continue;
-      try {
-        normalized.push(normalizeAntelopePublicKey(item.key));
-      } catch {
-        // Пропускаем неразбираемые записи.
-      }
-    }
-    return [...new Set(normalized)];
-  };
-
-  const preferred = readKeys(preferredPermission);
+  const preferredEntry = permissions.find((p) => p?.perm_name === preferredPermission);
+  const preferred = eligiblePermissionKeys(preferredEntry);
   if (preferred.length > 0) return preferred;
-  return readKeys(fallbackPermission);
+
+  // Если разрешение intercoop настроено, но ни один ключ не покрывает порог,
+  // не откатываемся на active: это расширило бы права и обошло мультиподпись.
+  if (preferredEntry && (preferredEntry.required_auth?.keys ?? []).length > 0) return [];
+
+  return eligiblePermissionKeys(permissions.find((p) => p?.perm_name === fallbackPermission));
 }
 
 /** Собирает 4 подписанных заголовка `X-Coop`, `X-Chain`, `X-Timestamp`, `X-Signature`. */
