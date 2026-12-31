@@ -164,13 +164,24 @@ export interface IntercoopHoldItem {
 export interface IntercoopHoldRepository {
   findById(holdId: string): Promise<IntercoopHoldItem | null>;
   countActiveByEdge(edgeKey: string): Promise<number>;
+  /** Число активных входящих резервов (`transit` / `target`) от указанного соседа для DoS-лимита. */
+  countActiveIncomingByEdge(edgeKey: string, now?: Date): Promise<number>;
+  /** Все активные (`reserved`, непросроченные) резервы, затрагивающие ребро `edgeKey`. */
+  findActiveForEdge(edgeKey: string, now?: Date): Promise<IntercoopHoldItem[]>;
   create(item: Omit<IntercoopHoldItem, 'created_at' | 'updated_at'>): Promise<IntercoopHoldItem>;
+  /** Обновляет реквизиты активного резерва (подписанный `HoldTicket`, `amounts_by_edge`, `expires_at`). */
+  updateHoldDetails(
+    holdId: string,
+    patch: Partial<Pick<IntercoopHoldItem, 'ticket_json' | 'proof_json' | 'amounts_by_edge' | 'fx_quotes' | 'expires_at'>>,
+  ): Promise<boolean>;
   transitionStatus(
     holdId: string,
     expectedStatus: IntercoopHoldStatus,
     nextStatus: IntercoopHoldStatus,
     patch?: Partial<Pick<IntercoopHoldItem, 'ticket_json' | 'proof_json'>>,
   ): Promise<boolean>;
+  /** Удаляет временный незафиксированный резерв при мгновенном откате Фазы 1. */
+  deleteById(holdId: string): Promise<boolean>;
   findExpired(now?: Date, limit?: number): Promise<IntercoopHoldItem[]>;
 }
 

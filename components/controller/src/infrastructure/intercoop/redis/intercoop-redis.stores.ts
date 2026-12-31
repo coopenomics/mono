@@ -72,36 +72,84 @@ export class PermissionKeyCache {
   }
 }
 
+/** Окно учёта систематических нарушений DoS-лимита `Reserve` (10 мин, NFR13). */
+export const INTERCOOP_DOS_ABUSE_WINDOW_MS = 10 * 60 * 1000;
+
+/** Порог превышений DoS-лимита за 10 мин для автоперевода ребра в `degraded` (NFR13). */
+export const INTERCOOP_DOS_ABUSE_THRESHOLD = 5;
+
+/** Окно подсчёта частоты входящих запросов `Reserve` на ребро (1 мин, NFR13). */
+export const INTERCOOP_RESERVE_WINDOW_MS = 60 * 1000;
+
 /**
  * Redis sliding-window хранилище DoS-лимитов для `Reserve` и счётчика
  * систематических нарушений (NFR13: 60/мин, 5 превышений за 10 мин → degraded).
+ *
+ * Использует Redis Sorted Sets (`ZREMRANGEBYSCORE` + `ZCARD` + `ZADD` + `PEXPIRE`)
+ * для точного скользящего окна без граничных скачков на стыке минут.
  */
 @Injectable()
 export class IntercoopRateLimitStore {
+  private memberSeq = 0;
+
   constructor(@Inject(REDIS_PROVIDER) private readonly redis: RedisBundle) {}
 
-  async incrementWindow(key: string, windowSec: number): Promise<number> {
-    const count = await this.redis.publisher.incr(key);
-    if (count === 1) {
-      await this.redis.publisher.expire(key, windowSec);
-    }
-    return count;
+  private nextMember(nowMs: number): string {
+    this.memberSeq = (this.memberSeq + 1) % 1_000_000;
+    return `${nowMs}:${this.memberSeq}`;
   }
 
-  async recordReserveAttempt(edgeKey: string, limitPerMin = config.intercoop.reserve_rate_limit): Promise<{
+  /**
+   * Проверяет и регистрирует входящую попытку `Reserve` по ребру в скользящем
+   * минутном окне (`INTERCOOP_RESERVE_RATE_LIMIT`, по умолчанию 60/мин).
+   */
+  async recordReserveAttempt(
+    edgeKey: string,
+    limitPerMin = config.intercoop.reserve_rate_limit,
+    nowMs = Date.now(),
+  ): Promise<{
     allowed: boolean;
     count: number;
   }> {
-    const bucket = Math.floor(Date.now() / 60_000);
-    const key = `intercoop:rl:reserve:${edgeKey.toLowerCase()}:${bucket}`;
-    const count = await this.incrementWindow(key, 65);
-    return { allowed: count <= limitPerMin, count };
+    const key = `intercoop:rl:reserve:${edgeKey.toLowerCase()}`;
+    const windowStart = nowMs - INTERCOOP_RESERVE_WINDOW_MS;
+    await this.redis.publisher.zremrangebyscore(key, '-inf', windowStart);
+    const currentCount = await this.redis.publisher.zcard(key);
+    if (currentCount >= limitPerMin) {
+      return { allowed: false, count: currentCount + 1 };
+    }
+    await this.redis.publisher.zadd(key, nowMs, this.nextMember(nowMs));
+    await this.redis.publisher.pexpire(key, INTERCOOP_RESERVE_WINDOW_MS + 5_000);
+    return { allowed: true, count: currentCount + 1 };
   }
 
-  /** Регистрирует превышение лимита в скользящем 10-минутном окне (5 нарушений → degraded). */
-  async recordAbuseViolation(edgeKey: string): Promise<number> {
+  /**
+   * Регистрирует превышение DoS-лимита (частоты `Reserve` или числа активных `HoldTicket`)
+   * в скользящем 10-минутном окне (`5` нарушений за `10 мин` → автоперевод ребра в `degraded`).
+   */
+  async recordAbuseViolation(
+    edgeKey: string,
+    nowMs = Date.now(),
+    windowMs = INTERCOOP_DOS_ABUSE_WINDOW_MS,
+  ): Promise<number> {
     const key = `intercoop:rl:abuse:${edgeKey.toLowerCase()}`;
-    return this.incrementWindow(key, 600);
+    const windowStart = nowMs - windowMs;
+    await this.redis.publisher.zremrangebyscore(key, '-inf', windowStart);
+    await this.redis.publisher.zadd(key, nowMs, this.nextMember(nowMs));
+    const count = await this.redis.publisher.zcard(key);
+    await this.redis.publisher.pexpire(key, windowMs + 5_000);
+    return count;
+  }
+
+  /** Возвращает текущее число нарушений DoS-лимита по ребру в скользящем 10-минутном окне. */
+  async getAbuseViolationCount(
+    edgeKey: string,
+    nowMs = Date.now(),
+    windowMs = INTERCOOP_DOS_ABUSE_WINDOW_MS,
+  ): Promise<number> {
+    const key = `intercoop:rl:abuse:${edgeKey.toLowerCase()}`;
+    await this.redis.publisher.zremrangebyscore(key, '-inf', nowMs - windowMs);
+    return this.redis.publisher.zcard(key);
   }
 }
 

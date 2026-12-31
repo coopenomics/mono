@@ -271,3 +271,33 @@ export function computeEdgeScore(input: EdgeScoreInput): EdgeScoreResult {
     score_scaled: scoreScaled,
   };
 }
+
+export interface EdgeBalanceMeta {
+  limitParsed: ParsedAssetAmount;
+  outboundParsed: ParsedAssetAmount;
+  inboundParsed: ParsedAssetAmount;
+  edgeUnit: string;
+  precision: number;
+}
+
+/** Извлекает валюту, точность и минорные остатки из проекции ребра `intercoop_links`. */
+export function extractEdgeBalanceMeta(
+  link: Pick<IntercoopLinkDomainEntity, 'open_balance_limit' | 'outbound_balance' | 'inbound_balance'>,
+  fallbackUnit: string,
+  defaultPrecision = 4,
+): EdgeBalanceMeta {
+  const limitParsed = parseAssetToMinorUnits(link.open_balance_limit);
+  const outboundParsed = parseAssetToMinorUnits(link.outbound_balance);
+  const inboundParsed = parseAssetToMinorUnits(link.inbound_balance);
+  const edgeUnit =
+    limitParsed.unit || outboundParsed.unit || inboundParsed.unit || fallbackUnit.toUpperCase();
+  const precision = limitParsed.unit ? limitParsed.precision : defaultPrecision;
+  return { limitParsed, outboundParsed, inboundParsed, edgeUnit, precision };
+}
+
+/** Вычисляет модуль нетто-сальдо `|outbound - inbound|` в минорных единицах. */
+export function computeNetBalanceAbs(outboundMinor: bigint, inboundMinor: bigint): bigint {
+  return outboundMinor >= inboundMinor
+    ? outboundMinor - inboundMinor
+    : inboundMinor - outboundMinor;
+}

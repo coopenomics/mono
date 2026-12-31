@@ -11,9 +11,9 @@ import {
   type LinkStateNeighbor,
 } from '@coopenomics/intercoop';
 import {
+  IntercoopHoldRole,
   IntercoopHoldStatus,
   IntercoopReconciliationStatus,
-  type IntercoopHoldRole,
 } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
   IntercoopChangelogCompactionResult,
@@ -486,6 +486,36 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
     return Number(row?.cnt ?? 0);
   }
 
+  async countActiveIncomingByEdge(edgeKey: string, now = new Date()): Promise<number> {
+    const row = await this.db
+      .selectFrom('intercoop_holds')
+      .select((eb) => eb.fn.countAll<string>().as('cnt'))
+      .where('edge_key', '=', edgeKey.toLowerCase())
+      .where('role', 'in', [IntercoopHoldRole.TRANSIT, IntercoopHoldRole.TARGET])
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
+      .where('expires_at', '>', now)
+      .executeTakeFirst();
+    return Number(row?.cnt ?? 0);
+  }
+
+  async findActiveForEdge(edgeKey: string, now = new Date()): Promise<IntercoopHoldItem[]> {
+    const normalized = edgeKey.toLowerCase();
+    const matcher = JSON.stringify([{ edge: normalized }]);
+    const rows = await this.db
+      .selectFrom('intercoop_holds')
+      .selectAll()
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
+      .where('expires_at', '>', now)
+      .where((eb) =>
+        eb.or([
+          eb('edge_key', '=', normalized),
+          sql<boolean>`amounts_by_edge @> ${matcher}::jsonb`,
+        ]),
+      )
+      .execute();
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async create(item: Omit<IntercoopHoldItem, 'created_at' | 'updated_at'>): Promise<IntercoopHoldItem> {
     const now = new Date();
     const row = await this.db
@@ -513,6 +543,36 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
     return this.mapRow(row);
   }
 
+  async updateHoldDetails(
+    holdId: string,
+    patch: Partial<
+      Pick<IntercoopHoldItem, 'ticket_json' | 'proof_json' | 'amounts_by_edge' | 'fx_quotes' | 'expires_at'>
+    >,
+  ): Promise<boolean> {
+    const updateData: Record<string, unknown> = { updated_at: new Date() };
+    if (patch.ticket_json !== undefined) {
+      updateData.ticket_json = patch.ticket_json ? JSON.stringify(patch.ticket_json) : null;
+    }
+    if (patch.proof_json !== undefined) {
+      updateData.proof_json = patch.proof_json ? JSON.stringify(patch.proof_json) : null;
+    }
+    if (patch.amounts_by_edge !== undefined) {
+      updateData.amounts_by_edge = JSON.stringify(patch.amounts_by_edge);
+    }
+    if (patch.fx_quotes !== undefined) {
+      updateData.fx_quotes = JSON.stringify(patch.fx_quotes);
+    }
+    if (patch.expires_at !== undefined) {
+      updateData.expires_at = patch.expires_at;
+    }
+    const result = await this.db
+      .updateTable('intercoop_holds')
+      .set(updateData)
+      .where('hold_id', '=', holdId)
+      .execute();
+    return affectedCount(result) > 0;
+  }
+
   async transitionStatus(
     holdId: string,
     expectedStatus: IntercoopHoldStatus,
@@ -535,6 +595,15 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
       .set(updateData)
       .where('hold_id', '=', holdId)
       .where('status', '=', expectedStatus)
+      .execute();
+    return affectedCount(result) > 0;
+  }
+
+  async deleteById(holdId: string): Promise<boolean> {
+    const result = await this.db
+      .deleteFrom('intercoop_holds')
+      .where('hold_id', '=', holdId)
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
       .execute();
     return affectedCount(result) > 0;
   }
