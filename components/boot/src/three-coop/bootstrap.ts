@@ -681,6 +681,7 @@ async function main() {
   fs.mkdirSync(STATE_DIR, { recursive: true })
   fs.writeFileSync(path.join(STATE_DIR, 'bootstrap-state.json'), `${JSON.stringify(state, null, 2)}\n`)
   console.log('✓ bootstrap-state.json сохранён')
+  process.exit(0)
 }
 
 main().catch((err) => {

@@ -243,11 +243,18 @@ install_probe_apps() {
     ' "$probe_coopenomics" "$ROOT/components/boot/fixtures/intercoop-probe")"
 
     local resp
-    resp="$(curl -sf -X POST "http://127.0.0.1:${api_port}/v1/internal/apps-dev/coopenomics/intercoop-probe" \
+    resp="$(curl -sS --max-time 300 -X POST "http://127.0.0.1:${api_port}/v1/internal/apps-dev/coopenomics/intercoop-probe" \
       -H "Content-Type: application/json" \
       -H "server-secret: ${SERVER_SECRET}" \
       -d "$payload")"
-    echo "  ${coop}: $(echo "$resp" | head -c 240)"
+    echo "  ${coop}: $(echo "$resp" | head -c 400)"
+    node -e '
+      const d = JSON.parse(process.argv[1]);
+      if (d?.backend?.status !== "applied") {
+        console.error("✗ install intercoop-probe failed:", process.argv[1]);
+        process.exit(1);
+      }
+    ' "$resp"
   done
 
   echo "▸ Установка @coopenomics/soviet-robot-probe (SOVIET_ROBOT_PORT) на транзитном узле coopc..."
@@ -270,11 +277,18 @@ install_probe_apps() {
   ' "$ROOT/components/boot/fixtures/intercoop-probe")"
 
   local robot_resp
-  robot_resp="$(curl -sf -X POST "http://127.0.0.1:12992/v1/internal/apps-dev/coopenomics/soviet-robot-probe" \
+  robot_resp="$(curl -sS --max-time 300 -X POST "http://127.0.0.1:12992/v1/internal/apps-dev/coopenomics/soviet-robot-probe" \
     -H "Content-Type: application/json" \
     -H "server-secret: ${SERVER_SECRET}" \
     -d "$robot_payload")"
-  echo "  coopc soviet-robot-probe: $(echo "$robot_resp" | head -c 240)"
+  echo "  coopc soviet-robot-probe: $(echo "$robot_resp" | head -c 400)"
+  node -e '
+    const d = JSON.parse(process.argv[1]);
+    if (d?.backend?.status !== "applied") {
+      console.error("✗ install soviet-robot-probe failed:", process.argv[1]);
+      process.exit(1);
+    }
+  ' "$robot_resp"
 }
 
 cmd_up() {
