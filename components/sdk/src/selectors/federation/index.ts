@@ -65,7 +65,7 @@ export const federationLinkSelector = Selector('FederationLink')({
   hasLedgerMismatch: true,
 })
 
-export const paginatedFederationLinksSelector = Selector('PaginatedFederationLinks')({
+export const paginatedFederationLinksSelector = Selector('PaginatedFederationLinksPaginationResult')({
   items: federationLinkSelector,
   totalCount: true,
   totalPages: true,
@@ -149,7 +149,7 @@ export const federationLedgerEntrySelector = Selector('FederationLedgerEntry')({
   createdAt: true,
 })
 
-export const paginatedFederationLedgerEntriesSelector = Selector('PaginatedFederationLedgerEntries')({
+export const paginatedFederationLedgerEntriesSelector = Selector('PaginatedFederationLedgerEntriesPaginationResult')({
   items: federationLedgerEntrySelector,
   totalCount: true,
   totalPages: true,
@@ -175,7 +175,7 @@ export const federationReconciliationSelector = Selector('FederationReconciliati
   updatedAt: true,
 })
 
-export const paginatedFederationReconciliationsSelector = Selector('PaginatedFederationReconciliations')({
+export const paginatedFederationReconciliationsSelector = Selector('PaginatedFederationReconciliationsPaginationResult')({
   items: federationReconciliationSelector,
   totalCount: true,
   totalPages: true,
