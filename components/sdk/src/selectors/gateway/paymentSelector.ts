@@ -2,6 +2,16 @@ import type { MakeAllFieldsRequired } from '../../utils/MakeAllFieldsRequired'
 import { type ModelTypes, Selector, type ValueTypes } from '../../zeus/index'
 import { rawUserCertificateUnionSelector } from '../common'
 
+// Селектор для PaymentConfirmationDTO
+export const rawPaymentConfirmationSelector = {
+  app: true,
+  label: true,
+  operation_id: true,
+  page: true,
+  query: true,
+  confirmed_at: true,
+}
+
 // Селектор для PaymentDetailsDTO
 export const rawPaymentDetailsSelector = {
   data: true,
@@ -35,6 +45,7 @@ export const rawPaymentSelector = {
   payment_details: rawPaymentDetailsSelector,
   blockchain_data: true,
   statement: true,
+  confirmation: rawPaymentConfirmationSelector,
   // Поля для обратной совместимости
   outcome_hash: true,
   income_hash: true,

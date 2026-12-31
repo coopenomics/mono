@@ -23,6 +23,7 @@ export interface DeclaredRole extends InnerAssignableRole {
 export interface RoleAttachment {
   extensionName: string;
   permissions: readonly InnerRolePermission[];
+  appTitle?: string;
 }
 
 /**
@@ -101,7 +102,10 @@ export class RoleAssignmentsRegistry implements IRoleAssignmentsPort, OnApplicat
     }
     for (const role of roles) {
       const known = this.attached.get(role.key) ?? [];
-      this.attached.set(role.key, [...known, { extensionName, permissions: role.permissions }]);
+      this.attached.set(role.key, [
+        ...known,
+        { extensionName, permissions: role.permissions, ...(role.appTitle ? { appTitle: role.appTitle } : {}) },
+      ]);
     }
   }
 

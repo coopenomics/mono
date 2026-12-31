@@ -107,6 +107,21 @@ DetailsDrawer(
           mono,
           copyable
         )
+        DataRow(
+          v-if='!hideActions && confirmationSource',
+          :label='$t("cooperative.listOfPaymentsWidget.drawerConfirmationSourceLabel")',
+          :value='confirmationSource.label',
+          align='spread'
+        )
+      .pmt-drawer__confirmation-cta(v-if='!hideActions && confirmationTarget')
+        BaseButton(
+          variant='secondary',
+          size='sm',
+          @click='openConfirmationOperation'
+        )
+          template(#icon-left)
+            q-icon(name='open_in_new', size='16px')
+          | {{ $t('cooperative.listOfPaymentsWidget.openConfirmationOperationLabel', { app: confirmationTarget.label }) }}
 
     //- 6. Реквизиты (если не показаны выше в приоритетном блоке оплаты).
     section.pmt-drawer__section(v-if='!showPriorityIncomingPayment')
@@ -165,9 +180,11 @@ DetailsDrawer(
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
 import { BaseBadge, BaseBanner, BaseButton, DataRow, DetailsDrawer } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
+import { useDesktopStore } from 'src/entities/Desktop/model';
 import { PaymentDetails } from 'src/shared/ui';
 import { SetOrderPaidStatusButton } from 'src/features/Payment/SetStatus/ui/SetOrderPaidStatusButton';
 import { SetOrderRefundedStatusButton } from 'src/features/Payment/SetStatus/ui/SetOrderRefundedStatusButton';
@@ -201,13 +218,60 @@ const props = defineProps<{
   relatedSettlementPayment?: { id: string; isReturn: boolean; isPending: boolean } | null;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
   (e: 'reported', settlementHash?: string): void;
   (e: 'open-source', itemHash: string): void;
   (e: 'open-payment', paymentId: string): void;
   (e: 'proof-uploaded', row: IPaymentRow): void;
 }>();
+
+const route = useRoute();
+const router = useRouter();
+const desktop = useDesktopStore();
+
+interface ConfirmationLink {
+  app: string;
+  label: string;
+  operation_id: string;
+  page: string;
+  query?: Record<string, string>;
+}
+
+const confirmationSource = computed<ConfirmationLink | null>(() => {
+  const raw = props.payment?.confirmation as ConfirmationLink | null | undefined;
+  if (!raw?.app || !raw?.label || !raw?.page || !raw?.operation_id) return null;
+  return raw;
+});
+
+// Переход в приложение показывается только если маршрут установлен и доступен
+// пользователю по правам: ядро не содержит прямых ссылок на конкретный пакет.
+const confirmationTarget = computed<{ routeName: string; label: string; query: Record<string, string> } | null>(() => {
+  const source = confirmationSource.value;
+  if (!source) return null;
+  const routeName = `${source.app}-${source.page}`;
+  if (!router.hasRoute(routeName)) return null;
+  const targetRecord = router.getRoutes().find((r) => r.name === routeName);
+  if (!targetRecord || !desktop.isPageVisible(targetRecord.meta, source.app)) return null;
+  const query: Record<string, string> = {};
+  if (source.query && typeof source.query === 'object') {
+    for (const [k, v] of Object.entries(source.query)) {
+      if (typeof v === 'string') query[k] = v;
+    }
+  }
+  return { routeName, label: source.label, query };
+});
+
+function openConfirmationOperation(): void {
+  const target = confirmationTarget.value;
+  if (!target) return;
+  emit('update:modelValue', false);
+  void router.push({
+    name: target.routeName,
+    params: { coopname: route.params.coopname },
+    query: target.query,
+  });
+}
 
 const isIncoming = computed(() => props.payment?.direction === Zeus.PaymentDirection.INCOMING);
 
@@ -369,6 +433,11 @@ const showPriorityIncomingPayment = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
+}
+
+.pmt-drawer__confirmation-cta {
+  display: flex;
+  margin-top: var(--p-2);
 }
 
 .pmt-drawer__proofs {

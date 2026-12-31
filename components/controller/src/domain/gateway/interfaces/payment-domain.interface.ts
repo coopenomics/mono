@@ -5,5 +5,6 @@
  */
 export type {
   InnerPayment as PaymentDomainInterface,
+  InnerPaymentConfirmation as PaymentConfirmationDomainInterface,
   InnerPaymentDetails as PaymentDetailsDomainInterface,
 } from '@coopenomics/innercoop';

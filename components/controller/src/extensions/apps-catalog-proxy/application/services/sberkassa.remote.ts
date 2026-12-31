@@ -8,8 +8,61 @@ import {
   type InnerPage,
   type InnerPageRequest,
   type InnerPayment,
+  type InnerPaymentConfirmation,
   type InnerPaymentFilters,
 } from '@coopenomics/innercoop';
+import { EXTENSION_ROW_BY_PACKAGE } from './marketplace.remote';
+
+const PAGE_NAME_RE = /^[a-z][a-z0-9-]{0,47}$/;
+const QUERY_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
+const QUERY_KEYS_MAX = 8;
+const QUERY_VALUE_MAX = 256;
+
+function trimmedString(value: unknown, maxLen: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLen) : '';
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sanitizeQuery(raw: unknown): Record<string, string> | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const clean: Record<string, string> = {};
+  let count = 0;
+  for (const [key, val] of Object.entries(raw)) {
+    if (count >= QUERY_KEYS_MAX) break;
+    if (!QUERY_KEY_RE.test(key) || typeof val !== 'string' || val.length > QUERY_VALUE_MAX) continue;
+    clean[key] = val;
+    count++;
+  }
+  return count > 0 ? clean : undefined;
+}
+
+/**
+ * Проверить и нормализовать ссылку подтверждения от приложения каталога (13F-3):
+ * имя стола (`app`) жёстко задаётся ядром по пакету, чтобы приложение не могло
+ * указать чужой рабочий стол.
+ */
+function sanitizeConfirmation(packageId: string, raw: unknown): InnerPaymentConfirmation | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const app = EXTENSION_ROW_BY_PACKAGE[packageId];
+  const label = trimmedString(raw.label, 80);
+  const operationId = trimmedString(raw.operation_id, 128);
+  const page = trimmedString(raw.page, 48);
+  if (!app || !label || !operationId || !PAGE_NAME_RE.test(page)) return undefined;
+
+  const query = sanitizeQuery(raw.query);
+  const confirmedAt = trimmedString(raw.confirmed_at, 64) || undefined;
+  return {
+    app,
+    label,
+    operation_id: operationId,
+    page,
+    ...(query ? { query } : {}),
+    ...(confirmedAt ? { confirmed_at: confirmedAt } : {}),
+  };
+}
 
 /**
  * Порты ядра для «Сберкассы» в своём контейнере (вынос робота Сбер-платежей).
@@ -69,10 +122,10 @@ export class SberkassaRemote {
     if (port !== 'sberkassaPayments') {
       throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port, method });
     }
-    return this.dispatch(method, args);
+    return this.dispatch(packageId, method, args);
   }
 
-  private async dispatch(method: string, args: unknown[]): Promise<unknown> {
+  private async dispatch(packageId: string, method: string, args: unknown[]): Promise<unknown> {
     switch (method) {
       case 'findByHash':
         return revivePayment(await this.payments.findByHash(String(args[0] ?? '')));
@@ -81,14 +134,23 @@ export class SberkassaRemote {
           await this.payments.list((args[0] ?? {}) as InnerPaymentFilters, (args[1] ?? {}) as InnerPageRequest),
         );
       case 'update':
-        return revivePayment(
-          await this.payments.update(String(args[0] ?? ''), (args[1] ?? {}) as Partial<InnerPayment>),
-        );
+        return this.handleUpdate(packageId, args[0], args[1]);
       case 'notifyOrderStatus':
         return this.notifyOrderStatus(args[0]);
       default:
         throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port: 'sberkassaPayments', method });
     }
+  }
+
+  private async handleUpdate(packageId: string, idArg: unknown, rawPatch: unknown): Promise<unknown> {
+    const raw = (rawPatch ?? {}) as Partial<InnerPayment>;
+    const patch: Partial<InnerPayment> = { ...raw };
+    if ('confirmation' in raw) {
+      const clean = sanitizeConfirmation(packageId, raw.confirmation);
+      if (clean) patch.confirmation = clean;
+      else delete patch.confirmation;
+    }
+    return revivePayment(await this.payments.update(String(idArg ?? ''), patch));
   }
 
   /** Сигнал шлюзу ядра: платёж подтверждён банковской выпиской, провести зачисление. */

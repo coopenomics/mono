@@ -9240,6 +9240,8 @@ export type ValueTypes = {
 	message?:boolean | `@${string}`,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?:boolean | `@${string}`,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?:ValueTypes["PaymentConfirmation"],
 	/** Детали платежа */
 	payment_details?:ValueTypes["PaymentDetails"],
 	/** ID платежного метода */
@@ -12062,6 +12064,22 @@ sberpollUploadCertificate?: [{	data: ValueTypes["SberpollUploadCertificateInput"
 	/** Сумма платежа */
 	amount: number | Variable<any, string>
 };
+	["PaymentConfirmation"]: AliasType<{
+	/** Имя рабочего стола приложения каталога */
+	app?:boolean | `@${string}`,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?:boolean | `@${string}`,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label?:boolean | `@${string}`,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id?:boolean | `@${string}`,
+	/** Имя страницы приложения для перехода к операции */
+	page?:boolean | `@${string}`,
+	/** Параметры строки запроса при переходе к операции */
+	query?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaymentConfirmation']?: Omit<ValueTypes["PaymentConfirmation"], "...on PaymentConfirmation">
+}>;
 	["PaymentDetails"]: AliasType<{
 	/** Сумма платежа с учетом комиссии */
 	amount_plus_fee?:boolean | `@${string}`,
@@ -24022,6 +24040,8 @@ export type ResolverInputTypes = {
 	message?:boolean | `@${string}`,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?:boolean | `@${string}`,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?:ResolverInputTypes["PaymentConfirmation"],
 	/** Детали платежа */
 	payment_details?:ResolverInputTypes["PaymentDetails"],
 	/** ID платежного метода */
@@ -26745,6 +26765,21 @@ sberpollUploadCertificate?: [{	data: ResolverInputTypes["SberpollUploadCertifica
 	/** Сумма платежа */
 	amount: number
 };
+	["PaymentConfirmation"]: AliasType<{
+	/** Имя рабочего стола приложения каталога */
+	app?:boolean | `@${string}`,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?:boolean | `@${string}`,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label?:boolean | `@${string}`,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id?:boolean | `@${string}`,
+	/** Имя страницы приложения для перехода к операции */
+	page?:boolean | `@${string}`,
+	/** Параметры строки запроса при переходе к операции */
+	query?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["PaymentDetails"]: AliasType<{
 	/** Сумма платежа с учетом комиссии */
 	amount_plus_fee?:boolean | `@${string}`,
@@ -38277,6 +38312,8 @@ export type ModelTypes = {
 	message?: string | undefined | null,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?: string | undefined | null,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?: ModelTypes["PaymentConfirmation"] | undefined | null,
 	/** Детали платежа */
 	payment_details?: ModelTypes["PaymentDetails"] | undefined | null,
 	/** ID платежного метода */
@@ -41196,6 +41233,20 @@ export type ModelTypes = {
 ["PayWithheldTaxInput"]: {
 	/** Сумма платежа */
 	amount: number
+};
+	["PaymentConfirmation"]: {
+	/** Имя рабочего стола приложения каталога */
+	app: string,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?: string | undefined | null,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label: string,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id: string,
+	/** Имя страницы приложения для перехода к операции */
+	page: string,
+	/** Параметры строки запроса при переходе к операции */
+	query?: ModelTypes["JSON"] | undefined | null
 };
 	["PaymentDetails"]: {
 		/** Сумма платежа с учетом комиссии */
@@ -53291,6 +53342,8 @@ export type GraphQLTypes = {
 	message?: string | undefined | null,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?: string | undefined | null,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?: GraphQLTypes["PaymentConfirmation"] | undefined | null,
 	/** Детали платежа */
 	payment_details?: GraphQLTypes["PaymentDetails"] | undefined | null,
 	/** ID платежного метода */
@@ -56430,6 +56483,22 @@ export type GraphQLTypes = {
 ["PayWithheldTaxInput"]: {
 		/** Сумма платежа */
 	amount: number
+};
+	["PaymentConfirmation"]: {
+	__typename: "PaymentConfirmation",
+	/** Имя рабочего стола приложения каталога */
+	app: string,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?: string | undefined | null,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label: string,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id: string,
+	/** Имя страницы приложения для перехода к операции */
+	page: string,
+	/** Параметры строки запроса при переходе к операции */
+	query?: GraphQLTypes["JSON"] | undefined | null,
+	['...on PaymentConfirmation']: Omit<GraphQLTypes["PaymentConfirmation"], "...on PaymentConfirmation">
 };
 	["PaymentDetails"]: {
 	__typename: "PaymentDetails",

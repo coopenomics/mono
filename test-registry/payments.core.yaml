@@ -19,6 +19,11 @@ title: Платежи ядра — паевой платёж, статус, че
 # шлюзу об оплате расширения публикуют объектом: строкой JSON он
 # сериализовался дважды, и оплаченный взнос не зачислялся в цепи.
 
+# Правка 31.12.2026 (13F-3): добавлено необязательное JSONB-поле `confirmation`
+# на платеже (источник подтверждения от приложения каталога: app, label,
+# operation_id, page, query, confirmed_at) и отображение ссылки на банковскую
+# операцию в PaymentDetailsDrawer на неличных столах. Прежние случаи не менялись.
+
 sources:
   backend:
     - components/controller/src/extensions/yookassa/yookassa-extension.module.ts

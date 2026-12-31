@@ -3,7 +3,7 @@ import { BranchContract, SovietContract, WalletContract } from 'cooptypes';
 import { liveTable, registerLiveReload } from 'src/shared/lib/realtime';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSessionStore } from 'src/entities/Session';
-import { useInitExtensionsProcess } from './index';
+import { useInitExtensionsProcess, runRemotePass } from './index';
 
 let registered = false;
 
@@ -50,6 +50,9 @@ async function reloadDesktop(router: Router): Promise<void> {
   await desktop.loadDesktop();
   const appeared = desktop.currentDesktop?.workspaces.some((ws) => !before.has(ws.name));
   if (appeared) await useInitExtensionsProcess(router);
+  // Смена ролей и соглашений влияет на права страниц приложений каталога
+  // (например, снятие роли кассира закрывает «Сберкассу» без перезагрузки).
+  else await runRemotePass(router);
 }
 
 /**
