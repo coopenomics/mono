@@ -6,7 +6,7 @@
  * Прежние исключения со свободным текстом продолжают работать как раньше —
  * перенос на коды идёт постепенно и не должен ломать ответы по дороге.
  */
-import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { GraphQLError } from 'graphql';
 import { DomainError, HttpApiError, chainErrorCode, chainRefusalOf, portRefusalOf, rethrowChainError, validationMessage } from '@coopenomics/extension-kit';
 
@@ -101,6 +101,23 @@ describe('GraphQLExceptionFilter: коды отказов и перевод', ()
     expect(result.extensions.code).toBe(HttpStatus.BAD_REQUEST);
     expect(result.extensions.status).toBe(HttpStatus.BAD_REQUEST);
     expect(result.extensions.params).toBeUndefined();
+  });
+
+  it('HttpException шлюза портов ядра сохраняет код отказа и params (IntercoopError)', () => {
+    const exception = new HttpException(
+      {
+        code: 'INTERCOOP_RESOURCE_UNAVAILABLE',
+        message: 'Остаток недоступен',
+        params: { hold_id: 'hold-1', resource_key: 'item-1' },
+        retryable: false,
+      },
+      HttpStatus.CONFLICT,
+    );
+    const result = filter.catch(exception, gqlHost()) as GraphQLError;
+
+    expect(result.extensions.code).toBe('INTERCOOP_RESOURCE_UNAVAILABLE');
+    expect(result.extensions.status).toBe(HttpStatus.CONFLICT);
+    expect(result.extensions.params).toEqual({ hold_id: 'hold-1', resource_key: 'item-1' });
   });
 
   it('неоперационная HttpApiError — общее сообщение из словаря с общим кодом', () => {

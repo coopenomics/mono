@@ -232,7 +232,12 @@ export class ProbeDatabaseService implements OnModuleInit, OnModuleDestroy {
         'SELECT * FROM probe_holds WHERE hold_id = $1 FOR UPDATE',
         [input.hold_id],
       );
-      if (existing.rows.length > 0 && existing.rows[0].status === 'reserved') {
+      if (
+        existing.rows.length > 0
+        && (existing.rows[0].status === 'reserved' || existing.rows[0].status === 'committed')
+      ) {
+        // Повторный Reserve на тот же hold_id идемпотентен и никогда не списывает остаток дважды;
+        // зафиксированный резерв нельзя вернуть в reserved.
         await client.query('COMMIT');
         return {
           reserved: true,
@@ -420,16 +425,49 @@ export class ProbeDatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   async compensateHold(holdId: string, reasonCode: string, message: string): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO probe_holds (
-        hold_id, item_key, qty, role, status, route_nodes, route_length, compensated_reason
-      ) VALUES ($1, 'compensated', 0, 'initiator', 'compensated', '[]'::jsonb, 1, $2)
-      ON CONFLICT (hold_id) DO UPDATE SET
-        status = 'compensated',
-        compensated_reason = EXCLUDED.compensated_reason,
-        updated_at = NOW()`,
-      [holdId, `${reasonCode}: ${message}`],
-    );
+    const reason = `${reasonCode}: ${message}`;
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const holdRes = await client.query<ProbeHoldRow>(
+        'SELECT * FROM probe_holds WHERE hold_id = $1 FOR UPDATE',
+        [holdId],
+      );
+      const hold = holdRes.rows[0];
+      if (!hold) {
+        await client.query(
+          `INSERT INTO probe_holds (
+            hold_id, item_key, qty, role, status, route_nodes, route_length, compensated_reason
+          ) VALUES ($1, 'compensated', 0, 'initiator', 'compensated', '[]'::jsonb, 1, $2)`,
+          [holdId, reason],
+        );
+      } else if (hold.status !== 'committed') {
+        // Если приложение держало ещё не освобождённый цель-резерв, компенсация возвращает остаток так же,
+        // как release; released/compensated идемпотентно не трогают остаток повторно.
+        if (hold.status === 'reserved' && hold.role === 'target') {
+          await client.query(
+            `UPDATE probe_items
+             SET available_qty = available_qty + $1,
+                 reserved_qty = GREATEST(0, reserved_qty - $1),
+                 updated_at = NOW()
+             WHERE item_key = $2`,
+            [hold.qty, hold.item_key],
+          );
+        }
+        await client.query(
+          `UPDATE probe_holds
+           SET status = 'compensated', compensated_reason = $2, updated_at = NOW()
+           WHERE hold_id = $1`,
+          [holdId, reason],
+        );
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   async listHolds(): Promise<ProbeHoldRow[]> {

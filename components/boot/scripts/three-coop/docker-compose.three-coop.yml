@@ -89,7 +89,7 @@ services:
     command: ["postgres"]
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres!23!23
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
       POSTGRES_DB: coopa
       APPS_SUBNET: 10.221.0.0/24
     volumes:
@@ -204,7 +204,7 @@ services:
     command: ["postgres"]
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres!23!23
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
       POSTGRES_DB: coopc
       APPS_SUBNET: 10.222.0.0/24
     volumes:
@@ -319,7 +319,7 @@ services:
     command: ["postgres"]
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres!23!23
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
       POSTGRES_DB: coopb
       APPS_SUBNET: 10.223.0.0/24
     volumes:

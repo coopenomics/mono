@@ -122,32 +122,39 @@ function startProxy(route) {
         if (isSse) {
           res.flushHeaders();
           const sseChunks = [];
+          const auditEntry = {
+            timestamp: new Date().toISOString(),
+            target: route.targetName,
+            method: req.method,
+            url: req.url,
+            status: upRes.statusCode,
+            sse: true,
+            request_headers: {
+              'x-coop': req.headers['x-coop'] ?? null,
+              'x-chain': req.headers['x-chain'] ?? null,
+              'x-timestamp': req.headers['x-timestamp'] ?? null,
+              has_signature: Boolean(req.headers['x-signature']),
+            },
+            request_body: safeParseJson(reqBody),
+            response_body: '',
+          };
+          // Долгоживущий SSE-поток должен попадать в аудит сразу при открытии,
+          // а не только при штатном завершении — иначе активные соединения выпадают из проверки NFR10.
+          recordAudit(auditEntry);
           const unregister = registerStreamCloser(route.targetName, () => {
             upstream.destroy();
             res.destroy();
           });
           upRes.on('data', (chunk) => {
-            if (sseChunks.length < 32) sseChunks.push(chunk.toString('utf8'));
+            if (sseChunks.length < 32) {
+              sseChunks.push(chunk.toString('utf8'));
+              auditEntry.response_body = sseChunks.join('').slice(0, 8192);
+            }
             res.write(chunk);
           });
           upRes.on('end', () => {
             unregister();
-            recordAudit({
-              timestamp: new Date().toISOString(),
-              target: route.targetName,
-              method: req.method,
-              url: req.url,
-              status: upRes.statusCode,
-              sse: true,
-              request_headers: {
-                'x-coop': req.headers['x-coop'] ?? null,
-                'x-chain': req.headers['x-chain'] ?? null,
-                'x-timestamp': req.headers['x-timestamp'] ?? null,
-                has_signature: Boolean(req.headers['x-signature']),
-              },
-              request_body: safeParseJson(reqBody),
-              response_body: sseChunks.join('').slice(0, 8192),
-            });
+            auditEntry.status = upRes.statusCode;
             res.end();
           });
           req.on('close', () => {

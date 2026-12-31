@@ -92,6 +92,13 @@ export function makeSignedChainDoc(signer: string, privateKeyWif: string, fixedH
   }
 }
 
+/** Перцентиль по ближайшему рангу (p ∈ (0, 100]) — общий для замеров NFR1/NFR2/NFR3/NFR6. */
+export function percentile(values: number[], p: number): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
+  return sorted[idx] ?? 0
+}
+
 export async function waitUntil<T>(
   label: string,
   check: () => Promise<T | null | undefined | false>,

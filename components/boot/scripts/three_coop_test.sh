@@ -30,6 +30,8 @@ cd "$ROOT"
 
 tc_compose() {
   HOST_UID="$(id -u)" HOST_GID="$(id -g)" \
+  THREE_COOP_PG_PASSWORD="$PG_PASSWORD" \
+  THREE_COOP_SERVER_SECRET="$SERVER_SECRET" \
     docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" "$@"
 }
 

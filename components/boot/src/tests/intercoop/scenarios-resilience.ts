@@ -13,6 +13,7 @@ import { IntercoopContract } from 'cooptypes'
 import { generateRandomSHA256 } from '../../utils/randomHash'
 import {
   canonicalJcs,
+  percentile,
   sha256Hex,
   waitUntil,
   type ThreeCoopEnv,
@@ -21,24 +22,66 @@ import type { ThreeCoopRunContext } from './scenarios-core'
 
 const FORBIDDEN_PII_KEYS = new Set([
   'passport',
+  'passport_data',
   'passport_series',
   'passport_number',
+  'passport_issued_by',
+  'passport_issued_at',
+  'passport_code',
   'birthdate',
   'birth_date',
+  'birth_place',
   'phone',
+  'phone_number',
   'mobile_phone',
+  'email',
+  'e_mail',
   'snils',
+  'card_number',
+  'bank_card',
   'first_name',
   'last_name',
   'middle_name',
+  'patronymic',
   'full_address',
   'fact_address',
   'home_address',
   'individual_data',
+  'personal_data',
 ])
 
 function findForbiddenPiiPaths(value: unknown, prefix = '', acc: string[] = []): string[] {
-  if (!value || typeof value !== 'object') return acc
+  if (value === null || value === undefined) return acc
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed) return acc
+    try {
+      findForbiddenPiiPaths(JSON.parse(trimmed), prefix, acc)
+      return acc
+    }
+    catch {
+      // SSE-ответ traffic-tap: сканируем каждую строку data: как отдельный JSON-конверт
+    }
+    let parsedSseFrame = false
+    for (const line of trimmed.split(/\r?\n/)) {
+      const match = /^data:\s*(.*)$/.exec(line)
+      if (!match?.[1]) continue
+      try {
+        findForbiddenPiiPaths(JSON.parse(match[1]), `${prefix}.sse`, acc)
+        parsedSseFrame = true
+      }
+      catch {
+        // Не-JSON data-строка ниже проверяется текстовым шаблоном ключей
+      }
+    }
+    if (!parsedSseFrame) {
+      for (const key of FORBIDDEN_PII_KEYS) {
+        if (new RegExp(`"${key}"\\s*:`, 'i').test(trimmed)) acc.push(`${prefix}.${key}`)
+      }
+    }
+    return acc
+  }
+  if (typeof value !== 'object') return acc
   if (Array.isArray(value)) {
     value.forEach((item, idx) => findForbiddenPiiPaths(item, `${prefix}[${idx}]`, acc))
     return acc
@@ -53,14 +96,9 @@ function findForbiddenPiiPaths(value: unknown, prefix = '', acc: string[] = []):
   return acc
 }
 
-function percentile(values: number[], p: number): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
-  return sorted[idx] ?? 0
-}
-
 /** Сценарий 6: пауза coopc решением Совета → 0 % отказов, обход по A → B, затем возобновление. */
 export async function runScenario6PauseBypassAndResume(env: ThreeCoopEnv, ctx: ThreeCoopRunContext): Promise<void> {
+  const c = env.coop('coopc')
   const b = env.coop('coopb')
   const itemKey = `probe-bypass-${Date.now()}`
   await env.probe('coopb', 'POST', 'items', {
@@ -120,6 +158,33 @@ export async function runScenario6PauseBypassAndResume(env: ThreeCoopEnv, ctx: T
     })
     return r.federationLink?.status === 'ACTIVE'
   }, 20_000)
+
+  // После возобновления поток снова идёт через coopc (маршрут A → C)
+  const restoredItemKey = `probe-resume-c-${Date.now()}`
+  expect((await env.probe('coopc', 'POST', 'items', {
+    item_key: restoredItemKey,
+    origin_chain_id: c.chainId,
+    title: 'Позиция после возобновления coopc',
+    category: 'resume',
+    price_amount: '200.0000',
+    price_unit: 'RUB',
+    available_qty: 4,
+  })).status).toBe(200)
+  const restoredHoldId = `hold-resume-c-${Date.now()}`
+  const restoredRes = await env.probe('coopa', 'POST', 'reserve', {
+    hold_id: restoredHoldId,
+    target: { chain_id: c.chainId, account: 'coopc' },
+    resource_key: restoredItemKey,
+    qty: '1',
+    amount: { amount: '200.0000', unit: 'RUB' },
+  })
+  expect(restoredRes.status).toBe(200)
+  expect(restoredRes.data.route_length).toBe(1)
+  expect(restoredRes.data.route_nodes.map((n: any) => n.account)).toEqual(['coopa', 'coopc'])
+  expect((await env.probe('coopa', 'POST', 'release', {
+    hold_id: restoredHoldId,
+    reason: 'resume_cleanup',
+  })).status).toBe(200)
 }
 
 /** Сценарий 7: разрыв связи старше горизонта компактизации (410 Gone) → восстановление по снимку (0 потерь, NFR4). */
@@ -134,10 +199,12 @@ export async function runScenario7Compaction410AndSnapshot(env: ThreeCoopEnv, ct
 
   await env.tapSetFault('coopb', 'block')
   const lostCandidateKey = `probe-snapshot-recovery-${Date.now()}`
+  const gapKeys = Array.from({ length: 3 }, (_, i) =>
+    i === 2 ? lostCandidateKey : `probe-gap-${Date.now()}-${i}`)
   try {
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < gapKeys.length; i += 1) {
       const r = await env.probe('coopb', 'POST', 'items', {
-        item_key: i === 2 ? lostCandidateKey : `probe-gap-${Date.now()}-${i}`,
+        item_key: gapKeys[i],
         origin_chain_id: b.chainId,
         title: `Позиция после разрыва #${i + 1}`,
         category: 'recovery',
@@ -164,17 +231,24 @@ export async function runScenario7Compaction410AndSnapshot(env: ThreeCoopEnv, ct
     await env.tapSetFault('coopb', 'none')
   }
 
-  const recovered = await waitUntil('coopc recovered item and ran onSync.snapshot (NFR4)', async () => {
+  const recovered = await waitUntil('coopc recovered all items and ran onSync.snapshot (NFR4)', async () => {
     const [itemsRes, snapRes] = await Promise.all([
       env.probe('coopc', 'GET', 'items'),
       env.probe('coopc', 'GET', 'events?kind=onSync.snapshot'),
     ])
-    const item = (itemsRes.data.items as any[]).find(x => x.item_key === lostCandidateKey)
+    const items = itemsRes.data.items as any[]
+    const recoveredItems = gapKeys
+      .map(key => items.find(x => x.item_key === key))
     const snapEvents = snapRes.data.events as any[]
-    return item && snapEvents.length >= 1 ? { item, snapEvents } : null
+    const fullSnapshot = snapEvents
+      .find(e => Number(e.payload?.applied_count ?? 0) >= gapKeys.length)
+    return recoveredItems.every(Boolean) && fullSnapshot
+      ? { recoveredItems, snapEvents, fullSnapshot }
+      : null
   }, 45_000, 500)
-  expect(recovered.item.title).toBe('Позиция после разрыва #3')
+  expect(recovered.recoveredItems[2]?.title).toBe('Позиция после разрыва #3')
   expect(recovered.snapEvents.length).toBeGreaterThanOrEqual(1)
+  expect(Number(recovered.fullSnapshot.payload?.applied_count ?? 0)).toBeGreaterThanOrEqual(gapKeys.length)
 }
 
 /** Сценарий 8: DoS-нагрузка Reserve (50 активных HoldTicket, 60/мин, 5/10 мин → авто-degraded, NFR13). */
@@ -482,12 +556,13 @@ export async function runScenario9ClearingReconciliationAndExit(env: ThreeCoopEn
 export async function runScenario10SecurityAuditAndBenchmark(env: ThreeCoopEnv): Promise<void> {
   const audit = await env.tapGetAudit()
   expect(audit.count).toBeGreaterThan(10)
+  expect(audit.entries.some((entry: any) => entry.sse === true)).toBe(true)
   const piiViolations: string[] = []
   for (const entry of audit.entries) {
-    if (entry.request_body && typeof entry.request_body === 'object') {
+    if (entry.request_body !== null && entry.request_body !== undefined) {
       findForbiddenPiiPaths(entry.request_body, `${entry.target}:${entry.url}.req`, piiViolations)
     }
-    if (entry.response_body && typeof entry.response_body === 'object') {
+    if (entry.response_body !== null && entry.response_body !== undefined) {
       findForbiddenPiiPaths(entry.response_body, `${entry.target}:${entry.url}.res`, piiViolations)
     }
   }

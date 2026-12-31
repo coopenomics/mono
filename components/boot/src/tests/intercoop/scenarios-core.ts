@@ -12,6 +12,7 @@ import { expect } from 'vitest'
 import {
   buildSignedManifest,
   canonicalJcs,
+  percentile,
   sha256Hex,
   waitUntil,
   type ThreeCoopEnv,
@@ -28,12 +29,6 @@ export interface ThreeCoopRunContext {
   offerBtoA: string
   pinnedManifestHash: string
   statement1110Hash: string
-}
-
-function percentile(values: number[], p: number): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
-  return sorted[idx] ?? 0
 }
 
 async function seedPinnedManifestInPg(
@@ -239,6 +234,7 @@ export async function runScenario1MembershipAndAttestation(env: ThreeCoopEnv): P
 
 /** Сценарий 2: равная репликация в графе с циклом (0 петель), замер латентности (NFR1) и фильтр FR18. */
 export async function runScenario2ReplicationAndFilter(env: ThreeCoopEnv, ctx: ThreeCoopRunContext): Promise<void> {
+  const a = env.coop('coopa')
   const b = env.coop('coopb')
   const itemKey = `probe-item-nfr1-${Date.now()}`
   const pubRes = await env.probe('coopb', 'POST', 'items', {
@@ -258,12 +254,12 @@ export async function runScenario2ReplicationAndFilter(env: ThreeCoopEnv, ctx: T
       && (ra.data.items as any[]).some(x => x.item_key === itemKey)
   }, 15_000, 150)
 
-  // Прогретый замер NFR1 (< 1 с/переход, < 3 с на 2 перехода B → C → A)
+  // Прогретый замер NFR1 по маршруту A → C → B: < 1 с/переход и < 3 с на два перехода
   const warmItemKey = `probe-item-nfr1-warm-${Date.now()}`
   const warmPubAt = Date.now()
-  expect((await env.probe('coopb', 'POST', 'items', {
+  expect((await env.probe('coopa', 'POST', 'items', {
     item_key: warmItemKey,
-    origin_chain_id: b.chainId,
+    origin_chain_id: a.chainId,
     title: 'Масло кедровое (NFR1 warm)',
     category: 'restricted',
     price_amount: '750.0000',
@@ -277,8 +273,8 @@ export async function runScenario2ReplicationAndFilter(env: ThreeCoopEnv, ctx: T
   }, 5_000, 80)
   const warmHop1Ms = Date.now() - warmPubAt
 
-  await waitUntil('warm item on coopa', async () => {
-    const r = await env.probe('coopa', 'GET', 'items')
+  await waitUntil('warm item on coopb', async () => {
+    const r = await env.probe('coopb', 'GET', 'items')
     return (r.data.items as any[]).find(x => x.item_key === warmItemKey)
   }, 5_000, 80)
   const warmHop2Ms = Date.now() - warmPubAt
@@ -413,7 +409,13 @@ export async function runScenario3EndToEndThreeHop(env: ThreeCoopEnv, ctx: Three
     expect(myTransit.payload.fetched_doc_hash).toBe(stmt1110Hash)
 
     const targetEvents = (await env.probe('coopb', 'GET', 'events?kind=onRoute.commit')).data.events as any[]
-    expect(targetEvents.some(e => e.payload?.hold_id === winningHoldId)).toBe(true)
+    const targetCommitEvent = targetEvents.find(e => e.payload?.hold_id === winningHoldId)
+    expect(targetCommitEvent).toBeDefined()
+    const statement1110 = targetCommitEvent.payload?.statement_1110
+    expect(statement1110?.doc_hash).toBe(stmt1110Hash)
+    expect(statement1110?.signer).toBe('coopa')
+    expect(typeof statement1110?.public_key).toBe('string')
+    expect(typeof statement1110?.signed_hash).toBe('string')
 
     const cmdRes = await env.probe('coopa', 'POST', 'command', {
       command_id: `cmd-3hop-${Date.now()}`,
@@ -539,4 +541,13 @@ export async function runScenario5HoldExpiredCompensation(env: ThreeCoopEnv): Pr
   }, 15_000)
   expect(compEvent.payload.reason_code).toBe('INTERCOOP_HOLD_EXPIRED')
   expect(compEvent.payload.share_contribution_refunded).toBe(true)
+
+  // Компенсация вперёд доходит до цели и освобождает временный резерв цели (NFR6)
+  const targetComp = await waitUntil('compensate hook executed on coopb', async () => {
+    const evs = (await env.probe('coopb', 'GET', 'events?kind=onRoute.compensate')).data.events as any[]
+    return evs.find(e => e.payload?.hold_id === holdId)
+  }, 15_000)
+  expect(targetComp.payload.reason_code).toBe('INTERCOOP_HOLD_EXPIRED')
+  const itemsAfter = (await env.probe('coopb', 'GET', 'items')).data.items as any[]
+  expect(itemsAfter.find(x => x.item_key === itemKey)?.available_qty).toBe(3)
 }
