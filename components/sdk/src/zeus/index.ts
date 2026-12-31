@@ -2485,18 +2485,6 @@ export type ValueTypes = {
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string | Variable<any, string>
 };
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Назначение платежа */
-	memo: string | Variable<any, string>,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string | Variable<any, string>,
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string | Variable<any, string>
-};
 	["BillingResult"]: AliasType<{
 	paymentHash?:boolean | `@${string}`,
 	transactionId?:boolean | `@${string}`,
@@ -10775,7 +10763,6 @@ assignRole?: [{	data: ValueTypes["RoleAssignmentInput"] | Variable<any, string>}
 authorizeDecision?: [{	data: ValueTypes["AuthorizeDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 authorizeForceRecovery?: [{	data: ValueTypes["AuthorizeForceRecoveryInput"] | Variable<any, string>},ValueTypes["ForceRecoveryAuthorization"]],
 billingConvert?: [{	input: ValueTypes["BillingConvertInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
-billingPay?: [{	input: ValueTypes["BillingPayInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string | Variable<any, string>,	username: string | Variable<any, string>},boolean | `@${string}`],
 capitalAddAuthor?: [{	data: ValueTypes["AddAuthorInput"] | Variable<any, string>},ValueTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ValueTypes["CapitalFavoriteInput"] | Variable<any, string>},ValueTypes["CapitalFavorite"]],
@@ -17475,18 +17462,6 @@ export type ResolverInputTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: ResolverInputTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -25527,7 +25502,6 @@ assignRole?: [{	data: ResolverInputTypes["RoleAssignmentInput"]},ResolverInputTy
 authorizeDecision?: [{	data: ResolverInputTypes["AuthorizeDecisionInput"]},ResolverInputTypes["Transaction"]],
 authorizeForceRecovery?: [{	data: ResolverInputTypes["AuthorizeForceRecoveryInput"]},ResolverInputTypes["ForceRecoveryAuthorization"]],
 billingConvert?: [{	input: ResolverInputTypes["BillingConvertInput"]},ResolverInputTypes["BillingResult"]],
-billingPay?: [{	input: ResolverInputTypes["BillingPayInput"]},ResolverInputTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string,	username: string},boolean | `@${string}`],
 capitalAddAuthor?: [{	data: ResolverInputTypes["AddAuthorInput"]},ResolverInputTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ResolverInputTypes["CapitalFavoriteInput"]},ResolverInputTypes["CapitalFavorite"]],
@@ -32003,18 +31977,6 @@ export type ModelTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: ModelTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -39759,7 +39721,6 @@ export type ModelTypes = {
 	/** Конвертация паевого взноса пайщика в членский на биллинг-кошелёк (operation o.bil.fund). Принимает подписанное пайщиком заявление 1095.BillingConversionStatement. */
 	billingConvert: ModelTypes["BillingResult"],
 	/** Списание стоимости подписок с биллинг-кошелька пайщика в инфраструктурный кошелёк кооператива (operation o.bil.pay). Идемпотентно по payment_hash. */
-	billingPay: ModelTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
 	/** Добавление автора проекта в CAPITAL контракте */
@@ -46571,18 +46532,6 @@ export type GraphQLTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: GraphQLTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-		/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -54886,7 +54835,6 @@ export type GraphQLTypes = {
 	/** Конвертация паевого взноса пайщика в членский на биллинг-кошелёк (operation o.bil.fund). Принимает подписанное пайщиком заявление 1095.BillingConversionStatement. */
 	billingConvert: GraphQLTypes["BillingResult"],
 	/** Списание стоимости подписок с биллинг-кошелька пайщика в инфраструктурный кошелёк кооператива (operation o.bil.pay). Идемпотентно по payment_hash. */
-	billingPay: GraphQLTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
 	/** Добавление автора проекта в CAPITAL контракте */
@@ -61836,7 +61784,6 @@ type ZEUS_VARIABLES = {
 	["BillingConversionStatementSignedDocumentInput"]: ValueTypes["BillingConversionStatementSignedDocumentInput"];
 	["BillingConversionStatementSignedMetaDocumentInput"]: ValueTypes["BillingConversionStatementSignedMetaDocumentInput"];
 	["BillingConvertInput"]: ValueTypes["BillingConvertInput"];
-	["BillingPayInput"]: ValueTypes["BillingPayInput"];
 	["BranchEstablishmentDecisionGenerateDocumentInput"]: ValueTypes["BranchEstablishmentDecisionGenerateDocumentInput"];
 	["BuhotchSignerType"]: ValueTypes["BuhotchSignerType"];
 	["CalculateVotesInput"]: ValueTypes["CalculateVotesInput"];

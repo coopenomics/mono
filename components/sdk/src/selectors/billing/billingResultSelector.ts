@@ -2,8 +2,8 @@ import type { MakeAllFieldsRequired } from '../../utils/MakeAllFieldsRequired'
 import { type ModelTypes, Selector, type ValueTypes } from '../../zeus/index'
 
 /**
- * Селектор BillingResult — ответ мутаций billingConvert / billingPay.
- * transactionId — id транзакции в чейне; paymentHash — для billingPay (идентификатор платежа).
+ * Селектор BillingResult — ответ мутации billingConvert.
+ * transactionId — id транзакции в чейне; paymentHash оставлен для совместимости.
  */
 export const rawBillingResultSelector = {
   transactionId: true,
