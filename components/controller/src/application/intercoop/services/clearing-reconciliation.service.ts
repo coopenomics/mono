@@ -484,6 +484,7 @@ export class ClearingReconciliationService {
     const edgeKey = this.normalizeHex64(input.edgeKey, IntercoopErrorCode.INTERCOOP_LINK_NOT_FOUND, 'edgeKey');
     const processHash = this.normalizeHex64(input.processHash, IntercoopErrorCode.INTERCOOP_INVALID_OP_REF, 'processHash');
     const link = await this.requireLink(edgeKey);
+    await this.assertNoIntegrityMismatch(edgeKey);
 
     if (link.status !== IntercoopLinkStatus.ACTIVE) {
       throw new IntercoopError(

@@ -569,9 +569,16 @@ describe('ClearingReconciliationService, IntercoopClearingController & FEDERATIO
       }),
     );
 
-    // Закрытие периода жёстко заблокировано
+    // Закрытие периода и новое клиринговое финансирование жёстко заблокированы
     await expect(
       h.service.initiatePeriodReconciliation({ edgeKey: EDGE_KEY, periodId: '2026-12' }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH });
+    await expect(
+      h.service.fundClearing({
+        edgeKey: EDGE_KEY,
+        amount: { amount: '100.0000', unit: 'RUB' },
+        processHash: 'd'.repeat(64),
+      }),
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH });
 
     // Входящий POST /intercoop/clearing/reconcile также отклоняется
