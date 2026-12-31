@@ -295,12 +295,12 @@ describe('wallet::users / ledger2::migrate3 — edge cases (live blockchain)', (
   }
 
   async function signProgram(program_id: number): Promise<string> {
-    const doc_hash = generateRandomSHA256()
+    const document = signedDocument(generateRandomSHA256())
     const data: WalletContract.Actions.SignAgreement.ISignAgreement = {
       coopname: COOP,
       username: TEST_USERNAME,
       program_id,
-      document: signedDocument(doc_hash),
+      document,
       draft_id: draftIdOf(program_id),
     }
     await bc.api.transact({
@@ -311,7 +311,7 @@ describe('wallet::users / ledger2::migrate3 — edge cases (live blockchain)', (
         data,
       }],
     }, txOpts())
-    return doc_hash
+    return document.hash
   }
 
   it('wallet::signagree повторно с тем же program_id обновляет doc_hash, не дублирует', async () => {
