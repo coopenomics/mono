@@ -29,7 +29,7 @@ RUN node -e ' \
 ' && npm install --no-audit --no-fund --legacy-peer-deps
 
 COPY src ./src
-RUN npm run build && rm -rf src tsconfig.json vendor
+RUN npm run build && node -e "require('./dist/app.module.js')" && rm -rf src tsconfig.json vendor
 
 ENV NODE_ENV=production
 EXPOSE 3011
