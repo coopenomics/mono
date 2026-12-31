@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url'
 import axios from 'axios'
 import { Client } from 'pg'
 import { PrivateKey } from 'eosjs/dist/eosjs-key-conversions'
-import { Generator, PostgresFactoryStorage } from '@coopenomics/docs-factory'
 import { IntercoopContract, RegistratorContract, SovietContract } from 'cooptypes'
 import Blockchain from '../../blockchain'
 import { signProgramAgreement } from '../../init/sign-program-agreement'
@@ -492,36 +491,32 @@ export class ThreeCoopEnv {
     }
   }
 
-  /** Сохраняет черновик Заявления 1110 в `PgFactoryStorage` узла, чтобы `Commit` подписал его `countersignAsCoop`. */
+  /** Сохраняет черновик Заявления 1110 в `factory_documents` узла, чтобы `Commit` подписал его `countersignAsCoop`. */
   async storeStatement1110Draft(coopName: CoopName, holdId: string, itemKey: string): Promise<string> {
-    const node = this.coop(coopName)
-    process.env.BLOCKCHAIN_RPC = node.rpcUrlHost
     const html = `<article><h1>Заявление 1110 на межкооперативный заказ</h1><p>Резерв: ${holdId}</p><p>Позиция: ${itemKey}</p></article>`
     const htmlBuf = Buffer.from(html, 'utf8')
     const docHash = sha256Hex(htmlBuf)
-    const storage = new PostgresFactoryStorage({
-      host: '127.0.0.1',
-      port: node.pgPort,
-      user: 'postgres',
-      password: this.state.pg_password,
-      database: coopName,
-    })
-    const generator = new Generator()
-    await generator.connect(storage)
-    await storage.saveDocument({
-      hash: docHash.toUpperCase(),
-      meta_key: `intercoop:1110:${holdId}`,
-      full_title: `Заявление 1110 (${holdId})`,
-      html,
-      meta: {
-        title: `Заявление 1110 (${holdId})`,
-        registry_id: 1110,
-        coopname: coopName,
-        hold_id: holdId,
-        item_key: itemKey,
-      } as any,
-      binary: new Uint8Array(htmlBuf),
-    })
+    const metaKey = `intercoop:1110:${holdId}`
+    const fullTitle = `Заявление 1110 (${holdId})`
+    const meta = {
+      title: fullTitle,
+      registry_id: 1110,
+      coopname: coopName,
+      hold_id: holdId,
+      item_key: itemKey,
+    }
+    await this.queryPg(
+      coopName,
+      `INSERT INTO factory_documents (hash, meta_key, registry_id, block_num, full_title, html, meta, binary)
+       VALUES ($1, $2, $3, NULL, $4, $5, $6::jsonb, $7)
+       ON CONFLICT (hash, meta_key) DO UPDATE SET
+         full_title = EXCLUDED.full_title,
+         html = EXCLUDED.html,
+         meta = EXCLUDED.meta,
+         binary = EXCLUDED.binary,
+         updated_at = NOW()`,
+      [docHash.toUpperCase(), metaKey, 1110, fullTitle, html, JSON.stringify(meta), htmlBuf],
+    )
     return docHash
   }
 
