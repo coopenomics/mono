@@ -81,6 +81,16 @@ export class GraphQLExceptionFilter implements GqlExceptionFilter {
     } else if (exception instanceof HttpException) {
       const response = exception.getResponse();
 
+      if (typeof response === 'object' && response !== null) {
+        const resObj = response as Record<string, unknown>;
+        if (typeof resObj.code === 'string' && resObj.code.length > 0) {
+          errorCode = resObj.code;
+        }
+        if (resObj.params && typeof resObj.params === 'object' && !Array.isArray(resObj.params)) {
+          errorParams = resObj.params as DomainErrorParamsLike;
+        }
+      }
+
       if (typeof response === 'object' && response['message']) {
         message = Array.isArray(response['message']) ? response['message'].join(', ') : response['message'];
       } else {

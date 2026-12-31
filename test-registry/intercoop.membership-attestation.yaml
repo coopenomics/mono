@@ -7,9 +7,9 @@ title: Ядро контроллера Федерации v4.0 — БД, кри�
 # MultiChainReadClient, локальная проверка манифеста CompatibilityManifestService,
 # discovery /.well-known и управление жизненным циклом связи.
 #
-# Правка 31.12.2026 (99D-7): в intercoop-storage.repositories.ts и intercoop-redis.stores.ts
-# добавлены методы двухфазного резерва и sliding-window DoS-лимита; аутентификация и
-# аттестация не менялись, новые случаи ведёт test-registry/intercoop.two-phase-reserve.yaml.
+# Правка 31.12.2026 (99D-11): сквозные проверки аутентификации, манифестов ANO_SIGNED/PINNED_CUSTOM,
+# взаимного членства в 1 и 2 подсетях, авто-degraded/active, /metrics (NFR20), изоляции контейнеров (NFR11)
+# и аудита трафика (NFR10) переведены на внешний слой three-coop (components/boot/src/tests/intercoop.test.ts).
 
 sources:
   backend:
@@ -30,9 +30,8 @@ cases:
     expect: >
       Запрос принят, ключи кэшированы в Redis на 5 минут, прикреплён AuthenticatedIntercoopPeer.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.auth.side.01
     level: backend
@@ -42,9 +41,8 @@ cases:
     expect: >
       Срабатывает fallback на разрешение active, запрос проходит проверку.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.auth.side.02
     level: backend
@@ -54,9 +52,8 @@ cases:
     expect: >
       Выполняется одно принудительное обновление ключей из MultiChainReadClient и запрос принимается.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.auth.break.01
     level: backend
@@ -66,9 +63,8 @@ cases:
     expect: >
       Отказ 401 INTERCOOP_SIGNATURE_EXPIRED.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.auth.break.02
     level: backend
@@ -78,9 +74,8 @@ cases:
     expect: >
       Отказ 401 INTERCOOP_REPLAY_DETECTED через Redis SET EX 360 NX.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.auth.break.03
     level: backend
@@ -91,9 +86,8 @@ cases:
     expect: >
       С одним ключом порог не покрывается, fallback на active не обходит мультиподпись — запрос отклоняется.
     test: components/controller/tests/unit/intercoop/intercoop-auth.guard.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.manifest.happy.01
     level: backend
@@ -103,9 +97,8 @@ cases:
     expect: >
       Локальная проверка sha256(JCS(manifest)) и подписи проходит, манифест отдаётся через GET /intercoop/manifest.
     test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.manifest.break.01
     level: backend
@@ -115,9 +108,8 @@ cases:
     expect: >
       Отказ INTERCOOP_MANIFEST_MISMATCH или INTERCOOP_INVALID_SIGNATURE.
     test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.manifest.side.01
     level: backend
@@ -127,9 +119,8 @@ cases:
     expect: >
       При совпадении сохраняется в intercoop_manifest_cache, при расхождении отказ INTERCOOP_MANIFEST_MISMATCH.
     test: components/controller/tests/unit/intercoop/compatibility-manifest.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.attestation.side.01
     level: backend
@@ -139,9 +130,8 @@ cases:
     expect: >
       Автоматический перевод в degraded (intercoop::setdegraded) с уведомлением председателя и автовозврат в active.
     test: components/controller/tests/unit/intercoop/discovery-attestation.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.readclient.break.01
     level: backend
@@ -151,9 +141,8 @@ cases:
     expect: >
       MultiChainReadClient.getLinkRow возвращает null после проверки полного 256-битного равенства.
     test: components/controller/tests/unit/intercoop/discovery-attestation.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.sync.side.01
     level: backend
@@ -163,9 +152,8 @@ cases:
     expect: >
       Проекция intercoop_links помечается absent (CLOSED) по link_id цепи, версии для форка сохраняются.
     test: components/controller/tests/unit/intercoop/intercoop-link-sync.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.protocol.happy.01
     level: backend
@@ -175,6 +163,17 @@ cases:
     expect: >
       Ответы проходят строгую валидацию Zod/OpenAPI v1, ПДн отклоняются, p95 проверки подписи и манифеста < 50 мс.
     test: components/controller/tests/unit/intercoop/intercoop-controllers-and-nfr3.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.security.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Аудит перехваченного межузлового трафика (traffic-tap) и проверка сетевой/секретной изоляции
+      контейнеров @coopenomics/intercoop-probe на стенде three-coop.
+    expect: >
+      0 анкетных полей ПДн в межузловом трафике (NFR10), 0 секретов в окружении контейнеров
+      и 0 прямых сетевых соединений к чужим узлам (NFR11), 7 метрик intercoop_* на /metrics (NFR20).
+    test: components/boot/src/tests/intercoop.test.ts
+    status: written

@@ -579,7 +579,9 @@ export class FederationResolver {
   ): Promise<FederationActionResultDTO> {
     const edgeKey = data.edgeKey.trim().toLowerCase();
     const link = await this.requireLink(edgeKey);
-    const evaluated = await this.discoveryService.evaluateAndSyncLinkHealth(link);
+    const evaluated = await this.discoveryService.evaluateAndSyncLinkHealth(link, Date.now(), {
+      forceRefreshManifest: true,
+    });
     return {
       edgeKey,
       status: evaluated.next_status,

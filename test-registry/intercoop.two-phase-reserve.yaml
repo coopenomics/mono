@@ -28,9 +28,8 @@ cases:
       HoldTicket подписан всеми тремя узлами, countersignAsCoop вызывается для Заявления 1110,
       транзитный proof передаётся на целевой узел, записи intercoop_holds переходят в COMMITTED.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "сквозная проверка между узлами в Эпике 9 (99D-11)"
 
   - id: intercoop.reserve.break.01
     level: backend
@@ -42,9 +41,8 @@ cases:
       Ровно одна заявка получает HoldTicket, вторая получает INTERCOOP_RESOURCE_UNAVAILABLE,
       временные записи проигравшей заявки немедленно удаляются на всех узлах.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "нагрузочный тест 20 параллельных заявок на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.reserve.side.01
     level: backend
@@ -56,9 +54,8 @@ cases:
       Промежуточные резервы на отклонённой ветке снимаются (включая best-effort release при таймауте),
       инициатор автоматически резервирует через альтернативный маршрут A → C2 → B.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.reserve.side.02
     level: backend
@@ -70,9 +67,8 @@ cases:
       Повторный Reserve возвращает сохранённый HoldTicket, повторный Commit возвращает сохранённый
       результат без повторного countersignAsCoop/хука, Release на COMMITTED отклоняется INTERCOOP_HOLD_ALREADY_FINALIZED.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.reserve.side.03
     level: backend
@@ -84,9 +80,8 @@ cases:
       Cron переводит просроченные записи в EXPIRED и вызывает onRoute('release'), при INTERCOOP_HOLD_EXPIRED
       запускается onRoute('compensate') на инициаторе и транзите с уведомлением пайщика через NOTIFICATION_PORT.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.command.happy.01
     level: backend
@@ -98,9 +93,8 @@ cases:
       Ответ целевого узла подписан его ключом (_signature) и принимается инициатором;
       подменённый ответ отклоняется INTERCOOP_INVALID_SIGNATURE.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.reserve.side.04
     level: backend
@@ -117,9 +111,8 @@ cases:
       и committed=false отклоняются, повторный Commit переиспользует statement_1110, таймаут хука освобождает
       ресурс, а каскадный откат Фазы 1 очищает запись для повторного маршрута с тем же hold_id.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "сквозная защита маршрута проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.dos.break.01
     level: backend
@@ -132,6 +125,5 @@ cases:
       markLinkDegraded с уведомлением председателя; медленный onRoute('reserve') > 500 мс отклоняется
       INTERCOOP_HOOK_TIMEOUT, лишние поля и анкетные ПДн отклоняются до обработки.
     test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "нагрузочная проверка на стенде three-coop в Эпике 9 (99D-11)"

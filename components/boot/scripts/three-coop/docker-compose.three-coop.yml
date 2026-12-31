@@ -1,0 +1,476 @@
+# Сквозной стенд Федерации v4.0 из трёх независимых кооперативов в двух подсетях COOPOS (99D-11).
+#
+# Топология:
+#   - Подсеть 1 COOPOS (node-subnet1):
+#       * coopa (крайний кооператив-потребитель/поставщик)
+#       * coopc (системный/транзитный кооператив с SOVIET_ROBOT_PORT)
+#   - Подсеть 2 COOPOS (node-subnet2, отдельный genesis.json → другой chain_id):
+#       * coopb (крайний кооператив-поставщик/потребитель в другой подсети)
+#   - traffic-tap: прозрачный HTTP/SSE-прокси аудита трафика (NFR10) + зеркало манифеста АНО.
+#   - Три строго изолированных internal-сети приложений (three_coop_coop{a,c,b}_apps):
+#     контейнеры intercoop-probe не имеют маршрута к чужим узлам и в интернет (NFR11).
+
+services:
+  # ── Подсеть 1 COOPOS (coopa + coopc) ───────────────────────────────────────
+  node-subnet1:
+    image: dicoop/blockchain:latest
+    ports:
+      - "127.0.0.1:18881:8888"
+      - "127.0.0.1:18071:8070"
+    volumes:
+      - ../../../../.three-coop/subnet1/data:/mnt/dev/data
+      - ../../../../.three-coop/subnet1/wallet:/root/eosio-wallet
+      - ../../../contracts/build/contracts:/contracts:ro
+      - ../../../../.three-coop/subnet1/config:/mnt/dev/config
+    command: >
+      /bin/bash -c "/usr/local/bin/nodeos -d /mnt/dev/data --config-dir /mnt/dev/config --genesis-json /mnt/dev/config/genesis.json"
+    networks:
+      federation:
+        aliases: [node-subnet1]
+      coopa_net:
+        aliases: [node]
+      coopc_net:
+        aliases: [node]
+
+  # ── Подсеть 2 COOPOS (coopb, независимый chain_id) ─────────────────────────
+  node-subnet2:
+    image: dicoop/blockchain:latest
+    ports:
+      - "127.0.0.1:18882:8888"
+      - "127.0.0.1:18072:8070"
+    volumes:
+      - ../../../../.three-coop/subnet2/data:/mnt/dev/data
+      - ../../../../.three-coop/subnet2/wallet:/root/eosio-wallet
+      - ../../../contracts/build/contracts:/contracts:ro
+      - ../../../../.three-coop/subnet2/config:/mnt/dev/config
+    command: >
+      /bin/bash -c "/usr/local/bin/nodeos -d /mnt/dev/data --config-dir /mnt/dev/config --genesis-json /mnt/dev/config/genesis.json"
+    networks:
+      federation:
+        aliases: [node-subnet2]
+      coopb_net:
+        aliases: [node]
+
+  # ── S3-хранилище файлов (один инстанс с разными бакетами coop-coopa/coopc/coopb) ──
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    networks:
+      coopa_net:
+        aliases: [minio]
+      coopc_net:
+        aliases: [minio]
+      coopb_net:
+        aliases: [minio]
+
+  # ── Прокси перехвата межузлового трафика (NFR10) + зеркало манифеста ───────
+  traffic-tap:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    entrypoint: ["node", "/tap/traffic-tap.mjs"]
+    volumes:
+      - ./traffic-tap.mjs:/tap/traffic-tap.mjs:ro
+    ports:
+      - "127.0.0.1:19110:9110"
+      - "127.0.0.1:19199:9199"
+    networks:
+      federation:
+        aliases: [traffic-tap]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # КООПЕРАТИВ A (coopa — Подсеть 1)
+  # ═══════════════════════════════════════════════════════════════════════════
+  coopa-pg:
+    image: postgres:18
+    entrypoint: ["/bin/sh", "/usr/local/bin/apps-hba-entrypoint.sh"]
+    command: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
+      POSTGRES_DB: coopa
+      APPS_SUBNET: 10.221.0.0/24
+    volumes:
+      - ../../../../infra/postgres/apps-hba-entrypoint.sh:/usr/local/bin/apps-hba-entrypoint.sh:ro
+    ports:
+      - "127.0.0.1:15501:5432"
+    networks:
+      coopa_net:
+        aliases: [postgres, core-db]
+      coopa_apps:
+        aliases: [apps-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d coopa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  coopa-redis:
+    image: redis:latest
+    networks:
+      coopa_net:
+        aliases: [monoredis]
+      coopa_apps:
+        aliases: [apps-redis]
+
+  coopa-parser2:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: >
+      components/controller/node_modules/.bin/parser2
+      start --config /app/.three-coop/parser2.coopa.yaml
+    depends_on:
+      - node-subnet1
+      - coopa-redis
+    networks:
+      - coopa_net
+
+  coopa-coopback:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    env_file:
+      - ../../../../.three-coop/env/coopa.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: pnpm --filter @coopenomics/controller run start
+    ports:
+      - "127.0.0.1:12991:2998"
+    secrets:
+      - coop_cert_key
+      - coop_vault_key
+      - coop_pg_app_password
+      - authentik_webhook_token
+      - auth_v2_session_binding_secret
+      - authentik_bootstrap_token
+    depends_on:
+      coopa-pg:
+        condition: service_healthy
+      coopa-redis:
+        condition: service_started
+    networks:
+      coopa_net:
+        aliases: [coopback]
+      federation:
+        aliases: [coopa-coopback]
+
+  coopa-core-ports:
+    image: nginx:alpine
+    volumes:
+      - ../../../../infra/coopid/nginx/core-ports.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      coopa_net: {}
+      coopa_apps:
+        aliases: [core-ports]
+
+  coopa-orchestrator:
+    image: orchestrator
+    env_file:
+      - ../../../../.three-coop/env/coopa-orch.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /app
+    command: pnpm --filter @coopenomics/orchestrator run start
+    ports:
+      - "127.0.0.1:14101:4000"
+    depends_on:
+      coopa-pg:
+        condition: service_healthy
+      coopa-coopback:
+        condition: service_started
+    networks:
+      coopa_net:
+        aliases: [orchestrator]
+      coopa_apps: {}
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # КООПЕРАТИВ C (coopc — Подсеть 1, системный/транзитный с SOVIET_ROBOT_PORT)
+  # ═══════════════════════════════════════════════════════════════════════════
+  coopc-pg:
+    image: postgres:18
+    entrypoint: ["/bin/sh", "/usr/local/bin/apps-hba-entrypoint.sh"]
+    command: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
+      POSTGRES_DB: coopc
+      APPS_SUBNET: 10.222.0.0/24
+    volumes:
+      - ../../../../infra/postgres/apps-hba-entrypoint.sh:/usr/local/bin/apps-hba-entrypoint.sh:ro
+    ports:
+      - "127.0.0.1:15502:5432"
+    networks:
+      coopc_net:
+        aliases: [postgres, core-db]
+      coopc_apps:
+        aliases: [apps-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d coopc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  coopc-redis:
+    image: redis:latest
+    networks:
+      coopc_net:
+        aliases: [monoredis]
+      coopc_apps:
+        aliases: [apps-redis]
+
+  coopc-parser2:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: >
+      components/controller/node_modules/.bin/parser2
+      start --config /app/.three-coop/parser2.coopc.yaml
+    depends_on:
+      - node-subnet1
+      - coopc-redis
+    networks:
+      - coopc_net
+
+  coopc-coopback:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    env_file:
+      - ../../../../.three-coop/env/coopc.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: pnpm --filter @coopenomics/controller run start
+    ports:
+      - "127.0.0.1:12992:2998"
+    secrets:
+      - coop_cert_key
+      - coop_vault_key
+      - coop_pg_app_password
+      - authentik_webhook_token
+      - auth_v2_session_binding_secret
+      - authentik_bootstrap_token
+    depends_on:
+      coopc-pg:
+        condition: service_healthy
+      coopc-redis:
+        condition: service_started
+    networks:
+      coopc_net:
+        aliases: [coopback]
+      federation:
+        aliases: [coopc-coopback]
+
+  coopc-core-ports:
+    image: nginx:alpine
+    volumes:
+      - ../../../../infra/coopid/nginx/core-ports.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      coopc_net: {}
+      coopc_apps:
+        aliases: [core-ports]
+
+  coopc-orchestrator:
+    image: orchestrator
+    env_file:
+      - ../../../../.three-coop/env/coopc-orch.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /app
+    command: pnpm --filter @coopenomics/orchestrator run start
+    ports:
+      - "127.0.0.1:14102:4000"
+    depends_on:
+      coopc-pg:
+        condition: service_healthy
+      coopc-coopback:
+        condition: service_started
+    networks:
+      coopc_net:
+        aliases: [orchestrator]
+      coopc_apps: {}
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # КООПЕРАТИВ B (coopb — Подсеть 2, отдельный блокчейн COOPOS)
+  # ═══════════════════════════════════════════════════════════════════════════
+  coopb-pg:
+    image: postgres:18
+    entrypoint: ["/bin/sh", "/usr/local/bin/apps-hba-entrypoint.sh"]
+    command: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${THREE_COOP_PG_PASSWORD:-postgres!23!23}"
+      POSTGRES_DB: coopb
+      APPS_SUBNET: 10.223.0.0/24
+    volumes:
+      - ../../../../infra/postgres/apps-hba-entrypoint.sh:/usr/local/bin/apps-hba-entrypoint.sh:ro
+    ports:
+      - "127.0.0.1:15503:5432"
+    networks:
+      coopb_net:
+        aliases: [postgres, core-db]
+      coopb_apps:
+        aliases: [apps-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d coopb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  coopb-redis:
+    image: redis:latest
+    networks:
+      coopb_net:
+        aliases: [monoredis]
+      coopb_apps:
+        aliases: [apps-redis]
+
+  coopb-parser2:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: >
+      components/controller/node_modules/.bin/parser2
+      start --config /app/.three-coop/parser2.coopb.yaml
+    depends_on:
+      - node-subnet2
+      - coopb-redis
+    networks:
+      - coopb_net
+
+  coopb-coopback:
+    image: coopback
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    env_file:
+      - ../../../../.three-coop/env/coopb.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+    working_dir: /app
+    command: pnpm --filter @coopenomics/controller run start
+    ports:
+      - "127.0.0.1:12993:2998"
+    secrets:
+      - coop_cert_key
+      - coop_vault_key
+      - coop_pg_app_password
+      - authentik_webhook_token
+      - auth_v2_session_binding_secret
+      - authentik_bootstrap_token
+    depends_on:
+      coopb-pg:
+        condition: service_healthy
+      coopb-redis:
+        condition: service_started
+    networks:
+      coopb_net:
+        aliases: [coopback]
+      federation:
+        aliases: [coopb-coopback]
+
+  coopb-core-ports:
+    image: nginx:alpine
+    volumes:
+      - ../../../../infra/coopid/nginx/core-ports.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      coopb_net: {}
+      coopb_apps:
+        aliases: [core-ports]
+
+  coopb-orchestrator:
+    image: orchestrator
+    env_file:
+      - ../../../../.three-coop/env/coopb-orch.env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../../../../:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /app
+    command: pnpm --filter @coopenomics/orchestrator run start
+    ports:
+      - "127.0.0.1:14103:4000"
+    depends_on:
+      coopb-pg:
+        condition: service_healthy
+      coopb-coopback:
+        condition: service_started
+    networks:
+      coopb_net:
+        aliases: [orchestrator]
+      coopb_apps: {}
+
+networks:
+  federation:
+    name: three_coop_federation
+  coopa_net:
+    name: three_coop_coopa_net
+  coopc_net:
+    name: three_coop_coopc_net
+  coopb_net:
+    name: three_coop_coopb_net
+  # Строгая сетевая изоляция контейнеров приложений (NFR11): internal=true блокирует
+  # выход в интернет и любые прямые соединения к чужим кооперативам.
+  coopa_apps:
+    name: three_coop_coopa_apps
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.221.0.0/24
+  coopc_apps:
+    name: three_coop_coopc_apps
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.222.0.0/24
+  coopb_apps:
+    name: three_coop_coopb_apps
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.223.0.0/24
+
+secrets:
+  coop_pg_authentik_password:
+    file: ../../../../infra/coopid/secrets/coop_pg_authentik_password
+  coop_pg_app_password:
+    file: ../../../../infra/coopid/secrets/coop_pg_app_password
+  authentik_secret_key:
+    file: ../../../../infra/coopid/secrets/authentik_secret_key
+  authentik_bootstrap_password:
+    file: ../../../../infra/coopid/secrets/authentik_bootstrap_password
+  authentik_bootstrap_token:
+    file: ../../../../infra/coopid/secrets/authentik_bootstrap_token
+  authentik_webhook_token:
+    file: ../../../../infra/coopid/secrets/authentik_webhook_token
+  auth_v2_session_binding_secret:
+    file: ../../../../infra/coopid/secrets/auth_v2_session_binding_secret
+  coop_cert_key:
+    file: ../../../../infra/coopid/secrets/coop_cert_key
+  coop_vault_key:
+    file: ../../../../infra/coopid/secrets/coop_vault_key

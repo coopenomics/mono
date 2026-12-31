@@ -221,7 +221,9 @@ export class MultiChainReadClient {
     const { client } = this.resolveClient(chainId, rpcUrlOverride);
     try {
       const response = await client.v1.chain.get_account(accountName);
-      return response.toJSON() as unknown as MultiChainAccountResult;
+      // Wharfkit Struct.toJSON() не разворачивает вложенные Name/PublicKey/UInt32 —
+      // глубокая сериализация приводит permissions/keys/threshold к простым JSON-типам.
+      return JSON.parse(JSON.stringify(response)) as MultiChainAccountResult;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       if (/account_query_exception|unknown key|Account Query Exception|does not exist/i.test(message)) {

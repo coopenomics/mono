@@ -287,6 +287,7 @@ function createMemoryHarness(keysByNode: Map<string, string[]>) {
     cursors,
     changelogRows,
     cursorRepo,
+    linkRepo,
     httpClient,
     graphRouter,
     hooksDispatcher,
@@ -307,6 +308,51 @@ describe('PeerConsumerService — репликация без петель, BigI
 
   const linkB = makeLink(CHAIN_B, COOP_B, 'https://beta.coop');
   const linkC = makeLink(CHAIN_C, COOP_C, 'https://gamma.coop');
+
+  it('перезапускает SSE-воркер при подключении приложения (enabled_apps) или смене endpoint_url', async () => {
+    const h = createMemoryHarness(keysByNode);
+    const link = makeLink(CHAIN_B, COOP_B, 'https://beta.coop');
+    (h.linkRepo.findByStatuses as jest.Mock).mockResolvedValue([link]);
+
+    const oldAbort = new AbortController();
+    (h.consumer as any).workers.set(link.edge_key!, {
+      edgeKey: link.edge_key!,
+      signature: 'https://beta.coop|marketplace',
+      abortController: oldAbort,
+      consecutiveErrors: 0,
+      lastError: null,
+      lastSyncAtMs: null,
+    });
+    const startSpy = jest
+      .spyOn(h.consumer as any, 'startPeerWorker')
+      .mockImplementation(() => undefined);
+
+    await h.consumer.reconcilePeerWorkers();
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(oldAbort.signal.aborted).toBe(false);
+
+    // enableapp добавил приложение interprobe -> подписка SSE должна перезапуститься с новым списком apps
+    link.enabled_apps = ['marketplace', 'interprobe'];
+    await h.consumer.reconcilePeerWorkers();
+    expect(oldAbort.signal.aborted).toBe(true);
+    expect(startSpy).toHaveBeenCalledWith(link.edge_key, 'https://beta.coop|interprobe,marketplace');
+
+    // смена endpoint_url тоже меняет подпись воркера
+    const currentAbort = new AbortController();
+    (h.consumer as any).workers.set(link.edge_key!, {
+      edgeKey: link.edge_key!,
+      signature: 'https://beta.coop|interprobe,marketplace',
+      abortController: currentAbort,
+      consecutiveErrors: 0,
+      lastError: null,
+      lastSyncAtMs: null,
+    });
+    startSpy.mockClear();
+    link.endpoint_url = 'https://beta-new.coop/';
+    await h.consumer.reconcilePeerWorkers();
+    expect(currentAbort.signal.aborted).toBe(true);
+    expect(startSpy).toHaveBeenCalledWith(link.edge_key, 'https://beta-new.coop|interprobe,marketplace');
+  });
 
   it('исключает петли в циклическом графе A↔B↔C↔A, ретранслирует с hop_count+1 и сохраняет origin_sig (NFR16)', async () => {
     const h = createMemoryHarness(keysByNode);

@@ -362,11 +362,16 @@ export class DiscoveryAttestationService {
   async evaluateAndSyncLinkHealth(
     link: IntercoopLinkDomainEntity,
     nowMs = Date.now(),
+    options?: { forceRefreshManifest?: boolean },
   ): Promise<LinkHealthEvaluationResult> {
     const edgeKey = String(link.edge_key).toLowerCase();
     const previousStatus = link.status;
     if (previousStatus !== IntercoopLinkStatus.ACTIVE && previousStatus !== IntercoopLinkStatus.DEGRADED) {
       return { edge_key: edgeKey, previous_status: previousStatus, next_status: previousStatus, changed: false };
+    }
+
+    if (options?.forceRefreshManifest && link.manifest_mode === IntercoopManifestMode.ANO_SIGNED) {
+      await this.manifestService.getActiveAnoManifest({ forceRefresh: true, nowMs });
     }
 
     const probe = await this.probePeerDescriptor(link, nowMs);

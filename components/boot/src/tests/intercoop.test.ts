@@ -1,3 +1,4 @@
+/* eslint-disable node/prefer-global/process */
 import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { IntercoopContract, Ledger2, RegistratorContract, SovietContract } from 'cooptypes'
@@ -8,6 +9,24 @@ import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { computeSignedHash } from '../utils/signedHash'
 import { signWalletAgreement } from './wallet/signWalletAgreement'
+import { ThreeCoopEnv } from './intercoop/three-coop-client'
+import {
+  runScenario1MembershipAndAttestation,
+  runScenario2ReplicationAndFilter,
+  runScenario3EndToEndThreeHop,
+  runScenario4ConcurrentRace,
+  runScenario5HoldExpiredCompensation,
+  type ThreeCoopRunContext,
+} from './intercoop/scenarios-core'
+import {
+  runScenario6PauseBypassAndResume,
+  runScenario7Compaction410AndSnapshot,
+  runScenario8DosProtection,
+  runScenario9ClearingReconciliationAndExit,
+  runScenario10SecurityAuditAndBenchmark,
+} from './intercoop/scenarios-resilience'
+
+const IS_THREE_COOP = process.env.THREE_COOP_MODE === '1'
 
 /**
  * Контрактные тесты Эпика 1 Федерации v4.0 (задача 99D-3):
@@ -144,7 +163,7 @@ function sumContractRamDelta(txResult: any, account: string): number {
   return total
 }
 
-describe('контракт intercoop и правка registrator::reguser (Федерация v4.0, 99D-3)', () => {
+describe.skipIf(IS_THREE_COOP)('контракт intercoop и правка registrator::reguser (Федерация v4.0, 99D-3)', () => {
   let selfChainId = ''
   const defaultWif = config.private_keys[0]!
 
@@ -659,4 +678,54 @@ describe('контракт intercoop и правка registrator::reguser (Фе�
 
     expect(await getLink(COOP, edgeKey)).toBeUndefined()
   }, 240_000)
+})
+
+describe.runIf(IS_THREE_COOP)('Федерация v4.0 — сквозной стенд three-coop, @coopenomics/intercoop-probe и 20 NFR (99D-11)', () => {
+  let env: ThreeCoopEnv
+  let ctx: ThreeCoopRunContext
+
+  beforeAll(async () => {
+    env = new ThreeCoopEnv()
+    await env.init()
+  }, 120_000)
+
+  it('Сценарий 1: взаимное членство (1 и 2 подсети COOPOS), ANO_SIGNED/PINNED_CUSTOM, Уровень 2, авто-degraded/active, auth 401 и /metrics (FR1–FR14, NFR9, NFR12, NFR14, NFR17–NFR20)', async () => {
+    ctx = await runScenario1MembershipAndAttestation(env)
+  }, 300_000)
+
+  it('Сценарий 2: равная репликация в замкнутом цикле графа A-C-B-A (0 петель), замер NFR1 (< 1 с/переход, < 3 с на A→C→B) и локальный фильтр витрины FR18', async () => {
+    await runScenario2ReplicationAndFilter(env, ctx)
+  }, 240_000)
+
+  it('Сценарий 3: сквозная операция A → C → B (HoldTicket 3 подписи, Заявление 1110, SOVIET_ROBOT_PORT, sendCommand, котировка 1:1, NFR2 < 3 с)', async () => {
+    await runScenario3EndToEndThreeHop(env, ctx)
+  }, 240_000)
+
+  it('Сценарий 4: конкурентная гонка 20 параллельных заявок Reserve на остаток 1 (0 двойных заказов, атомарный UPDATE < 200 мс, NFR2, NFR6)', async () => {
+    await runScenario4ConcurrentRace(env)
+  }, 240_000)
+
+  it('Сценарий 5: аварийный INTERCOOP_HOLD_EXPIRED после локальной фиксации → компенсация вперёд с возвратом паевого взноса (FR24, NFR6)', async () => {
+    await runScenario5HoldExpiredCompensation(env)
+  }, 240_000)
+
+  it('Сценарий 6: пауза coopc решением Совета → 0 % отказов (NFR5), мгновенный обход A → B и возврат после возобновления (FR7, FR19, FR20)', async () => {
+    await runScenario6PauseBypassAndResume(env, ctx)
+  }, 240_000)
+
+  it('Сценарий 7: разрыв связи старше горизонта компактизации (410 Gone) → автоматическое восстановление через /intercoop/snapshot с 0 потерь (FR17, NFR4, NFR15)', async () => {
+    await runScenario7Compaction410AndSnapshot(env, ctx)
+  }, 240_000)
+
+  it('Сценарий 8: DoS-нагрузка Reserve (50 активных HoldTicket, 60/мин, 5/10 мин → авто-degraded intercoop::setdegraded, NFR13)', async () => {
+    await runScenario8DosProtection(env, ctx)
+  }, 300_000)
+
+  it('Сценарий 9: встречный клиринг, сверка Hₙ, искусственный INTERCOOP_LEDGER_HASH_MISMATCH (блокировка периода NFR7), единый Акт сверки, погашение и выход suspended (NFR8)', async () => {
+    await runScenario9ClearingReconciliationAndExit(env, ctx)
+  }, 300_000)
+
+  it('Сценарий 10: аудит перехваченного межузлового трафика (0 ПДн, NFR10), изоляция контейнеров (NFR11) и микробенчмарк < 50 мс (NFR3)', async () => {
+    await runScenario10SecurityAuditAndBenchmark(env)
+  }, 180_000)
 })
