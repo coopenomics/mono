@@ -24,6 +24,8 @@ sources:
   ui:
     - components/desktop/src/entities/System/ui/NodeSyncOverlay/NodeSyncOverlay.vue
     - components/desktop/src/entities/System/model/store.ts
+    - components/desktop/src/entities/System/model/nodeSyncFailure.ts
+    - components/desktop/src/entities/System/model/nodeSyncPresentation.ts
     - components/desktop/src/entities/System/model/nodeSyncSubscription.ts
     - components/desktop/src/entities/System/ui/NodeSyncIndicator/NodeSyncIndicator.vue
 
@@ -221,3 +223,57 @@ cases:
       пайщик не должен искать причину у себя; вид совпадает с плановым
       обслуживанием
     status: missing
+
+  # 31.12.2026 (падение после взноса в «Благорост»): сбой запроса состояния узла
+  # больше не выдаётся за техническое обслуживание. Экран выбирает диагностика:
+  # интернет пайщика или наша сторона.
+  - id: sync.ind.side.09
+    level: ui
+    kind: side
+    scenario: >
+      У пайщика нет связи с сервером: запрос состояния узла не дошёл, браузер
+      офлайн либо проба собственного сайта /version тоже не ответила.
+    expect: >
+      рабочий стол показывает «Проверьте подключение к интернету» с кнопкой
+      повтора, а не «Техническое обслуживание»; выдуманный DISCONNECTED узла
+      не записывается
+    test: components/desktop/test/unit/node-sync-connection.test.ts
+    status: passing
+
+  - id: sync.ind.side.10
+    level: ui
+    kind: side
+    scenario: >
+      Запрос состояния узла не дошёл, но сайт /version отвечает — недоступен
+      бэкенд кооператива.
+    expect: >
+      это наша сторона: показывается «Техническое обслуживание», как при
+      плановых работах
+    test: components/desktop/test/unit/node-sync-connection.test.ts
+    status: passing
+
+  - id: sync.ind.side.11
+    level: ui
+    kind: side
+    scenario: >
+      Сервер ответил ошибкой GraphQL или состоянием DISCONNECTED.
+    expect: >
+      сбой считается серверным без пробы интернета; DISCONNECTED остаётся
+      состоянием узла, а не сбоем связи пайщика
+    test: components/desktop/test/unit/node-sync-connection.test.ts
+    status: passing
+
+  - id: sync.ind.break.06
+    level: ui
+    kind: break
+    scenario: >
+      Вкладка вернулась из фона, SDK прервал запрос состояния узла AbortError.
+    expect: >
+      состояние не меняется и ложный экран обслуживания не появляется; прежний
+      сбой связи снимается успешным ответом или подпиской
+    test: components/desktop/test/unit/node-sync-connection.test.ts
+    status: passing
+
+# 2026-12-30 (FF5-6): в RedisPort и RedisService добавлены общие KV-методы
+# (get/set/setKeepTtl/ttl/del/incrWithTtl) для step-up 2FA экспорта данных;
+# чтение hgetall и логика индикации синхронизации узла не менялись.

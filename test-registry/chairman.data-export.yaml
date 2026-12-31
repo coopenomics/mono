@@ -1,0 +1,117 @@
+feature: chairman.data-export
+title: Экспорт реестров и подписанных документов кооператива (FF5-6)
+
+sources:
+  backend:
+    - components/controller/src/application/data-export/services/data-export-challenge.service.ts
+    - components/controller/src/application/data-export/services/data-export.service.ts
+    - components/controller/src/application/data-export/services/data-export-artifact-store.service.ts
+    - components/controller/src/application/data-export/services/data-export-archive-builder.service.ts
+    - components/controller/src/application/data-export/services/data-export-worker.service.ts
+    - components/controller/src/application/data-export/services/exporters/participants.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/documents.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/payments.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/meets.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/expenses.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/ledger.exporter.ts
+    - components/controller/src/application/data-export/services/exporters/powers-and-branches.exporter.ts
+    - components/controller/src/application/data-export/services/utils/spreadsheet-writer.util.ts
+    - components/controller/src/application/data-export/services/utils/sig-file-builder.util.ts
+    - components/controller/src/application/data-export/controllers/data-export-download.controller.ts
+    - components/controller/src/application/data-export/resolvers/data-export.resolver.ts
+  ui:
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportPage.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportHeaderAction.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportBuilderDialog.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportConfirmDialog.vue
+    - components/desktop/extensions/chairman/pages/DataExportPage/ui/DataExportJobDrawer.vue
+
+cases:
+  - id: data-export.2fa.totp.01
+    level: backend
+    kind: happy
+    scenario: Подключённый TOTP выбирается приоритетно и не отправляет email-код; challenge одноразовый
+    expect: method=TOTP, уведомление на почту не вызывается, повторное подтверждение того же challenge отклоняется
+    test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: у тестового председателя стенда TOTP не подключён и переключение 2FA на живом стенде ломает вход параллельных тестов
+    status: passing
+
+  - id: data-export.2fa.email.01
+    level: backend
+    kind: break
+    scenario: Без TOTP используется EMAIL OTP; чужой пользователь и 5 неверных кодов блокируются
+    expect: DATA_EXPORT_CHALLENGE_FORBIDDEN чужому, после 5 ошибок DATA_EXPORT_CHALLENGE_TOO_MANY_ATTEMPTS и сжигание challenge
+    test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: проверка блокировки чужого challenge и сжигания после 5 попыток изолирует внутренний Redis-счётчик challenge без рассылки писем на стенде
+    status: passing
+
+  - id: data-export.2fa.fail-closed.01
+    level: backend
+    kind: break
+    scenario: Нет TOTP и почта не подтверждена
+    expect: DATA_EXPORT_VERIFICATION_UNAVAILABLE, запуск выгрузки заблокирован
+    test: components/controller/tests/unit/data-export/data-export-challenge.service.spec.ts
+    external: unreachable
+    external_reason: у настроенного председателя на стенде почта всегда подтверждена; снять верификацию email через API нельзя
+    status: passing
+
+  - id: data-export.spreadsheet.01
+    level: backend
+    kind: happy
+    scenario: Потоковая запись XLSX и UTF-8 BOM CSV с экранированием Formula Injection
+    expect: опасные префиксы экранируются апострофом, числовые колонки сохраняют тип, файлы валидны
+    test: components/controller/tests/unit/data-export/spreadsheet-writer.util.spec.ts
+    external: unreachable
+    external_reason: чистая файловая утилита сериализации XLSX/CSV и экранирования формул без сетевого контракта
+    status: passing
+
+  - id: data-export.coopsig.01
+    level: backend
+    kind: happy
+    scenario: Сборка канонического файла подписи .coopsig (SigFile v2.0) и санитизация имён
+    expect: canonicalSignedAt без миллисекунд и Z, регистр хэшей сохранён байт-в-байт, безопасные сегменты пути
+    test: components/controller/tests/unit/data-export/sig-file-builder.util.spec.ts
+    external: unreachable
+    external_reason: чистая утилита сборки канонического JSON-конверта подписи и санитизации файловых путей
+    status: passing
+
+  - id: data-export.download.01
+    level: backend
+    kind: happy
+    scenario: Потоковое скачивание по одноразовому токену со строгими заголовками и защитой path traversal
+    expect: 200 OK с Content-Disposition attachment, no-store и X-Accel-Buffering no; повторный токен возвращает 410 Gone
+    test: components/controller/tests/unit/data-export/data-export-download.controller.spec.ts
+    api: components/api-tests/src/chairman/data-export.test.ts
+    status: passing
+
+  - id: data-export.documents.01
+    level: backend
+    kind: happy
+    scenario: Раскладка подписанных PDF и .coopsig по пакетам, сверка SHA-256 и устойчивость к PDF_MISSING/HASH_MISMATCH
+    expect: manifest.json валиден, PDF пишутся с store=true, при missing/mismatch пишутся предупреждения без падения задания
+    test: components/controller/tests/unit/data-export/documents.exporter.spec.ts
+    external: unreachable
+    external_reason: симуляция битого SHA-256 и отсутствующего PDF в factory_documents требует подмены бинарного хранилища
+    status: passing
+
+  - id: data-export.participants.01
+    level: backend
+    kind: happy
+    scenario: Сопоставление пайщиков с blockchain_deltas по EOSIO uint64 primary_key без воскрешения удалённых строк
+    expect: chainStatus и braname подставляются из актуальной дельты, строки с present=false не откатываются к старой версии
+    test: components/controller/tests/unit/data-export/participants.exporter.spec.ts
+    external: unreachable
+    external_reason: проверка отсутствия воскрешения удалённой дельты present=false изолирует выборку из blockchain_deltas
+    status: passing
+
+  - id: data-export.service.01
+    level: backend
+    kind: break
+    scenario: Изоляция владельца задания, запрет удаления активного задания и одноразовость ссылки скачивания
+    expect: чужому пользователю DATA_EXPORT_JOB_FORBIDDEN, активному заданию DATA_EXPORT_JOB_NOT_READY, повторный токен отклонён
+    test: components/controller/tests/unit/data-export/data-export.service.spec.ts
+    external: unreachable
+    external_reason: проверка запрета доступа второго председателя и удаления в момент RUNNING требует управляемого состояния задания
+    status: passing

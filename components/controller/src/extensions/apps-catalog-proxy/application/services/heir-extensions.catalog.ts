@@ -37,6 +37,8 @@ export const HEIR_EXTENSIONS: Readonly<Record<string, HeirExtension>> = {
   edubridge: { heirs: ['@voskhod/edubridge'], allowGuestGrants: true },
   /** «Благорост». */
   capital: { heirs: ['@voskhod/capital'] },
+  /** «Робот Сбер-платежей» — приложение «Сберкасса». */
+  sberkassa: { heirs: ['@voskhod/sberkassa'] },
 };
 
 /** Имя расширения, наследником которого назван пакет; `null` — пакет не наследник. */

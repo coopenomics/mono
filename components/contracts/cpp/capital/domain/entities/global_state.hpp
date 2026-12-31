@@ -60,6 +60,9 @@ namespace Capital {
     // пустые), чтобы порядок хвостовых extension оставался консистентным.
     eosio::binary_extension<asset> program_expense_pool;     ///< Доступная сумма программы под целевые расходы (без аллокации в проекты)
     eosio::binary_extension<asset> program_expense_reserved; ///< Сумма, зарезервированная под approved/authorized программные расходы
+    // Версия одноразовых миграций таблицы state (добавлена в хвост struct через
+    // binary_extension, после program_expense_*; материализуется вместе с ними).
+    eosio::binary_extension<uint32_t> migration_version;     ///< Версия применённых одноразовых миграций состояния
 
     uint64_t primary_key() const { return coopname.value; }     ///< Первичный ключ (1)
   };
@@ -347,6 +350,34 @@ inline void cover_program_expense_excess(eosio::name coopname, const asset &exce
     asset reserved = ext_or_zero(s.program_expense_reserved, excess.symbol);
     pool -= from_pool;
     s.global_available_invest_pool -= need_from_invest;
+    s.program_expense_pool     = pool;
+    s.program_expense_reserved = reserved;
+  });
+}
+
+/**
+ * @brief Списывает @p amount из global_available_invest_pool при трансляции
+ *        паевого взноса из ЦПП «Благорост» в ЦПП «Цифровой Кошелёк» (wthshare).
+ *
+ * Возврат паевого взноса деньгами обеспечен свободным инвестиционным пулом
+ * программы (0C1-34), поэтому при трансляции w.cap.blago → w.wal.share пул
+ * уменьшается на ту же сумму.
+ */
+inline void spend_invest_pool_for_share_transfer(eosio::name coopname, const asset &amount) {
+  global_state_table global_state_inst(_capital, _capital.value);
+  auto itr = global_state_inst.find(coopname.value);
+  eosio::check(itr != global_state_inst.end(),
+               "CAPITAL_NOT_INITIALIZED: Контракт не инициализирован");
+  eosio::check(amount.is_valid() && amount.amount > 0 && amount.symbol == _root_govern_symbol,
+               "CAPITAL_SHARE_AMOUNT_INVALID: Сумма трансляции паевого взноса указывается в символе кооператива и больше нуля");
+  eosio::check(itr->global_available_invest_pool >= amount,
+               std::string{"CAPITAL_INVEST_POOL_INSUFFICIENT: Недостаточно средств в инвестиционном пуле программы: доступно "} +
+                 itr->global_available_invest_pool.to_string() + ", указано " + amount.to_string());
+
+  global_state_inst.modify(itr, RamPayer::of(global_state_inst), [&](auto &s) {
+    asset pool     = ext_or_zero(s.program_expense_pool, amount.symbol);
+    asset reserved = ext_or_zero(s.program_expense_reserved, amount.symbol);
+    s.global_available_invest_pool -= amount;
     s.program_expense_pool     = pool;
     s.program_expense_reserved = reserved;
   });

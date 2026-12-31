@@ -32,7 +32,7 @@ export function createNodeSyncSubscription(): RealtimeSubscription {
         alive = true;
         const state = (payload as Subscriptions.System.NodeSyncState.IOutput | undefined)
           ?.nodeSyncState;
-        if (state) system.syncState = state;
+        if (state) system.applyServerNodeSyncState(state);
       });
 
       // Реконнект: пока сокет молчал, узел мог и уйти в догон, и выйти из него.

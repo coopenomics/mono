@@ -84,6 +84,7 @@
     "securityEvent": {
       "type": {
         "accessKeyReissued": "Перевыпущен ключ доступа",
+        "dataExportRequested": "Запущен экспорт реестров и документов кооператива",
         "loginConfirmationSettingsChanged": "Изменены настройки подтверждения входа",
         "passwordChanged": "Изменён пароль",
         "recoveryMethodChanged": "Изменён способ восстановления доступа",

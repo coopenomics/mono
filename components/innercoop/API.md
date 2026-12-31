@@ -9,7 +9,7 @@
 экспорта, исчезнувший метод, новый обязательный параметр требуют major, а
 снятое старое — периода устаревания не меньше одного minor (INV-009).
 
-Всего экспортов: 408.
+Всего экспортов: 410.
 
 ## ACCESS_TOKEN_PORT
 
@@ -1083,6 +1083,7 @@
 
 - `key: string`
 - `permissions: readonly InnerRolePermission[]`
+- `appTitle?: string`
 
 ## InnerBankTransferData
 
@@ -2325,6 +2326,19 @@
 - `statement?: ISignedDocument`
 - `related_extension?: string | null`
 - `related_entity_id?: string | null`
+- `confirmation?: InnerPaymentConfirmation | null`
+
+## InnerPaymentConfirmation
+
+`interface` · core-ports
+
+- `app: string`
+- `label: string`
+- `operation_id: string`
+- `page: string`
+- `query?: Record<string, string>`
+- `confirmed_at?: string`
+- `payer?: InnerPaymentPayerRequisites`
 
 ## InnerPaymentDetails
 
@@ -2403,6 +2417,20 @@
 - `data: object`
 - `created_at?: Date`
 - `updated_at?: Date`
+
+## InnerPaymentPayerRequisites
+
+`interface` · core-ports
+
+- `name: string`
+- `account: string`
+- `bank_name: string`
+- `bic: string`
+- `corr_account?: string`
+- `inn?: string`
+- `kpp?: string`
+- `document_number?: string`
+- `document_date?: string`
 
 ## InnerPaymentPollingState
 

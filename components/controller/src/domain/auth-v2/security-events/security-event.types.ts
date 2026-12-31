@@ -13,6 +13,7 @@ export enum SecurityEventKind {
   PasswordChanged = 'password_changed',
   KeyRotated = 'key_rotated',
   LoginFactorsChanged = 'login_factors_changed',
+  DataExportRequested = 'data_export_requested',
 }
 
 /** Человекочитаемый заголовок события для тела уведомления. */
@@ -23,4 +24,5 @@ export const SECURITY_EVENT_TITLES: Record<SecurityEventKind, string> = {
   [SecurityEventKind.PasswordChanged]: t('authV2.securityEvent.type.passwordChanged'),
   [SecurityEventKind.KeyRotated]: t('authV2.securityEvent.type.accessKeyReissued'),
   [SecurityEventKind.LoginFactorsChanged]: t('authV2.securityEvent.type.loginConfirmationSettingsChanged'),
+  [SecurityEventKind.DataExportRequested]: t('authV2.securityEvent.type.dataExportRequested'),
 };

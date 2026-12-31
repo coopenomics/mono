@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto'
 import ecc from 'eosjs-ecc'
+import { serializeDocumentMeta } from '@coopenomics/signing'
 import type { Who } from './auth'
 import { randomHash } from './chain'
 
@@ -78,7 +79,7 @@ export function apiDoc(signers: Who[], hash = randomHash()) {
   return chainDocument(signers, hash, '{}', {})
 }
 
-/** Подписанный SDK документ — в цепь (мета строкой). */
+/** Подписанный SDK документ — в цепь (мета строкой, по которой подписан meta_hash). */
 export function toChainDoc(signed: any) {
-  return { ...signed, meta: typeof signed.meta === 'string' ? signed.meta : JSON.stringify(signed.meta ?? {}) }
+  return { ...signed, meta: serializeDocumentMeta(signed.meta, signed.version) }
 }

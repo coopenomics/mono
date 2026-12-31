@@ -24,6 +24,7 @@ import { CoopCredentialRemote } from './application/services/coop-credential.rem
 import { MarketplaceRemote } from './application/services/marketplace.remote';
 import { EdubridgeRemote } from './application/services/edubridge.remote';
 import { CapitalRemote } from './application/services/capital.remote';
+import { SberkassaRemote } from './application/services/sberkassa.remote';
 import { LegacyDataService } from './application/services/legacy-data.service';
 import { AppHooksRegistrar } from './application/services/app-hooks.registrar';
 import { AppPackageGrantsService, heirExtensionsProvider } from './application/services/app-package-grants.service';
@@ -64,6 +65,7 @@ import { AppDevController, AppDevUpgradeProxy } from './application/controllers/
     MarketplaceRemote,
     EdubridgeRemote,
     CapitalRemote,
+    SberkassaRemote,
     LegacyDataService,
     AppHooksRegistrar,
     AppPackageGrantsService,

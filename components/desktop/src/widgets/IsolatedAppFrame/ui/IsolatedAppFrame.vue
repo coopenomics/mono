@@ -690,7 +690,8 @@ function currentPage(): { page: string; params: Record<string, string>; query: R
  * из `returnQuery`), чтобы после входа или регистрации вернуть человека к начатому.
  */
 async function navigateDesktop(name: string, returnQuery?: Record<string, string>): Promise<null> {
-  if (name === 'signin' || name === 'signup') {
+  const isAuthPage = name === 'signin' || name === 'signup';
+  if (isAuthPage) {
     const mergedQuery = { ...currentQuery(), ...(returnQuery ?? {}) };
     const returnHref = route.name
       ? router.resolve({ name: route.name, params: route.params, query: mergedQuery }).href
@@ -698,7 +699,11 @@ async function navigateDesktop(name: string, returnQuery?: Record<string, string
     rememberReturnAfterAuth(returnHref);
   }
   try {
-    await router.push({ name, params: { coopname: route.params.coopname } });
+    await router.push({
+      name,
+      params: { coopname: route.params.coopname },
+      ...(!isAuthPage && returnQuery && Object.keys(returnQuery).length ? { query: returnQuery } : {}),
+    });
   } catch {
     throw new Error(t('isolatedApp.error.unknownPage', { page: name }));
   }
@@ -963,12 +968,43 @@ watch(scanOpen, (open) => {
   if (!open) settleScan(null);
 });
 
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const;
+
+function isPdfBytes(bytes: Uint8Array): boolean {
+  return bytes.length >= PDF_MAGIC.length && PDF_MAGIC.every((b, idx) => bytes[idx] === b);
+}
+
+function safePdfFilename(title: unknown): string {
+  const cleaned = String(title ?? 'document')
+    .replace(/\.pdf$/i, '')
+    .replace(/[^A-Za-zА-Яа-яЁё0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return `${cleaned || 'document'}.pdf`;
+}
+
+function tryDownloadPdfOnly(payload: Record<string, unknown> | undefined): boolean {
+  if (payload?.pdfOnly !== true || !payload.rawDocument || typeof payload.rawDocument !== 'object') {
+    return false;
+  }
+  const raw = payload.rawDocument as { binary?: unknown; full_title?: unknown };
+  const bytes = Uint8Array.from(atob(String(raw.binary ?? '')), (c) => c.charCodeAt(0));
+  if (!isPdfBytes(bytes)) throw new Error('not a pdf');
+  saveBlob(new Blob([bytes], { type: 'application/pdf' }), safePdfFilename(raw.full_title));
+  return true;
+}
+
 /**
- * Архив документа на компьютер пайщика: стол собирает его той же функцией,
- * что на своих страницах, — PDF и файл подписей `.coopsig` в zip.
+ * Сохранить документ на компьютер пайщика:
+ * - если передан `pdfOnly: true` (например, печатная форма банковской операции
+ *   без подписей `.coopsig`), сверяем заголовок `%PDF-` и сохраняем PDF-файл;
+ * - иначе собираем стандартный zip-архив документа (PDF + `.coopsig`).
  */
 async function downloadDocument(params: Record<string, unknown>): Promise<unknown> {
   try {
+    if (tryDownloadPdfOnly(params.document as Record<string, unknown> | undefined)) {
+      return { saved: true };
+    }
     const { blob, archiveName } = await prepareDocumentArchive(params.document as IDocumentAggregate);
     saveBlob(blob, `${archiveName}.zip`);
     return { saved: true };

@@ -13,10 +13,10 @@
       q-icon(name='error_outline', size='20px')
     div {{ props.payment.message || $t('ui.paymentDetails.noExtraInfoText') }}
 
-  //- Входящий платёж по ГОСТ QR-коду (ST00012|...): возврат аванса, паевой взнос и др.
+  //- Платёж по ГОСТ QR-коду (ST00012|...): входящий платёж пайщика или исходящий возврат для кассира.
   template(v-if='gostQrData')
     .payment-details__qr-block(v-if='shouldShowQr')
-      .t-sm.t-muted {{ $t('ui.paymentDetails.qrScanHint') }}
+      .t-sm.t-muted {{ isAwaitingOutgoing ? $t('ui.paymentDetails.outgoingQrScanHint') : $t('ui.paymentDetails.qrScanHint') }}
       canvas.payment-details__qr(ref='qrCanvas')
       .payment-details__qr-actions
         BaseButton(variant='secondary', size='sm', @click='downloadQr')
@@ -27,7 +27,7 @@
           template(#icon-left)
             q-icon(name='content_copy', size='16px')
           | {{ $t('ui.paymentDetails.copyAllRequisitesLabel') }}
-      .t-sm.t-muted {{ $t('ui.paymentDetails.qrConfirmationNote') }}
+      .t-sm.t-muted {{ isAwaitingOutgoing ? $t('ui.paymentDetails.outgoingQrConfirmationNote') : $t('ui.paymentDetails.qrConfirmationNote') }}
 
     .payment-details__rows
       DataRow(v-if='gostQrData.name', :label='$t("ui.paymentDetails.recipientLabel")', :value='gostQrData.name', align='vertical', copyable)
@@ -107,6 +107,8 @@ interface Props {
   payment: IPayment;
   /** Показывать QR-код для ожидающих входящих ГОСТ-платежей (по умолчанию true). */
   showQr?: boolean;
+  /** Показывать QR-код для исходящих обратных платежей (только кассир/председатель, по умолчанию false). */
+  allowOutgoingQr?: boolean;
   /** Скрыть баннеры причины отказа/ошибки, если они уже показаны шапкой дровера. */
   hideStatusBanners?: boolean;
   /** Скрыть строку «Что оплачиваем», если она уже показана в секции сведений. */
@@ -115,6 +117,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   showQr: true,
+  allowOutgoingQr: false,
   hideStatusBanners: false,
   hideSubject: false,
 });
@@ -134,7 +137,18 @@ const isAwaitingIncoming = computed(
     props.payment.status === Zeus.PaymentStatus.PENDING,
 );
 
-const shouldShowQr = computed(() => Boolean(props.showQr && gostQrRaw.value && isAwaitingIncoming.value));
+const isAwaitingOutgoing = computed(
+  () =>
+    props.payment.direction === Zeus.PaymentDirection.OUTGOING &&
+    props.payment.status === Zeus.PaymentStatus.PENDING,
+);
+
+const shouldShowQr = computed(() =>
+  Boolean(
+    gostQrRaw.value &&
+      ((props.showQr && isAwaitingIncoming.value) || (props.allowOutgoingQr && isAwaitingOutgoing.value)),
+  ),
+);
 
 const gostPurpose = computed(() => gostQrData.value?.purpose || props.payment.memo || '');
 

@@ -1,5 +1,8 @@
 {
   "errors": {
+    "BILLING_CONVERT_FOREIGN_COOPERATIVE": "Конвертация выполняется только в своём кооперативе",
+    "BILLING_CONVERT_SELF_ONLY": "Конвертировать паевой взнос можно только на своё имя",
+    "BILLING_CONVERT_STATEMENT_AMOUNT_MISMATCH": "Сумма конвертации не совпадает с суммой в подписанном заявлении",
     "BILLING_COOPERATIVE_KEY_NOT_FOUND": "Не найден приватный ключ кооператива для подписания биллинг-операции",
     "BILLING_OPERATOR_KEY_NOT_FOUND": "Не найден приватный ключ оператора для подписания биллинг-операции",
     "BLOCKCHAIN_ABI_NOT_FOUND": "ABI контракта {code} не найден",

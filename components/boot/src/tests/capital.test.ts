@@ -1125,13 +1125,13 @@ describe('тест контракта CAPITAL', () => {
     }
     const walletBefore = await getCoopProgramWallet(blockchain, coopname, capitalProgramId)
 
-    const { statementHash } = await submitProgramPropertyStatement(blockchain, data)
+    const { statementHash, docHash: statementDocHash } = await submitProgramPropertyStatement(blockchain, data)
 
     // cap.pgprp.side.01: акт до решения совета
     await expect(signProgramPropertyAct1(blockchain, coopname, tester5, property_hash)).rejects.toThrow(/CAPITAL_PROPERTY_NOT_AUTHORIZED/)
 
-    await authorizeProgramProperty(blockchain, coopname, statementHash)
-    const { actHash } = await signProgramPropertyAct1(blockchain, coopname, tester5, property_hash)
+    await authorizeProgramProperty(blockchain, coopname, statementHash, statementDocHash)
+    const { actHash, docHash: actDocHash } = await signProgramPropertyAct1(blockchain, coopname, tester5, property_hash)
 
     // cap.pgprp.break.02: кооператив сам вызывает приём акта, минуя одобрение в совете
     const directAct2 = blockchain.api.transact(
@@ -1141,7 +1141,7 @@ describe('тест контракта CAPITAL', () => {
             account: CapitalContract.contractName.production,
             name: CapitalContract.Actions.Act2ProgramProperty.actionName,
             authorization: [{ actor: coopname, permission: 'active' }],
-            data: { coopname, username: 'ant', property_hash: actHash, act: documentWithHash(actHash, [tester5, 'ant']) },
+            data: { coopname, username: 'ant', property_hash: actHash, act: documentWithHash(actDocHash, [tester5, 'ant']) },
           },
         ],
       },
@@ -1150,7 +1150,7 @@ describe('тест контракта CAPITAL', () => {
     await expect(directAct2).rejects.toThrow(/missing authority/)
 
     // cap.pgprp.break.01: под актом только подпись председателя — совет одобрение проводит, приём акта отказывает
-    await expect(processApprove(blockchain as any, coopname, actHash, documentWithHash(actHash, ['ant']))).rejects.toThrow()
+    await expect(processApprove(blockchain as any, coopname, actHash, documentWithHash(actDocHash, ['ant']))).rejects.toThrow()
     expect((await getProgramProperty(blockchain, coopname, property_hash))?.status).toBe('act1')
 
     // cap.pgprp.side.03: председатель отказывает в подписи акта

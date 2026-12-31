@@ -1,4 +1,8 @@
-import type { PaymentDomainInterface, PaymentDetailsDomainInterface } from '../interfaces/payment-domain.interface';
+import type {
+  PaymentConfirmationDomainInterface,
+  PaymentDomainInterface,
+  PaymentDetailsDomainInterface,
+} from '../interfaces/payment-domain.interface';
 import { PaymentStatusEnum } from '../enums/payment-status.enum';
 import { PaymentTypeEnum, PaymentDirectionEnum } from '../enums/payment-type.enum';
 import type { UserCertificateDomainInterface } from '~/domain/user/interfaces/user-certificate-domain.interface';
@@ -35,6 +39,7 @@ export class PaymentDomainEntity implements PaymentDomainInterface {
   payment_details?: PaymentDetailsDomainInterface;
   blockchain_data?: any;
   statement?: any;
+  confirmation?: PaymentConfirmationDomainInterface | null;
 
   // Транзиентный флаг: true — платёж создан вот сейчас в текущем запросе,
   // false — поднят из БД как уже существующий. Нужен вызывающему слою, чтобы
@@ -66,6 +71,7 @@ export class PaymentDomainEntity implements PaymentDomainInterface {
     this.payment_details = data.payment_details;
     this.blockchain_data = data.blockchain_data;
     this.statement = data.statement;
+    this.confirmation = data.confirmation ?? null;
     this.isNewlyCreated = options.isNewlyCreated ?? false;
   }
 
@@ -197,6 +203,7 @@ export class PaymentDomainEntity implements PaymentDomainInterface {
       payment_details: this.payment_details,
       blockchain_data: this.blockchain_data,
       statement: this.statement,
+      confirmation: this.confirmation ?? null,
       formatted_amount: this.getFormattedAmount(),
       status_label: this.getStatusLabel(),
       type_label: this.getTypeLabel(),

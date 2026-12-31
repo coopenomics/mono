@@ -22,14 +22,17 @@
  * прежний остаток (`refresh_contributor_program_rewards`): доля пайщика в
  * распределении считается от остатка кошелька, и уменьшенный остаток не
  * должен съесть уже заработанное. До настройки программы распределений не
- * было, и фиксация пропускается.
+ * было, и фиксация пропускается; сама трансляция без настроенного состояния
+ * отклоняется с кодом `CAPITAL_NOT_INITIALIZED` (пула расходов нет).
  *
  * Записи в RAM нет: заявление исполняется сразу и публикуется в реестр
  * документов; хэш заявления — хэш процесса (процесс из одного действия).
  *
  * Guards:
  *  - заявление подписано пайщиком его ключом; пайщик — действующий член;
- *  - сумма положительна и не больше остатка кошелька программы.
+ *  - сумма положительна, не больше остатка кошелька программы и не больше
+ *    доступного инвестиционного пула программы (`global_available_invest_pool`,
+ *    0C1-34): трансляция уменьшает `global_available_invest_pool` на `amount`.
  *
  * @param coopname  Наименование кооператива
  * @param username  Пайщик, чей взнос транслируется
@@ -58,10 +61,13 @@ void capital::wthshare(eosio::name coopname, eosio::name username, eosio::asset 
                std::string{"CAPITAL_SHARE_INSUFFICIENT: Паевого взноса по программе недостаточно: на кошельке "} +
                  share_balance.to_string() + ", указано " + amount.to_string());
 
-  // Пайщика могли импортировать до настройки программы: тогда распределений
-  // не было и фиксировать нечего.
+  // Фиксируем начисления программы на прежний остаток до его уменьшения и
+  // списываем сумму трансляции из общего инвестиционного пула программы (0C1-34).
+  // Отсутствие настроенной программы отклонит spend_invest_pool_for_share_transfer
+  // с кодом CAPITAL_NOT_INITIALIZED.
   if (Capital::State::has_global_state(coopname))
     Capital::Core::refresh_contributor_program_rewards(coopname, username);
+  Capital::State::spend_invest_pool_for_share_transfer(coopname, amount);
 
   Ledger2::apply(_capital, coopname, operations::capital::WITHDRAW_FROM_CAPITAL,
                  processes::capital::WTHCAP,

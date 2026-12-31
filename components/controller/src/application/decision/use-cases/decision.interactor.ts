@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Logger } from '@nestjs/common';
 import { SOVIET_BLOCKCHAIN_PORT, SovietBlockchainPort } from '~/domain/common/ports/soviet-blockchain.port';
 import { SovietContract } from 'cooptypes';
 import type { TransactResult } from '@wharfkit/session';
@@ -12,6 +12,8 @@ import {
 
 @Injectable()
 export class DecisionInteractor {
+  private readonly logger = new Logger(DecisionInteractor.name);
+
   constructor(
     @Inject(SOVIET_BLOCKCHAIN_PORT) private readonly sovietBlockchainPort: SovietBlockchainPort,
     private readonly domainToBlockchainUtils: DomainToBlockchainUtils,
@@ -53,11 +55,29 @@ export class DecisionInteractor {
     };
 
     const reason = data.reason?.trim() ?? '';
+    const previous = reason ? await this.declineReasons.findEntry(data.coopname, data.decision_id) : null;
     if (reason) await this.declineReasons.save(data.coopname, data.decision_id, reason, declinedBy);
     try {
       return await this.sovietBlockchainPort.declineDecision(declineData);
     } catch (error) {
-      if (reason) await this.declineReasons.remove(data.coopname, data.decision_id);
+      if (reason) {
+        try {
+          if (previous) {
+            await this.declineReasons.save(
+              data.coopname,
+              data.decision_id,
+              previous.reason,
+              previous.declinedBy,
+            );
+          } else {
+            await this.declineReasons.remove(data.coopname, data.decision_id);
+          }
+        } catch (cleanupError: any) {
+          this.logger.error(
+            `Не удалось вернуть пояснение к решению ${data.decision_id} (${data.coopname}): ${cleanupError?.message ?? cleanupError}`,
+          );
+        }
+      }
       throw error;
     }
   }

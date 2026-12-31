@@ -207,7 +207,8 @@ function attachedRole(item: unknown): InnerAttachedRole | null {
   if (!(typeof v.key === 'string' && ROLE_KEY.test(v.key))) return null;
   const permissions = list(v.permissions).map(rolePermission).filter(present);
   if (permissions.length === 0) return null;
-  return { key: v.key, permissions };
+  const appTitle = optStr(v.appTitle, 128);
+  return { key: v.key, permissions, ...(appTitle ? { appTitle } : {}) };
 }
 
 const present = <T>(v: T | null): v is T => v !== null;

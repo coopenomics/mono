@@ -263,7 +263,7 @@ function routeParams(value: unknown): Record<string, string> | null {
  * входу и регистрации (09.12.2026). Параметр адреса
  * один — кооператив, его подставляет стол.
  */
-export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods', 'wallet', 'signin', 'signup']);
+export const DESKTOP_PAGES: ReadonlySet<string> = new Set(['payment-methods', 'wallet', 'signin', 'signup', 'cashier-payments']);
 
 /**
  * Цель перехода `navigate`: страница пакета по имени, иначе страница стола
@@ -619,7 +619,8 @@ function downloadParams(params: Record<string, unknown>): Record<string, unknown
   const { binary, ...rawRest } = document.rawDocument;
   if (!isPdfBase64(binary) || !isSignedPart(document.document)) return null;
   const rest = { ...document, rawDocument: rawRest };
-  return JSON.stringify(rest).length <= DOWNLOAD_META_MAX ? { document } : null;
+  if (JSON.stringify(rest).length > DOWNLOAD_META_MAX) return null;
+  return { document };
 }
 
 /** Вид сообщения пайщику от приложения. */

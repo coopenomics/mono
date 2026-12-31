@@ -269,12 +269,16 @@ cases:
     level: backend
     kind: side
     scenario: >
-      Мутации Billing.convert / Billing.pay и generateBillingConversionStatement
-      на хабе и на спице.
+      Мутации Billing.convert и generateBillingConversionStatement на хабе и на спице;
+      ручной мутации Billing.pay в API нет.
     expect: >
       на хабе доступны member/chairman (JWT); на спице (hub_mode=false)
-      BillingModule не зарегистрирован — мутаций нет в схеме
-    status: missing
+      BillingModule не зарегистрирован — мутаций нет в схеме; имя пайщика в
+      биллинг-конвертации берётся из сессии, кооператив — из узла
+    test: components/controller/tests/unit/billing/billing.resolver.test.ts
+    external: unreachable
+    external_reason: "отсутствие BillingModule на спице (hub_mode=false) снаружи проверяется только вторым узлом без биллинга; модульные случаи проверяют фасад и привязку к сессии"
+    status: written
 
   - id: bill.side.07
     level: ui
@@ -728,3 +732,112 @@ cases:
     status: written
     external: unreachable
     external_reason: "уведомления проверяются на уровне контроллера с моком Центра уведомлений и провайдера"
+
+  # 30.12.2026 (ночной аудит mono:domain:billing): технические правки устойчивости
+  # биллинг-крона и клиента провайдера.
+  - id: bill.side.24
+    level: backend
+    kind: side
+    scenario: >
+      Запрос сводки провайдера (getBillingSummary) при зависшем соединении.
+    expect: >
+      клиент передаёт срок ожидания 10 секунд, как и остальные запросы провайдера;
+      такт оплат не зависает навсегда с занятым флагом
+    test: components/controller/tests/unit/billing/billing-provider.client.test.ts
+    external: unreachable
+    external_reason: "таймаут внешнего HTTP-запроса проверяется моком axios в модульном тесте"
+    status: written
+
+  - id: bill.break.21
+    level: backend
+    kind: break
+    scenario: >
+      Открытый запрос пополнения бака с мусорными или неактивными именами аккаунтов;
+      параллельные запросы при протухшем списке кооперативов.
+    expect: >
+      некорректный формат отклоняется до обращения к реестру; пауза помнится только
+      за действующим кооперативом и не копится по посторонним именам; параллельные
+      запросы читают реестр кооперативов один раз
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "состояние памяти тика и протухание кэша реестра — внутреннее состояние узла"
+    status: written
+
+  - id: bill.break.22
+    level: backend
+    kind: break
+    scenario: >
+      Провайдер вернул package-invoice со статусом PENDING и отрицательной,
+      нулевой или нечисловой суммой.
+    expect: >
+      конвертации и записи журнала нет
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "некорректный ответ провайдера проверяется моком в модульном тесте"
+    status: written
+
+  - id: bill.side.25
+    level: backend
+    kind: side
+    scenario: >
+      Пополнение кошелька членских взносов (billing::convert) при ненастроенном
+      провайдере.
+    expect: >
+      settleCoop молча пропускает списание, не обращаясь к провайдеру
+    test: components/controller/tests/unit/billing/billing-cron.service.test.ts
+    external: unreachable
+    external_reason: "ненастроенный провайдер — конфигурация узла, снаружи не задаётся"
+    status: written
+
+  # 31.12.2026 (решение владельца по ночному аудиту mono:domain:billing):
+  # конвертация паевого взноса проверяет подпись ключом пайщика, сумму из
+  # заявления и привязку имени к сессии; ручная мутация billingPay удалена.
+  - id: bill.break.23
+    level: backend
+    kind: break
+    scenario: >
+      billingConvert: чужое имя пайщика, чужой кооператив, сумма запроса,
+      расходящаяся с суммой подписанного заявления (или сумма в заявлении
+      отсутствует/нечитаема/в чужой валюте), либо подмена суммы в meta при
+      сохранённых подписи и хэшах.
+    expect: >
+      отказ до транзакции (BILLING_CONVERT_SELF_ONLY,
+      BILLING_CONVERT_FOREIGN_COOPERATIVE,
+      BILLING_CONVERT_STATEMENT_AMOUNT_MISMATCH,
+      KIT_DOCUMENT_META_HASH_MISMATCH); цепь и списание счёта не вызываются
+    test: components/controller/tests/unit/billing/billing.service.test.ts
+    external: unreachable
+    external_reason: "проверка привязки к сессии, целостности meta и сверки заявления выполняется до отправки в цепь и не требует стенда"
+    status: written
+
+  - id: bill.side.26
+    level: backend
+    kind: side
+    scenario: >
+      Сумма в заявлении записана человеческим форматом «1 500,00 RUB» (с
+      неразрывным пробелом), а запрос — «1500.0000 RUB».
+    expect: >
+      суммы считаются равными; конвертация уходит в цепь, счёт списывается
+    test: components/controller/tests/unit/billing/billing.service.test.ts
+    external: unreachable
+    external_reason: "сверка форматов суммы выполняется в модульном тесте"
+    status: written
+
+  # 31.12.2026 (решение владельца по ночному аудиту, усилено на аудите 2):
+  # в контракте billing::convert подпись и целостность meta проверяются до
+  # разбора registry_id и суммы; валюта сверяется с _root_govern_symbol, дубли
+  # ключей и невалидный JSON в meta отклоняются.
+  - id: bill.break.24
+    level: backend
+    kind: break
+    scenario: >
+      Заявление 1095 подписано чужим ключом под именем пайщика; сумма запроса
+      расходится с суммой заявления; сумма в meta заявления подменена при
+      сохранённой подписи или передан нецелостный meta до разбора шаблона.
+    expect: >
+      подложная подпись отклоняется цепью (ключ не принадлежит аккаунту пайщика);
+      расхождение суммы и подмена meta отклоняются до цепи и в контракте до
+      разбора полей meta; биллинг-кошелёк не пополняется, затем правильное
+      заявление проходит
+    test: components/boot/src/tests/billing-tank.test.ts
+    status: written

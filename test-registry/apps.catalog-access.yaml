@@ -54,6 +54,10 @@ title: Вход узла кооператива в каталог приложе
 # (/v1/internal/app-install-progress) и таблицу ленты apps_install_progress.
 # Случаи — apps.update.* в apps.update-progress.yaml; прежние случаи доступа
 # не менялись.
+# Правка 31.12.2026 (13F-3): в `attachedRoles` поддержано необязательное
+# отображаемое имя приложения `appTitle`, чтобы в карточке роли «Управление
+# доступом» выводилось «Сберкасса» вместо технического slug. Прежние случаи
+# доступа не менялись.
 sources:
   backend:
     - components/extension-sdk/src/ports/extension-ports.module.ts
@@ -3124,3 +3128,47 @@ cases:
     external: unreachable
     external_reason: "шлюз контейнерных приложений Федерации v4.0 проверяется модульно в Эпике 2 (99D-4); сквозная проверка ПДн и изоляции на стенде из 3 кооперативов выполняется в Эпике 9 (99D-11)"
     status: written
+
+# 30.12.2026 (13F-1): робот Сбер-платежей вынесен из ядра в приложение каталога
+# @voskhod/sberkassa. В ядре остались порты для пакета @voskhod/sberkassa:
+# удалённый порт sberkassaPayments (платежи и сигнал шлюзу) и обратный вызов
+# sberkassa-desktop-grants (права стола по роли и подключению к банку).
+
+  - id: apps.sberkassa.remote.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      @voskhod/sberkassa вызывает порт sberkassaPayments (findByHash, list) и
+      получает платежи с датами Date; обратный вызов прав стола отдаёт ответ приложения
+    expect: >
+      ядро пропускает вызовы @voskhod/sberkassa, оживляет даты платежей, а без
+      контейнера приложения права стола пусты
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "границы порта и обратного вызова проверяются модульным тестом; сквозной сценарий Сберкассы — в её собственном репозитории и на стенде"
+
+  - id: apps.sberkassa.remote.side.01
+    level: backend
+    kind: side
+    scenario: >
+      notifyOrderStatus с id и status сообщает шлюзу о подтверждённом платеже;
+      пустой id отклоняется
+    expect: >
+      публикация в канал <coopname>:orderStatusUpdate с id и status; пустой id — отказ
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "проверка сигнала шлюзу на границе порта; сквозная зачисление платежа — в тестах приложения и на стенде"
+
+  - id: apps.sberkassa.remote.break.01
+    level: backend
+    kind: break
+    scenario: >
+      чужой пакет, чужой порт или неизвестный метод вызывают порт sberkassaPayments
+    expect: >
+      ядро отказывает; порт и обратный вызов закреплены только за @voskhod/sberkassa
+    test: components/controller/tests/unit/apps-catalog-proxy/sberkassa-remote.test.ts
+    status: passing
+    external: unreachable
+    external_reason: "границы удалённых портов видны только на API узла; модульный тест проверяет отказ по пакету, порту и методу"

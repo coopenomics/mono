@@ -19,6 +19,11 @@ title: Платежи ядра — паевой платёж, статус, че
 # шлюзу об оплате расширения публикуют объектом: строкой JSON он
 # сериализовался дважды, и оплаченный взнос не зачислялся в цепи.
 
+# Правка 31.12.2026 (13F-3): добавлено необязательное JSONB-поле `confirmation`
+# на платеже (источник подтверждения от приложения каталога: app, label,
+# operation_id, page, query, confirmed_at) и отображение ссылки на банковскую
+# операцию в PaymentDetailsDrawer на неличных столах. Прежние случаи не менялись.
+
 sources:
   backend:
     - components/controller/src/extensions/yookassa/yookassa-extension.module.ts
@@ -31,7 +36,6 @@ sources:
     - components/controller/src/infrastructure/database/migrations/1793946153183-bank-safe-payment-purpose.ts
     - components/extension-kit/src/payment/bank-safe-text.ts
     - components/controller/src/extensions/qrpay/qrpay-extension.module.ts
-    - components/controller/src/extensions/sberpoll/sberpoll-extension.module.ts
     - components/controller/src/extensions/expenses/migrations/database/1793946254663-bank-safe-payment-purpose.ts
     - components/controller/src/application/gateway/dto/*.ts
     - components/controller/src/application/payment-method/**/*.ts
@@ -450,6 +454,5 @@ cases:
     external_reason: "отказ цепи при доплате перерасхода и частичный сбой между двумя транзакциями воспроизводятся модульным тестом"
     status: written
 
-# 29.12.2026 (13F-1): расширение sberpoll переведено на mTLS/OAuth2/Kysely и
-# вынесено в отдельный реестр test-registry/sberpoll.payments.yaml; базовые правила
-# gateway не менялись.
+# 30.12.2026 (13F-1): робот Сбер-платежей вынесен из ядра в приложение каталога
+# @voskhod/sberkassa; базовые правила gateway не менялись.

@@ -376,7 +376,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     },
     {
       // Тот же singleton `RedisService`, что раздаёт `RedisModule` ядру, —
-      // но розданный глобально. Раньше yookassa и sberpoll импортировали
+      // но розданный глобально. Раньше yookassa импортировала
       // `RedisModule` к себе в модуль, то есть расширение знало инфраструктуру
       // ядра по пути. Теперь знает только токен.
       provide: MESSAGE_CHANNEL_PORT,

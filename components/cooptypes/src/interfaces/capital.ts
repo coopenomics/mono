@@ -562,6 +562,7 @@ export interface IGlobalState {
   config: IConfig
   program_expense_pool?: IAsset
   program_expense_reserved?: IAsset
+  migration_version?: IUint32
 }
 
 export interface IImportcontrib {

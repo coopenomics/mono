@@ -161,6 +161,8 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   { code: 'core', table: 'agenda_comment_reads', owner_field: 'username' },
   // Заявление о выходе из кооператива — пайщику и совету.
   { code: 'core', table: 'membership_exit_requests', owner_field: 'username' },
+  // Задания экспорта реестров и документов кооператива (FF5-6) — совету/председателю.
+  { code: 'core', table: 'data_export_jobs', staff_only: true },
   // Входящие уведомления пайщика — ему (и совету).
   { code: 'core', table: 'notification_inbox', owner_field: 'recipientUsername' },
   // Журнал уведомлений кооператива — совету.

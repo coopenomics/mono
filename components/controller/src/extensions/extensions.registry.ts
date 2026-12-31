@@ -3,7 +3,6 @@
 import { PowerupExtensionModule, PowerupExtension, Schema as PowerupSchema } from './powerup/powerup-extension.module';
 import fs from 'node:fs/promises';
 import { YookassaExtensionModule, YookassaExtension, buildSchema as buildYookassaSchema, IPN_PATH as YOOKASSA_IPN_PATH } from './yookassa/yookassa-extension.module';
-import { SberpollExtensionModule, SberpollExtension, Schema as SberpollSchema } from './sberpoll/sberpoll-extension.module';
 import { QrPayExtensionModule, QrPayExtension, Schema as QRPaySchema } from './qrpay/qrpay-extension.module';
 import path from 'path';
 import appConfig from '~/config/config';
@@ -19,7 +18,6 @@ import { federationPorts } from './federation/federation.ports';
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
 import { reportsDatabaseMigrations } from './reports/reports.database-migrations';
-import { sberpollDatabaseMigrations } from './sberpoll/sberpoll.database-migrations';
 import {
   AiAssistantExtension,
   AiAssistantExtensionModule,
@@ -48,14 +46,12 @@ import { participantPorts } from './participant/participant.ports';
 import { powerupPorts } from './powerup/powerup.ports';
 import { qrpayPorts } from './qrpay/qrpay.ports';
 import { reportsPorts } from './reports/reports.ports';
-import { sberpollPorts } from './sberpoll/sberpoll.ports';
 import { yookassaPorts } from './yookassa/yookassa.ports';
 
 import { defaultConfig as builtinDefaultConfig } from './builtin/builtin-extension.module';
 import { defaultConfig as chairmanDefaultConfig } from './chairman/chairman-extension.module';
 import { defaultConfig as powerupDefaultConfig } from './powerup/powerup-extension.module';
 import { defaultConfig as qrpayDefaultConfig } from './qrpay/qrpay-extension.module';
-import { defaultConfig as sberpollDefaultConfig } from './sberpoll/sberpoll-extension.module';
 import { defaultConfig as yookassaDefaultConfig } from './yookassa/yookassa-extension.module';
 
 import {
@@ -334,32 +330,6 @@ export const AppRegistry: INamedExtension = {
   // «Карта кооператора» (cardcoop) вынесена из ядра в приложение каталога
   // @voskhod/cardcoop (487-41, 03.12.2026). Ключ заверения остаётся в ядре:
   // документы сети подписывает ядро портом coopCredential.
-  sberpoll: {
-    is_internal: true,
-    availability: ExtensionAvailability.NON_MAINNET_ONLY,
-    desktops: [
-      {
-        name: 'sberpoll',
-        title: t('app.extensionsRegistry.sberpoll.windowTitle'),
-        icon: 'account_balance',
-      },
-    ],
-    title: t('app.extensionsRegistry.sberpoll.title'),
-    description: t('app.extensionsRegistry.sberpoll.description'),
-    image: 'https://i.ibb.co/5rQTPLN/sber.png',
-    class: SberpollExtensionModule,
-    extensionClass: SberpollExtension,
-    databaseMigrations: sberpollDatabaseMigrations,
-    defaults: { enabled: false, config: sberpollDefaultConfig },
-    ports: sberpollPorts,
-    schema: SberpollSchema,
-    tags: [t('app.extensionsRegistry.sberpoll.tagPayments')],
-    readme: getReadmeContent('./sberpoll'),
-    instructions: getInstructionsContent('./sberpoll'),
-    get is_desktop() {
-      return !!this.desktops && this.desktops.length > 0;
-    },
-  },
   qrpay: {
     is_internal: true,
     availability: ExtensionAvailability.EVERYWHERE,

@@ -17,6 +17,7 @@ import { PaymentProviderPage } from 'app/extensions/chairman/pages/PaymentProvid
 import { ConnectPage } from 'app/extensions/chairman/pages/ConnectPage';
 import { AgendaPresetsPage } from 'app/extensions/chairman/pages/AgendaPresetsPage';
 import { AccessRolesPage } from 'app/extensions/chairman/pages/AccessRolesPage';
+import { DataExportPage } from 'app/extensions/chairman/pages/DataExportPage';
 import { NotificationsJournalPage } from 'src/pages/Chairman/NotificationsJournalPage';
 
 import { agreementsBase } from 'src/shared/lib/consts/workspaces';
@@ -116,6 +117,19 @@ export default async function (): Promise<IWorkspaceConfig[]> {
               title: t('chairman.install.notificationsLogNavTitle'),
               icon: 'notifications',
               requires: 'NotificationJournal:resend',
+              agreements: agreementsBase,
+              requiresAuth: true,
+            },
+            children: [],
+          },
+          {
+            path: 'data-export',
+            name: 'chairman-data-export',
+            component: markRaw(DataExportPage),
+            meta: {
+              title: t('chairman.install.dataExportNavTitle'),
+              icon: 'download',
+              requires: 'DataExport:manage',
               agreements: agreementsBase,
               requiresAuth: true,
             },

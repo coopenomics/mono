@@ -55,6 +55,21 @@ describe('DocumentValidationService — проверка подписей и с�
     expect(res.hash_matches).toBe(false);
   });
 
+  it('break: подмена meta в подписанном документе при сохранённых хэшах и подписи — отказ (hash_matches = false)', async () => {
+    const key = PrivateKey.generate(KeyType.K1);
+    const original = makeOriginal();
+    const signed = await new Classes.Document(key.toWif()).signDocument(original as any, 'ant', 1);
+    const tampered = { ...signed, meta: { ...signed.meta, username: 'intruder' } };
+
+    const repo = { findByHash: jest.fn(async () => original) } as any;
+    const service = new DocumentValidationService(repo);
+    const res = await service.validateSignedDocument('doc-2b', tampered as any);
+
+    expect(res.is_valid).toBe(false);
+    expect(res.original_found).toBe(true);
+    expect(res.hash_matches).toBe(false);
+  });
+
   it('break: подставлена валидная подпись от другого документа (чужой signed_hash) — отказ (signatures_valid = false)', async () => {
     const key = PrivateKey.generate(KeyType.K1);
     const original = makeOriginal();

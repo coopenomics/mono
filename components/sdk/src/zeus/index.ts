@@ -1107,6 +1107,164 @@ export type ScalarCoders = {
 type ZEUS_UNIONS = GraphQLTypes["PaymentMethodData"] | GraphQLTypes["PrivateAccountSearchData"] | GraphQLTypes["UserCertificateUnion"]
 
 export type ValueTypes = {
+	/** Подтверждение запуска выгрузки одноразовым кодом */
+["ConfirmDataExportInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string | Variable<any, string>,
+	/** Шестизначный код подтверждения */
+	verificationCode: string | Variable<any, string>
+};
+	/** Параметры активного запроса двухфакторного подтверждения выгрузки */
+["DataExportChallenge"]: AliasType<{
+	/** Токен запроса подтверждения */
+	challengeToken?:boolean | `@${string}`,
+	/** Пауза до повторной отправки письма с кодом в секундах */
+	cooldownSeconds?:boolean | `@${string}`,
+	/** Оставшийся срок действия запроса подтверждения в секундах */
+	expiresSeconds?:boolean | `@${string}`,
+	/** Маскированный адрес почты для получения кода */
+	maskedEmail?:boolean | `@${string}`,
+	/** Требуемый способ подтверждения */
+	method?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on DataExportChallenge']?: Omit<ValueTypes["DataExportChallenge"], "...on DataExportChallenge">
+}>;
+	/** Способ подтверждения запуска выгрузки */
+["DataExportChallengeMethod"]:DataExportChallengeMethod;
+	/** Параметры и доступность выгрузки данных кооператива для текущего председателя */
+["DataExportConfig"]: AliasType<{
+	/** Доступно ли файловое хранилище для выгрузки чеков платежей и файлов расходов */
+	attachmentsAvailable?:boolean | `@${string}`,
+	/** Список доступных разделов выгрузки */
+	availableSections?:boolean | `@${string}`,
+	/** Срок действия одноразовой ссылки скачивания в секундах */
+	downloadTokenTtlSeconds?:boolean | `@${string}`,
+	/** Срок хранения готового архива на сервере в секундах */
+	fileTtlSeconds?:boolean | `@${string}`,
+	/** Маскированный адрес электронной почты, на который направляется код подтверждения */
+	maskedEmail?:boolean | `@${string}`,
+	/** Доступен ли канал двухфакторного подтверждения для запуска выгрузки */
+	verificationAvailable?:boolean | `@${string}`,
+	/** Способ подтверждения запуска (приложение-аутентификатор или электронная почта) */
+	verificationMethod?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on DataExportConfig']?: Omit<ValueTypes["DataExportConfig"], "...on DataExportConfig">
+}>;
+	/** Временная одноразовая ссылка для скачивания готового архива выгрузки */
+["DataExportDownloadToken"]: AliasType<{
+	/** Относительный путь скачивания на сервере API */
+	downloadPath?:boolean | `@${string}`,
+	/** Полная временная ссылка для скачивания файла */
+	downloadUrl?:boolean | `@${string}`,
+	/** Срок действия одноразовой ссылки в секундах */
+	expiresSeconds?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on DataExportDownloadToken']?: Omit<ValueTypes["DataExportDownloadToken"], "...on DataExportDownloadToken">
+}>;
+	/** Задание на выгрузку реестров и подписанных документов кооператива */
+["DataExportJob"]: AliasType<{
+	/** Контрольная сумма SHA-256 итогового архива */
+	checksumSha256?:boolean | `@${string}`,
+	/** Дата завершения подготовки */
+	completedAt?:boolean | `@${string}`,
+	/** Дата создания задания */
+	createdAt?:boolean | `@${string}`,
+	/** Имя инициатора выгрузки */
+	createdByUsername?:boolean | `@${string}`,
+	/** Начало периода выборки */
+	dateFrom?:boolean | `@${string}`,
+	/** Окончание периода выборки */
+	dateTo?:boolean | `@${string}`,
+	/** Количество скачиваний архива */
+	downloadCount?:boolean | `@${string}`,
+	/** Код ошибки при неудачной сборке */
+	errorCode?:boolean | `@${string}`,
+	/** Описание ошибки при неудачной сборке */
+	errorMessage?:boolean | `@${string}`,
+	/** Срок хранения архива на сервере */
+	expiresAt?:boolean | `@${string}`,
+	/** Имя файла итогового архива */
+	fileName?:boolean | `@${string}`,
+	/** Идентификатор задания выгрузки */
+	id?:boolean | `@${string}`,
+	/** Включены ли приложенные чеки и файлы расходов */
+	includeAttachments?:boolean | `@${string}`,
+	/** Включены ли PDF-файлы и подписи .coopsig */
+	includeDocumentFiles?:boolean | `@${string}`,
+	/** Дата последнего скачивания */
+	lastDownloadedAt?:boolean | `@${string}`,
+	/** Текущий этап подготовки архива */
+	progressMessage?:boolean | `@${string}`,
+	/** Прогресс подготовки архива в процентах */
+	progressPercent?:boolean | `@${string}`,
+	/** Разделы, включённые в выгрузку */
+	sections?:boolean | `@${string}`,
+	/** Размер итогового архива в байтах */
+	sizeBytes?:boolean | `@${string}`,
+	/** Дата начала подготовки */
+	startedAt?:boolean | `@${string}`,
+	/** Текущий статус задания */
+	status?:boolean | `@${string}`,
+	/** Сводка по выгруженным записям и файлам */
+	summary?:ValueTypes["DataExportSummary"],
+	/** Формат таблиц в архиве */
+	tableFormat?:boolean | `@${string}`,
+	/** Способ подтверждения запуска */
+	verificationMethod?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on DataExportJob']?: Omit<ValueTypes["DataExportJob"], "...on DataExportJob">
+}>;
+	/** Статус подготовки выгрузки */
+["DataExportJobStatus"]:DataExportJobStatus;
+	/** Раздел реестров кооператива для выгрузки */
+["DataExportSection"]:DataExportSection;
+	/** Сводка по объёму выгруженных данных в архиве */
+["DataExportSummary"]: AliasType<{
+	/** Число выгруженных приложенных файлов платежей и расходов */
+	attachmentCount?:boolean | `@${string}`,
+	/** Число выгруженных PDF-документов с подписями */
+	pdfCount?:boolean | `@${string}`,
+	/** Общее число строк в таблицах реестров */
+	totalRows?:boolean | `@${string}`,
+	/** Число предупреждений при формировании архива */
+	warningCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on DataExportSummary']?: Omit<ValueTypes["DataExportSummary"], "...on DataExportSummary">
+}>;
+	/** Формат таблиц в архиве выгрузки */
+["DataExportTableFormat"]:DataExportTableFormat;
+	["PaginatedDataExportJobsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ValueTypes["DataExportJob"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaginatedDataExportJobsPaginationResult']?: Omit<ValueTypes["PaginatedDataExportJobsPaginationResult"], "...on PaginatedDataExportJobsPaginationResult">
+}>;
+	/** Параметры запроса на подтверждение запуска выгрузки данных кооператива */
+["RequestDataExportChallengeInput"]: {
+	/** Начало периода выборки (необязательно) */
+	dateFrom?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
+	/** Окончание периода выборки (необязательно) */
+	dateTo?: ValueTypes["DateTime"] | undefined | null | Variable<any, string>,
+	/** Включить в архив приложенные чеки платежей и файлы расходов */
+	includeAttachments: boolean | Variable<any, string>,
+	/** Включить в архив PDF-файлы подписанных документов и файлы электронных подписей (.coopsig) */
+	includeDocumentFiles: boolean | Variable<any, string>,
+	/** Выбранные разделы кооператива для выгрузки */
+	sections: Array<ValueTypes["DataExportSection"]> | Variable<any, string>,
+	/** Формат табличных файлов в архиве */
+	tableFormat: ValueTypes["DataExportTableFormat"] | Variable<any, string>
+};
+	/** Повторная отправка кода подтверждения выгрузки на электронную почту */
+["ResendDataExportChallengeInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string | Variable<any, string>
+};
     ["AccessGrant"]: AliasType<{
 	/** Действие (например, read / confirm / manage) */
 	action?:boolean | `@${string}`,
@@ -2324,18 +2482,6 @@ export type ValueTypes = {
 	coopname: string | Variable<any, string>,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: ValueTypes["BillingConversionStatementSignedDocumentInput"] | Variable<any, string>,
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string | Variable<any, string>
-};
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string | Variable<any, string>,
-	/** Имя аккаунта кооператива */
-	coopname: string | Variable<any, string>,
-	/** Назначение платежа */
-	memo: string | Variable<any, string>,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string | Variable<any, string>,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string | Variable<any, string>
 };
@@ -9094,6 +9240,8 @@ export type ValueTypes = {
 	message?:boolean | `@${string}`,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?:boolean | `@${string}`,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?:ValueTypes["PaymentConfirmation"],
 	/** Детали платежа */
 	payment_details?:ValueTypes["PaymentDetails"],
 	/** ID платежного метода */
@@ -10597,6 +10745,11 @@ export type ValueTypes = {
 	target_project_hash: string | Variable<any, string>
 };
 	["Mutation"]: AliasType<{
+confirmDataExport?: [{	data: ValueTypes["ConfirmDataExportInput"] | Variable<any, string>},ValueTypes["DataExportJob"]],
+deleteDataExportJob?: [{	jobId: string | Variable<any, string>},ValueTypes["DataExportJob"]],
+issueDataExportDownloadToken?: [{	jobId: string | Variable<any, string>},ValueTypes["DataExportDownloadToken"]],
+requestDataExportChallenge?: [{	data: ValueTypes["RequestDataExportChallengeInput"] | Variable<any, string>},ValueTypes["DataExportChallenge"]],
+resendDataExportChallengeCode?: [{	data: ValueTypes["ResendDataExportChallengeInput"] | Variable<any, string>},ValueTypes["DataExportChallenge"]],
 activateTwoFactor?: [{	data: ValueTypes["TwoFactorCodeInput"] | Variable<any, string>},boolean | `@${string}`],
 addAppsPublisher?: [{	data: ValueTypes["AppsPublisherAssignmentInputDTO"] | Variable<any, string>},ValueTypes["AppsPublisher"]],
 addBranchWhitelist?: [{	data: ValueTypes["AddBranchWhitelistInput"] | Variable<any, string>},ValueTypes["Branch"]],
@@ -10612,7 +10765,6 @@ assignRole?: [{	data: ValueTypes["RoleAssignmentInput"] | Variable<any, string>}
 authorizeDecision?: [{	data: ValueTypes["AuthorizeDecisionInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 authorizeForceRecovery?: [{	data: ValueTypes["AuthorizeForceRecoveryInput"] | Variable<any, string>},ValueTypes["ForceRecoveryAuthorization"]],
 billingConvert?: [{	input: ValueTypes["BillingConvertInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
-billingPay?: [{	input: ValueTypes["BillingPayInput"] | Variable<any, string>},ValueTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string | Variable<any, string>,	username: string | Variable<any, string>},boolean | `@${string}`],
 capitalAddAuthor?: [{	data: ValueTypes["AddAuthorInput"] | Variable<any, string>},ValueTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ValueTypes["CapitalFavoriteInput"] | Variable<any, string>},ValueTypes["CapitalFavorite"]],
@@ -11923,6 +12075,22 @@ federationRecordBankSettlement?: [{	data: ValueTypes["FederationRecordSettlement
 	/** Сумма платежа */
 	amount: number | Variable<any, string>
 };
+	["PaymentConfirmation"]: AliasType<{
+	/** Имя рабочего стола приложения каталога */
+	app?:boolean | `@${string}`,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?:boolean | `@${string}`,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label?:boolean | `@${string}`,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id?:boolean | `@${string}`,
+	/** Имя страницы приложения для перехода к операции */
+	page?:boolean | `@${string}`,
+	/** Параметры строки запроса при переходе к операции */
+	query?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PaymentConfirmation']?: Omit<ValueTypes["PaymentConfirmation"], "...on PaymentConfirmation">
+}>;
 	["PaymentDetails"]: AliasType<{
 	/** Сумма платежа с учетом комиссии */
 	amount_plus_fee?:boolean | `@${string}`,
@@ -13014,6 +13182,9 @@ federationRecordBankSettlement?: [{	data: ValueTypes["FederationRecordSettlement
 	username: string | Variable<any, string>
 };
 	["Query"]: AliasType<{
+	/** Получить доступный способ подтверждения и настройки выгрузки данных кооператива */
+	dataExportConfig?:ValueTypes["DataExportConfig"],
+dataExportJobs?: [{	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedDataExportJobsPaginationResult"]],
 agreementTemplates?: [{	coopname: string | Variable<any, string>},ValueTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ValueTypes["AgreementFilter"] | undefined | null | Variable<any, string>,	options?: ValueTypes["PaginationInput"] | undefined | null | Variable<any, string>},ValueTypes["PaginatedAgreementsPaginationResult"]],
 appsCatalogPackageAbout?: [{	packageId: string | Variable<any, string>},ValueTypes["CatalogAppAbout"]],
@@ -16536,6 +16707,158 @@ walletEvents?: [{	input: ValueTypes["WalletEventsInput"] | Variable<any, string>
 }
 
 export type ResolverInputTypes = {
+	/** Подтверждение запуска выгрузки одноразовым кодом */
+["ConfirmDataExportInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string,
+	/** Шестизначный код подтверждения */
+	verificationCode: string
+};
+	/** Параметры активного запроса двухфакторного подтверждения выгрузки */
+["DataExportChallenge"]: AliasType<{
+	/** Токен запроса подтверждения */
+	challengeToken?:boolean | `@${string}`,
+	/** Пауза до повторной отправки письма с кодом в секундах */
+	cooldownSeconds?:boolean | `@${string}`,
+	/** Оставшийся срок действия запроса подтверждения в секундах */
+	expiresSeconds?:boolean | `@${string}`,
+	/** Маскированный адрес почты для получения кода */
+	maskedEmail?:boolean | `@${string}`,
+	/** Требуемый способ подтверждения */
+	method?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Способ подтверждения запуска выгрузки */
+["DataExportChallengeMethod"]:DataExportChallengeMethod;
+	/** Параметры и доступность выгрузки данных кооператива для текущего председателя */
+["DataExportConfig"]: AliasType<{
+	/** Доступно ли файловое хранилище для выгрузки чеков платежей и файлов расходов */
+	attachmentsAvailable?:boolean | `@${string}`,
+	/** Список доступных разделов выгрузки */
+	availableSections?:boolean | `@${string}`,
+	/** Срок действия одноразовой ссылки скачивания в секундах */
+	downloadTokenTtlSeconds?:boolean | `@${string}`,
+	/** Срок хранения готового архива на сервере в секундах */
+	fileTtlSeconds?:boolean | `@${string}`,
+	/** Маскированный адрес электронной почты, на который направляется код подтверждения */
+	maskedEmail?:boolean | `@${string}`,
+	/** Доступен ли канал двухфакторного подтверждения для запуска выгрузки */
+	verificationAvailable?:boolean | `@${string}`,
+	/** Способ подтверждения запуска (приложение-аутентификатор или электронная почта) */
+	verificationMethod?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Временная одноразовая ссылка для скачивания готового архива выгрузки */
+["DataExportDownloadToken"]: AliasType<{
+	/** Относительный путь скачивания на сервере API */
+	downloadPath?:boolean | `@${string}`,
+	/** Полная временная ссылка для скачивания файла */
+	downloadUrl?:boolean | `@${string}`,
+	/** Срок действия одноразовой ссылки в секундах */
+	expiresSeconds?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Задание на выгрузку реестров и подписанных документов кооператива */
+["DataExportJob"]: AliasType<{
+	/** Контрольная сумма SHA-256 итогового архива */
+	checksumSha256?:boolean | `@${string}`,
+	/** Дата завершения подготовки */
+	completedAt?:boolean | `@${string}`,
+	/** Дата создания задания */
+	createdAt?:boolean | `@${string}`,
+	/** Имя инициатора выгрузки */
+	createdByUsername?:boolean | `@${string}`,
+	/** Начало периода выборки */
+	dateFrom?:boolean | `@${string}`,
+	/** Окончание периода выборки */
+	dateTo?:boolean | `@${string}`,
+	/** Количество скачиваний архива */
+	downloadCount?:boolean | `@${string}`,
+	/** Код ошибки при неудачной сборке */
+	errorCode?:boolean | `@${string}`,
+	/** Описание ошибки при неудачной сборке */
+	errorMessage?:boolean | `@${string}`,
+	/** Срок хранения архива на сервере */
+	expiresAt?:boolean | `@${string}`,
+	/** Имя файла итогового архива */
+	fileName?:boolean | `@${string}`,
+	/** Идентификатор задания выгрузки */
+	id?:boolean | `@${string}`,
+	/** Включены ли приложенные чеки и файлы расходов */
+	includeAttachments?:boolean | `@${string}`,
+	/** Включены ли PDF-файлы и подписи .coopsig */
+	includeDocumentFiles?:boolean | `@${string}`,
+	/** Дата последнего скачивания */
+	lastDownloadedAt?:boolean | `@${string}`,
+	/** Текущий этап подготовки архива */
+	progressMessage?:boolean | `@${string}`,
+	/** Прогресс подготовки архива в процентах */
+	progressPercent?:boolean | `@${string}`,
+	/** Разделы, включённые в выгрузку */
+	sections?:boolean | `@${string}`,
+	/** Размер итогового архива в байтах */
+	sizeBytes?:boolean | `@${string}`,
+	/** Дата начала подготовки */
+	startedAt?:boolean | `@${string}`,
+	/** Текущий статус задания */
+	status?:boolean | `@${string}`,
+	/** Сводка по выгруженным записям и файлам */
+	summary?:ResolverInputTypes["DataExportSummary"],
+	/** Формат таблиц в архиве */
+	tableFormat?:boolean | `@${string}`,
+	/** Способ подтверждения запуска */
+	verificationMethod?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Статус подготовки выгрузки */
+["DataExportJobStatus"]:DataExportJobStatus;
+	/** Раздел реестров кооператива для выгрузки */
+["DataExportSection"]:DataExportSection;
+	/** Сводка по объёму выгруженных данных в архиве */
+["DataExportSummary"]: AliasType<{
+	/** Число выгруженных приложенных файлов платежей и расходов */
+	attachmentCount?:boolean | `@${string}`,
+	/** Число выгруженных PDF-документов с подписями */
+	pdfCount?:boolean | `@${string}`,
+	/** Общее число строк в таблицах реестров */
+	totalRows?:boolean | `@${string}`,
+	/** Число предупреждений при формировании архива */
+	warningCount?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Формат таблиц в архиве выгрузки */
+["DataExportTableFormat"]:DataExportTableFormat;
+	["PaginatedDataExportJobsPaginationResult"]: AliasType<{
+	/** Текущая страница */
+	currentPage?:boolean | `@${string}`,
+	/** Элементы текущей страницы */
+	items?:ResolverInputTypes["DataExportJob"],
+	/** Общее количество элементов */
+	totalCount?:boolean | `@${string}`,
+	/** Общее количество страниц */
+	totalPages?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
+	/** Параметры запроса на подтверждение запуска выгрузки данных кооператива */
+["RequestDataExportChallengeInput"]: {
+	/** Начало периода выборки (необязательно) */
+	dateFrom?: ResolverInputTypes["DateTime"] | undefined | null,
+	/** Окончание периода выборки (необязательно) */
+	dateTo?: ResolverInputTypes["DateTime"] | undefined | null,
+	/** Включить в архив приложенные чеки платежей и файлы расходов */
+	includeAttachments: boolean,
+	/** Включить в архив PDF-файлы подписанных документов и файлы электронных подписей (.coopsig) */
+	includeDocumentFiles: boolean,
+	/** Выбранные разделы кооператива для выгрузки */
+	sections: Array<ResolverInputTypes["DataExportSection"]>,
+	/** Формат табличных файлов в архиве */
+	tableFormat: ResolverInputTypes["DataExportTableFormat"]
+};
+	/** Повторная отправка кода подтверждения выгрузки на электронную почту */
+["ResendDataExportChallengeInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string
+};
     ["AccessGrant"]: AliasType<{
 	/** Действие (например, read / confirm / manage) */
 	action?:boolean | `@${string}`,
@@ -17718,18 +18041,6 @@ export type ResolverInputTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: ResolverInputTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -24290,6 +24601,8 @@ export type ResolverInputTypes = {
 	message?:boolean | `@${string}`,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?:boolean | `@${string}`,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?:ResolverInputTypes["PaymentConfirmation"],
 	/** Детали платежа */
 	payment_details?:ResolverInputTypes["PaymentDetails"],
 	/** ID платежного метода */
@@ -25750,6 +26063,11 @@ export type ResolverInputTypes = {
 	target_project_hash: string
 };
 	["Mutation"]: AliasType<{
+confirmDataExport?: [{	data: ResolverInputTypes["ConfirmDataExportInput"]},ResolverInputTypes["DataExportJob"]],
+deleteDataExportJob?: [{	jobId: string},ResolverInputTypes["DataExportJob"]],
+issueDataExportDownloadToken?: [{	jobId: string},ResolverInputTypes["DataExportDownloadToken"]],
+requestDataExportChallenge?: [{	data: ResolverInputTypes["RequestDataExportChallengeInput"]},ResolverInputTypes["DataExportChallenge"]],
+resendDataExportChallengeCode?: [{	data: ResolverInputTypes["ResendDataExportChallengeInput"]},ResolverInputTypes["DataExportChallenge"]],
 activateTwoFactor?: [{	data: ResolverInputTypes["TwoFactorCodeInput"]},boolean | `@${string}`],
 addAppsPublisher?: [{	data: ResolverInputTypes["AppsPublisherAssignmentInputDTO"]},ResolverInputTypes["AppsPublisher"]],
 addBranchWhitelist?: [{	data: ResolverInputTypes["AddBranchWhitelistInput"]},ResolverInputTypes["Branch"]],
@@ -25765,7 +26083,6 @@ assignRole?: [{	data: ResolverInputTypes["RoleAssignmentInput"]},ResolverInputTy
 authorizeDecision?: [{	data: ResolverInputTypes["AuthorizeDecisionInput"]},ResolverInputTypes["Transaction"]],
 authorizeForceRecovery?: [{	data: ResolverInputTypes["AuthorizeForceRecoveryInput"]},ResolverInputTypes["ForceRecoveryAuthorization"]],
 billingConvert?: [{	input: ResolverInputTypes["BillingConvertInput"]},ResolverInputTypes["BillingResult"]],
-billingPay?: [{	input: ResolverInputTypes["BillingPayInput"]},ResolverInputTypes["BillingResult"]],
 cancelMembershipExit?: [{	coopname: string,	username: string},boolean | `@${string}`],
 capitalAddAuthor?: [{	data: ResolverInputTypes["AddAuthorInput"]},ResolverInputTypes["CapitalProject"]],
 capitalAddFavorite?: [{	data: ResolverInputTypes["CapitalFavoriteInput"]},ResolverInputTypes["CapitalFavorite"]],
@@ -27020,6 +27337,21 @@ federationRecordBankSettlement?: [{	data: ResolverInputTypes["FederationRecordSe
 	/** Сумма платежа */
 	amount: number
 };
+	["PaymentConfirmation"]: AliasType<{
+	/** Имя рабочего стола приложения каталога */
+	app?:boolean | `@${string}`,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?:boolean | `@${string}`,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label?:boolean | `@${string}`,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id?:boolean | `@${string}`,
+	/** Имя страницы приложения для перехода к операции */
+	page?:boolean | `@${string}`,
+	/** Параметры строки запроса при переходе к операции */
+	query?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["PaymentDetails"]: AliasType<{
 	/** Сумма платежа с учетом комиссии */
 	amount_plus_fee?:boolean | `@${string}`,
@@ -28067,6 +28399,9 @@ federationRecordBankSettlement?: [{	data: ResolverInputTypes["FederationRecordSe
 	username: string
 };
 	["Query"]: AliasType<{
+	/** Получить доступный способ подтверждения и настройки выгрузки данных кооператива */
+	dataExportConfig?:ResolverInputTypes["DataExportConfig"],
+dataExportJobs?: [{	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedDataExportJobsPaginationResult"]],
 agreementTemplates?: [{	coopname: string},ResolverInputTypes["AgreementTemplate"]],
 agreements?: [{	filter?: ResolverInputTypes["AgreementFilter"] | undefined | null,	options?: ResolverInputTypes["PaginationInput"] | undefined | null},ResolverInputTypes["PaginatedAgreementsPaginationResult"]],
 appsCatalogPackageAbout?: [{	packageId: string},ResolverInputTypes["CatalogAppAbout"]],
@@ -31499,6 +31834,148 @@ walletEvents?: [{	input: ResolverInputTypes["WalletEventsInput"]},ResolverInputT
 }
 
 export type ModelTypes = {
+	/** Подтверждение запуска выгрузки одноразовым кодом */
+["ConfirmDataExportInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string,
+	/** Шестизначный код подтверждения */
+	verificationCode: string
+};
+	/** Параметры активного запроса двухфакторного подтверждения выгрузки */
+["DataExportChallenge"]: {
+		/** Токен запроса подтверждения */
+	challengeToken: string,
+	/** Пауза до повторной отправки письма с кодом в секундах */
+	cooldownSeconds: number,
+	/** Оставшийся срок действия запроса подтверждения в секундах */
+	expiresSeconds: number,
+	/** Маскированный адрес почты для получения кода */
+	maskedEmail?: string | undefined | null,
+	/** Требуемый способ подтверждения */
+	method: ModelTypes["DataExportChallengeMethod"]
+};
+	["DataExportChallengeMethod"]:DataExportChallengeMethod;
+	/** Параметры и доступность выгрузки данных кооператива для текущего председателя */
+["DataExportConfig"]: {
+		/** Доступно ли файловое хранилище для выгрузки чеков платежей и файлов расходов */
+	attachmentsAvailable: boolean,
+	/** Список доступных разделов выгрузки */
+	availableSections: Array<ModelTypes["DataExportSection"]>,
+	/** Срок действия одноразовой ссылки скачивания в секундах */
+	downloadTokenTtlSeconds: number,
+	/** Срок хранения готового архива на сервере в секундах */
+	fileTtlSeconds: number,
+	/** Маскированный адрес электронной почты, на который направляется код подтверждения */
+	maskedEmail?: string | undefined | null,
+	/** Доступен ли канал двухфакторного подтверждения для запуска выгрузки */
+	verificationAvailable: boolean,
+	/** Способ подтверждения запуска (приложение-аутентификатор или электронная почта) */
+	verificationMethod?: ModelTypes["DataExportChallengeMethod"] | undefined | null
+};
+	/** Временная одноразовая ссылка для скачивания готового архива выгрузки */
+["DataExportDownloadToken"]: {
+		/** Относительный путь скачивания на сервере API */
+	downloadPath: string,
+	/** Полная временная ссылка для скачивания файла */
+	downloadUrl: string,
+	/** Срок действия одноразовой ссылки в секундах */
+	expiresSeconds: number
+};
+	/** Задание на выгрузку реестров и подписанных документов кооператива */
+["DataExportJob"]: {
+		/** Контрольная сумма SHA-256 итогового архива */
+	checksumSha256?: string | undefined | null,
+	/** Дата завершения подготовки */
+	completedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Дата создания задания */
+	createdAt: ModelTypes["DateTime"],
+	/** Имя инициатора выгрузки */
+	createdByUsername: string,
+	/** Начало периода выборки */
+	dateFrom?: ModelTypes["DateTime"] | undefined | null,
+	/** Окончание периода выборки */
+	dateTo?: ModelTypes["DateTime"] | undefined | null,
+	/** Количество скачиваний архива */
+	downloadCount: number,
+	/** Код ошибки при неудачной сборке */
+	errorCode?: string | undefined | null,
+	/** Описание ошибки при неудачной сборке */
+	errorMessage?: string | undefined | null,
+	/** Срок хранения архива на сервере */
+	expiresAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Имя файла итогового архива */
+	fileName?: string | undefined | null,
+	/** Идентификатор задания выгрузки */
+	id: string,
+	/** Включены ли приложенные чеки и файлы расходов */
+	includeAttachments: boolean,
+	/** Включены ли PDF-файлы и подписи .coopsig */
+	includeDocumentFiles: boolean,
+	/** Дата последнего скачивания */
+	lastDownloadedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Текущий этап подготовки архива */
+	progressMessage?: string | undefined | null,
+	/** Прогресс подготовки архива в процентах */
+	progressPercent: number,
+	/** Разделы, включённые в выгрузку */
+	sections: Array<ModelTypes["DataExportSection"]>,
+	/** Размер итогового архива в байтах */
+	sizeBytes?: string | undefined | null,
+	/** Дата начала подготовки */
+	startedAt?: ModelTypes["DateTime"] | undefined | null,
+	/** Текущий статус задания */
+	status: ModelTypes["DataExportJobStatus"],
+	/** Сводка по выгруженным записям и файлам */
+	summary?: ModelTypes["DataExportSummary"] | undefined | null,
+	/** Формат таблиц в архиве */
+	tableFormat: ModelTypes["DataExportTableFormat"],
+	/** Способ подтверждения запуска */
+	verificationMethod: ModelTypes["DataExportChallengeMethod"]
+};
+	["DataExportJobStatus"]:DataExportJobStatus;
+	["DataExportSection"]:DataExportSection;
+	/** Сводка по объёму выгруженных данных в архиве */
+["DataExportSummary"]: {
+		/** Число выгруженных приложенных файлов платежей и расходов */
+	attachmentCount: number,
+	/** Число выгруженных PDF-документов с подписями */
+	pdfCount: number,
+	/** Общее число строк в таблицах реестров */
+	totalRows: number,
+	/** Число предупреждений при формировании архива */
+	warningCount: number
+};
+	["DataExportTableFormat"]:DataExportTableFormat;
+	["PaginatedDataExportJobsPaginationResult"]: {
+		/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<ModelTypes["DataExportJob"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number
+};
+	/** Параметры запроса на подтверждение запуска выгрузки данных кооператива */
+["RequestDataExportChallengeInput"]: {
+	/** Начало периода выборки (необязательно) */
+	dateFrom?: ModelTypes["DateTime"] | undefined | null,
+	/** Окончание периода выборки (необязательно) */
+	dateTo?: ModelTypes["DateTime"] | undefined | null,
+	/** Включить в архив приложенные чеки платежей и файлы расходов */
+	includeAttachments: boolean,
+	/** Включить в архив PDF-файлы подписанных документов и файлы электронных подписей (.coopsig) */
+	includeDocumentFiles: boolean,
+	/** Выбранные разделы кооператива для выгрузки */
+	sections: Array<ModelTypes["DataExportSection"]>,
+	/** Формат табличных файлов в архиве */
+	tableFormat: ModelTypes["DataExportTableFormat"]
+};
+	/** Повторная отправка кода подтверждения выгрузки на электронную почту */
+["ResendDataExportChallengeInput"]: {
+	/** Токен запроса подтверждения */
+	challengeToken: string
+};
     ["AccessGrant"]: {
 		/** Действие (например, read / confirm / manage) */
 	action: string,
@@ -32640,18 +33117,6 @@ export type ModelTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: ModelTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-	/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -38952,6 +39417,8 @@ export type ModelTypes = {
 	message?: string | undefined | null,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?: string | undefined | null,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?: ModelTypes["PaymentConfirmation"] | undefined | null,
 	/** Детали платежа */
 	payment_details?: ModelTypes["PaymentDetails"] | undefined | null,
 	/** ID платежного метода */
@@ -40355,6 +40822,16 @@ export type ModelTypes = {
 	target_project_hash: string
 };
 	["Mutation"]: {
+	/** Подтвердить одноразовый код и поставить выгрузку реестров и документов в фоновую очередь */
+	confirmDataExport: ModelTypes["DataExportJob"],
+	/** Удалить готовый файл выгрузки с сервера до истечения 24-часового срока хранения */
+	deleteDataExportJob: ModelTypes["DataExportJob"],
+	/** Выпустить временную одноразовую ссылку для скачивания готового архива выгрузки */
+	issueDataExportDownloadToken: ModelTypes["DataExportDownloadToken"],
+	/** Запросить двухфакторное подтверждение запуска выгрузки реестров и документов кооператива */
+	requestDataExportChallenge: ModelTypes["DataExportChallenge"],
+	/** Повторно отправить одноразовый код подтверждения выгрузки на электронную почту */
+	resendDataExportChallengeCode: ModelTypes["DataExportChallenge"],
 		/** Подтвердить подключение второго фактора первым кодом */
 	activateTwoFactor: boolean,
 	/** Назначить издателя пакета. Пайщик регистрирует на себя новый пакет; издателя пакету, который уже есть в каталоге, и другого пайщика назначает администратор каталога. Дальше издатель сам выпускает ключ каталога на пакет со своего стола. */
@@ -40386,7 +40863,6 @@ export type ModelTypes = {
 	/** Конвертация паевого взноса пайщика в членский на биллинг-кошелёк (operation o.bil.fund). Принимает подписанное пайщиком заявление 1095.BillingConversionStatement. */
 	billingConvert: ModelTypes["BillingResult"],
 	/** Списание стоимости подписок с биллинг-кошелька пайщика в инфраструктурный кошелёк кооператива (operation o.bil.pay). Идемпотентно по payment_hash. */
-	billingPay: ModelTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
 	/** Добавление автора проекта в CAPITAL контракте */
@@ -41884,6 +42360,20 @@ export type ModelTypes = {
 	/** Сумма платежа */
 	amount: number
 };
+	["PaymentConfirmation"]: {
+	/** Имя рабочего стола приложения каталога */
+	app: string,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?: string | undefined | null,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label: string,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id: string,
+	/** Имя страницы приложения для перехода к операции */
+	page: string,
+	/** Параметры строки запроса при переходе к операции */
+	query?: ModelTypes["JSON"] | undefined | null
+};
 	["PaymentDetails"]: {
 		/** Сумма платежа с учетом комиссии */
 	amount_plus_fee: string,
@@ -42858,6 +43348,10 @@ export type ModelTypes = {
 	username: string
 };
 	["Query"]: {
+	/** Получить доступный способ подтверждения и настройки выгрузки данных кооператива */
+	dataExportConfig: ModelTypes["DataExportConfig"],
+	/** Получить историю заданий выгрузки данных кооператива */
+	dataExportJobs: ModelTypes["PaginatedDataExportJobsPaginationResult"],
 		/** Шаблоны документов соглашений (глобальные draft + per-coop) объединённые */
 	agreementTemplates: Array<ModelTypes["AgreementTemplate"]>,
 	/** Получение списка соглашений с фильтрацией и пагинацией */
@@ -46355,6 +46849,164 @@ export type ModelTypes = {
 }
 
 export type GraphQLTypes = {
+	/** Подтверждение запуска выгрузки одноразовым кодом */
+["ConfirmDataExportInput"]: {
+		/** Токен запроса подтверждения */
+	challengeToken: string,
+	/** Шестизначный код подтверждения */
+	verificationCode: string
+};
+	/** Параметры активного запроса двухфакторного подтверждения выгрузки */
+["DataExportChallenge"]: {
+	__typename: "DataExportChallenge",
+	/** Токен запроса подтверждения */
+	challengeToken: string,
+	/** Пауза до повторной отправки письма с кодом в секундах */
+	cooldownSeconds: number,
+	/** Оставшийся срок действия запроса подтверждения в секундах */
+	expiresSeconds: number,
+	/** Маскированный адрес почты для получения кода */
+	maskedEmail?: string | undefined | null,
+	/** Требуемый способ подтверждения */
+	method: GraphQLTypes["DataExportChallengeMethod"],
+	['...on DataExportChallenge']: Omit<GraphQLTypes["DataExportChallenge"], "...on DataExportChallenge">
+};
+	/** Способ подтверждения запуска выгрузки */
+["DataExportChallengeMethod"]: DataExportChallengeMethod;
+	/** Параметры и доступность выгрузки данных кооператива для текущего председателя */
+["DataExportConfig"]: {
+	__typename: "DataExportConfig",
+	/** Доступно ли файловое хранилище для выгрузки чеков платежей и файлов расходов */
+	attachmentsAvailable: boolean,
+	/** Список доступных разделов выгрузки */
+	availableSections: Array<GraphQLTypes["DataExportSection"]>,
+	/** Срок действия одноразовой ссылки скачивания в секундах */
+	downloadTokenTtlSeconds: number,
+	/** Срок хранения готового архива на сервере в секундах */
+	fileTtlSeconds: number,
+	/** Маскированный адрес электронной почты, на который направляется код подтверждения */
+	maskedEmail?: string | undefined | null,
+	/** Доступен ли канал двухфакторного подтверждения для запуска выгрузки */
+	verificationAvailable: boolean,
+	/** Способ подтверждения запуска (приложение-аутентификатор или электронная почта) */
+	verificationMethod?: GraphQLTypes["DataExportChallengeMethod"] | undefined | null,
+	['...on DataExportConfig']: Omit<GraphQLTypes["DataExportConfig"], "...on DataExportConfig">
+};
+	/** Временная одноразовая ссылка для скачивания готового архива выгрузки */
+["DataExportDownloadToken"]: {
+	__typename: "DataExportDownloadToken",
+	/** Относительный путь скачивания на сервере API */
+	downloadPath: string,
+	/** Полная временная ссылка для скачивания файла */
+	downloadUrl: string,
+	/** Срок действия одноразовой ссылки в секундах */
+	expiresSeconds: number,
+	['...on DataExportDownloadToken']: Omit<GraphQLTypes["DataExportDownloadToken"], "...on DataExportDownloadToken">
+};
+	/** Задание на выгрузку реестров и подписанных документов кооператива */
+["DataExportJob"]: {
+	__typename: "DataExportJob",
+	/** Контрольная сумма SHA-256 итогового архива */
+	checksumSha256?: string | undefined | null,
+	/** Дата завершения подготовки */
+	completedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Дата создания задания */
+	createdAt: GraphQLTypes["DateTime"],
+	/** Имя инициатора выгрузки */
+	createdByUsername: string,
+	/** Начало периода выборки */
+	dateFrom?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Окончание периода выборки */
+	dateTo?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Количество скачиваний архива */
+	downloadCount: number,
+	/** Код ошибки при неудачной сборке */
+	errorCode?: string | undefined | null,
+	/** Описание ошибки при неудачной сборке */
+	errorMessage?: string | undefined | null,
+	/** Срок хранения архива на сервере */
+	expiresAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Имя файла итогового архива */
+	fileName?: string | undefined | null,
+	/** Идентификатор задания выгрузки */
+	id: string,
+	/** Включены ли приложенные чеки и файлы расходов */
+	includeAttachments: boolean,
+	/** Включены ли PDF-файлы и подписи .coopsig */
+	includeDocumentFiles: boolean,
+	/** Дата последнего скачивания */
+	lastDownloadedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Текущий этап подготовки архива */
+	progressMessage?: string | undefined | null,
+	/** Прогресс подготовки архива в процентах */
+	progressPercent: number,
+	/** Разделы, включённые в выгрузку */
+	sections: Array<GraphQLTypes["DataExportSection"]>,
+	/** Размер итогового архива в байтах */
+	sizeBytes?: string | undefined | null,
+	/** Дата начала подготовки */
+	startedAt?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Текущий статус задания */
+	status: GraphQLTypes["DataExportJobStatus"],
+	/** Сводка по выгруженным записям и файлам */
+	summary?: GraphQLTypes["DataExportSummary"] | undefined | null,
+	/** Формат таблиц в архиве */
+	tableFormat: GraphQLTypes["DataExportTableFormat"],
+	/** Способ подтверждения запуска */
+	verificationMethod: GraphQLTypes["DataExportChallengeMethod"],
+	['...on DataExportJob']: Omit<GraphQLTypes["DataExportJob"], "...on DataExportJob">
+};
+	/** Статус подготовки выгрузки */
+["DataExportJobStatus"]: DataExportJobStatus;
+	/** Раздел реестров кооператива для выгрузки */
+["DataExportSection"]: DataExportSection;
+	/** Сводка по объёму выгруженных данных в архиве */
+["DataExportSummary"]: {
+	__typename: "DataExportSummary",
+	/** Число выгруженных приложенных файлов платежей и расходов */
+	attachmentCount: number,
+	/** Число выгруженных PDF-документов с подписями */
+	pdfCount: number,
+	/** Общее число строк в таблицах реестров */
+	totalRows: number,
+	/** Число предупреждений при формировании архива */
+	warningCount: number,
+	['...on DataExportSummary']: Omit<GraphQLTypes["DataExportSummary"], "...on DataExportSummary">
+};
+	/** Формат таблиц в архиве выгрузки */
+["DataExportTableFormat"]: DataExportTableFormat;
+	["PaginatedDataExportJobsPaginationResult"]: {
+	__typename: "PaginatedDataExportJobsPaginationResult",
+	/** Текущая страница */
+	currentPage: number,
+	/** Элементы текущей страницы */
+	items: Array<GraphQLTypes["DataExportJob"]>,
+	/** Общее количество элементов */
+	totalCount: number,
+	/** Общее количество страниц */
+	totalPages: number,
+	['...on PaginatedDataExportJobsPaginationResult']: Omit<GraphQLTypes["PaginatedDataExportJobsPaginationResult"], "...on PaginatedDataExportJobsPaginationResult">
+};
+	/** Параметры запроса на подтверждение запуска выгрузки данных кооператива */
+["RequestDataExportChallengeInput"]: {
+		/** Начало периода выборки (необязательно) */
+	dateFrom?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Окончание периода выборки (необязательно) */
+	dateTo?: GraphQLTypes["DateTime"] | undefined | null,
+	/** Включить в архив приложенные чеки платежей и файлы расходов */
+	includeAttachments: boolean,
+	/** Включить в архив PDF-файлы подписанных документов и файлы электронных подписей (.coopsig) */
+	includeDocumentFiles: boolean,
+	/** Выбранные разделы кооператива для выгрузки */
+	sections: Array<GraphQLTypes["DataExportSection"]>,
+	/** Формат табличных файлов в архиве */
+	tableFormat: GraphQLTypes["DataExportTableFormat"]
+};
+	/** Повторная отправка кода подтверждения выгрузки на электронную почту */
+["ResendDataExportChallengeInput"]: {
+		/** Токен запроса подтверждения */
+	challengeToken: string
+};
     // ------------------------------------------------------;
 	// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY);
 	// ------------------------------------------------------;
@@ -47575,18 +48227,6 @@ export type GraphQLTypes = {
 	coopname: string,
 	/** Подписанное пайщиком заявление 1095.BillingConversionStatement (document2 с типизированной meta: convert_amount). */
 	document: GraphQLTypes["BillingConversionStatementSignedDocumentInput"],
-	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
-	username: string
-};
-	["BillingPayInput"]: {
-		/** Сумма с символом, например "1500.0000 RUB" */
-	amount: string,
-	/** Имя аккаунта кооператива */
-	coopname: string,
-	/** Назначение платежа */
-	memo: string,
-	/** Детерминированный идентификатор платежа (payment_hash из getBillingSummary провайдера) */
-	paymentHash: string,
 	/** Имя аккаунта пайщика — владельца биллинг-кошелька */
 	username: string
 };
@@ -54346,6 +54986,8 @@ export type GraphQLTypes = {
 	message?: string | undefined | null,
 	/** Хеш исходящего платежа (устарело) */
 	outcome_hash?: string | undefined | null,
+	/** Ссылка на внешнее подтверждение платежа приложением каталога */
+	confirmation?: GraphQLTypes["PaymentConfirmation"] | undefined | null,
 	/** Детали платежа */
 	payment_details?: GraphQLTypes["PaymentDetails"] | undefined | null,
 	/** ID платежного метода */
@@ -55848,6 +56490,16 @@ export type GraphQLTypes = {
 	target_project_hash: string
 };
 	["Mutation"]: {
+	/** Подтвердить одноразовый код и поставить выгрузку реестров и документов в фоновую очередь */
+	confirmDataExport: GraphQLTypes["DataExportJob"],
+	/** Удалить готовый файл выгрузки с сервера до истечения 24-часового срока хранения */
+	deleteDataExportJob: GraphQLTypes["DataExportJob"],
+	/** Выпустить временную одноразовую ссылку для скачивания готового архива выгрузки */
+	issueDataExportDownloadToken: GraphQLTypes["DataExportDownloadToken"],
+	/** Запросить двухфакторное подтверждение запуска выгрузки реестров и документов кооператива */
+	requestDataExportChallenge: GraphQLTypes["DataExportChallenge"],
+	/** Повторно отправить одноразовый код подтверждения выгрузки на электронную почту */
+	resendDataExportChallengeCode: GraphQLTypes["DataExportChallenge"],
 	__typename: "Mutation",
 	/** Подтвердить подключение второго фактора первым кодом */
 	activateTwoFactor: boolean,
@@ -55880,7 +56532,6 @@ export type GraphQLTypes = {
 	/** Конвертация паевого взноса пайщика в членский на биллинг-кошелёк (operation o.bil.fund). Принимает подписанное пайщиком заявление 1095.BillingConversionStatement. */
 	billingConvert: GraphQLTypes["BillingResult"],
 	/** Списание стоимости подписок с биллинг-кошелька пайщика в инфраструктурный кошелёк кооператива (operation o.bil.pay). Идемпотентно по payment_hash. */
-	billingPay: GraphQLTypes["BillingResult"],
 	/** Отменить заявление на выход до подтверждения по email. */
 	cancelMembershipExit: boolean,
 	/** Добавление автора проекта в CAPITAL контракте */
@@ -57498,6 +58149,22 @@ export type GraphQLTypes = {
 		/** Сумма платежа */
 	amount: number
 };
+	["PaymentConfirmation"]: {
+	__typename: "PaymentConfirmation",
+	/** Имя рабочего стола приложения каталога */
+	app: string,
+	/** Время подтверждения платежа в формате ISO */
+	confirmed_at?: string | undefined | null,
+	/** Название источника подтверждения для отображения в интерфейсе */
+	label: string,
+	/** Внешний идентификатор банковской или платёжной операции */
+	operation_id: string,
+	/** Имя страницы приложения для перехода к операции */
+	page: string,
+	/** Параметры строки запроса при переходе к операции */
+	query?: GraphQLTypes["JSON"] | undefined | null,
+	['...on PaymentConfirmation']: Omit<GraphQLTypes["PaymentConfirmation"], "...on PaymentConfirmation">
+};
 	["PaymentDetails"]: {
 	__typename: "PaymentDetails",
 	/** Сумма платежа с учетом комиссии */
@@ -58591,6 +59258,10 @@ export type GraphQLTypes = {
 	username: string
 };
 	["Query"]: {
+	/** Получить доступный способ подтверждения и настройки выгрузки данных кооператива */
+	dataExportConfig: GraphQLTypes["DataExportConfig"],
+	/** Получить историю заданий выгрузки данных кооператива */
+	dataExportJobs: GraphQLTypes["PaginatedDataExportJobsPaginationResult"],
 	__typename: "Query",
 	/** Шаблоны документов соглашений (глобальные draft + per-coop) объединённые */
 	agreementTemplates: Array<GraphQLTypes["AgreementTemplate"]>,
@@ -62310,6 +62981,40 @@ export type GraphQLTypes = {
 };
 }
 /** Вид аккаунта: пайщик, кооперативный участок, кооператив или нераспознанный */
+/** Способ подтверждения запуска выгрузки */
+export enum DataExportChallengeMethod {
+	EMAIL = "EMAIL",
+	TOTP = "TOTP"
+}
+
+/** Статус подготовки выгрузки */
+export enum DataExportJobStatus {
+	DELETED = "DELETED",
+	EXPIRED = "EXPIRED",
+	FAILED = "FAILED",
+	QUEUED = "QUEUED",
+	READY = "READY",
+	RUNNING = "RUNNING"
+}
+
+/** Раздел реестров кооператива для выгрузки */
+export enum DataExportSection {
+	DOCUMENTS = "DOCUMENTS",
+	EXPENSES = "EXPENSES",
+	LEDGER_ACCOUNTS = "LEDGER_ACCOUNTS",
+	LEDGER_POSTINGS = "LEDGER_POSTINGS",
+	MEETS = "MEETS",
+	PARTICIPANTS = "PARTICIPANTS",
+	PAYMENTS = "PAYMENTS",
+	POWERS_OF_ATTORNEY_AND_BRANCHES = "POWERS_OF_ATTORNEY_AND_BRANCHES"
+}
+
+/** Формат таблиц в архиве выгрузки */
+export enum DataExportTableFormat {
+	CSV = "CSV",
+	XLSX = "XLSX"
+}
+
 export enum AccountKind {
 	branch = "branch",
 	cooperative = "cooperative",
@@ -63402,7 +64107,6 @@ type ZEUS_VARIABLES = {
 	["BillingConversionStatementSignedDocumentInput"]: ValueTypes["BillingConversionStatementSignedDocumentInput"];
 	["BillingConversionStatementSignedMetaDocumentInput"]: ValueTypes["BillingConversionStatementSignedMetaDocumentInput"];
 	["BillingConvertInput"]: ValueTypes["BillingConvertInput"];
-	["BillingPayInput"]: ValueTypes["BillingPayInput"];
 	["BranchEstablishmentDecisionGenerateDocumentInput"]: ValueTypes["BranchEstablishmentDecisionGenerateDocumentInput"];
 	["BuhotchSignerType"]: ValueTypes["BuhotchSignerType"];
 	["CalculateVotesInput"]: ValueTypes["CalculateVotesInput"];
@@ -63964,6 +64668,13 @@ type ZEUS_VARIABLES = {
 	["WebPushSubscriptionDataInput"]: ValueTypes["WebPushSubscriptionDataInput"];
 	["WebPushSubscriptionKeysInput"]: ValueTypes["WebPushSubscriptionKeysInput"];
 	["ZeroReportSignerType"]: ValueTypes["ZeroReportSignerType"];
+	["ConfirmDataExportInput"]: ValueTypes["ConfirmDataExportInput"];
+	["DataExportChallengeMethod"]: ValueTypes["DataExportChallengeMethod"];
+	["DataExportJobStatus"]: ValueTypes["DataExportJobStatus"];
+	["DataExportSection"]: ValueTypes["DataExportSection"];
+	["DataExportTableFormat"]: ValueTypes["DataExportTableFormat"];
+	["RequestDataExportChallengeInput"]: ValueTypes["RequestDataExportChallengeInput"];
+	["ResendDataExportChallengeInput"]: ValueTypes["ResendDataExportChallengeInput"];
 	["ID"]: ValueTypes["ID"];
 
 	["FederationDiscoverPeerInput"]: ValueTypes["FederationDiscoverPeerInput"];

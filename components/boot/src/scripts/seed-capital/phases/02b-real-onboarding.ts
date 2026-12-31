@@ -27,6 +27,7 @@
  * через совет в этой среде не запускается. Чтобы оживить эту фазу, нужно сначала
  * вставить пустой config (без done-флагов), потом гонять её.
  */
+import { serializeSignedMeta } from '../../../utils/documentMeta'
 import { Client, Mutations, Queries } from '@coopenomics/sdk'
 import { loginChairman } from '../../lib/chairman-login'
 import { SovietContract } from 'cooptypes'
@@ -288,9 +289,7 @@ export async function phase02b(): Promise<void> {
     // stringify, как делает desktop AuthorizeAndExecDecision.
     const signedProtocol = {
       ...signedRaw,
-      meta: typeof signedRaw.meta === 'string'
-        ? signedRaw.meta
-        : JSON.stringify(signedRaw.meta ?? {}),
+      meta: serializeSignedMeta(signedRaw.meta, signedRaw.version),
     }
 
     // Authorize + Exec в одной транзакции (как делает desktop AuthorizeAndExecDecision).

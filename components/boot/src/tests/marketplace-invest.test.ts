@@ -28,6 +28,7 @@
  * строки итога тест стирает. Требует стенда после `reboot:extra` с сид-фазами
  * docs-harness.
  */
+import { serializeSignedMeta } from '../utils/documentMeta'
 import crypto from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MarketContract } from 'cooptypes'
@@ -74,7 +75,7 @@ function draft(registry_id: number) {
 
 /** Подписанный документ в форме действия цепи: meta — строкой. */
 function chainDoc(signed: any) {
-  return { ...signed, meta: typeof signed.meta === 'string' ? signed.meta : JSON.stringify(signed.meta) }
+  return { ...signed, meta: serializeSignedMeta(signed.meta, signed.version) }
 }
 
 async function signed(who: Who, registry_id: number) {

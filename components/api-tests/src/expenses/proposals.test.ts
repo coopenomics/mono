@@ -17,6 +17,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Who } from '../core'
 import { CHAIRMAN, COOP, COUNCIL, COOP_SIGNER, ROLES, caseName, chainMessage, freshMember, gql, gqlError, gqlGateway, tokenOf, transact, waitFor } from '../core'
 import { ensureCapitalInitialized, fundProgramPool } from '../capital/cap-metrics.helpers'
+import { serializeDocumentMeta } from '@coopenomics/signing'
 import {
   CREATE_PROPOSAL,
   PROGRAM_EXPENSE_POOL,
@@ -254,7 +255,7 @@ describe('expenses: служебная записка на расход', () => 
           hash: statement.hash,
           doc_hash: statement.doc_hash,
           meta_hash: statement.meta_hash,
-          meta: JSON.stringify(statement.meta),
+          meta: serializeDocumentMeta(statement.meta, statement.version),
           signatures: statement.signatures.map((s: any) => ({ ...s, meta: JSON.stringify(s.meta ?? {}) })),
         },
       },

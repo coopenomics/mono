@@ -2,11 +2,23 @@
 //- Тот же приём, что у заглушки технического обслуживания: сплошной тёмный
 //- слой поверх всего. Рабочий стол под ним не виден и не кликается.
 transition(name='node-sync-fade')
-  div.node-sync(v-if='isBlocking')
-    //- Узел не отвечает — для пайщика это технические работы, а не «проблемы
-    //- со связью»: причину он иначе будет искать у себя. Вид тот же, что у
-    //- планового обслуживания — шестерёнки и подпись.
-    div.node-sync__box(v-if='isDisconnected')
+  div.node-sync(v-if='screen')
+    //- Сбой у пайщика: связи с сервером нет вовсе. Не выдаём его за наши
+    //- работы — человеку нужно проверить подключение к интернету.
+    div.node-sync__box(v-if='screen === "offline"')
+      q-icon.node-sync__icon.text-white(name='wifi_off', size='40px')
+      h2.node-sync__title.text-white {{ $t('system.nodeSyncOverlay.offlineTitle') }}
+      p.node-sync__text.text-grey-5 {{ $t('system.nodeSyncOverlay.offlineDescription') }}
+      BaseButton(
+        variant='primary',
+        size='sm',
+        :loading='retrying',
+        @click='retry'
+      ) {{ $t('system.nodeSyncOverlay.offlineRetry') }}
+
+    //- Наша сторона: сервер сообщил об остановке чтения цепи либо его бэкенд
+    //- не отвечает при живом сайте. Вид тот же, что у планового обслуживания.
+    div.node-sync__box(v-else-if='screen === "maintenance"')
       q-spinner-gears.text-white(size='50px')
       //- Подпись дословно та же, что у планового обслуживания: два экрана об
       //- одном и том же не должны говорить разными словами.
@@ -35,7 +47,9 @@ transition(name='node-sync-fade')
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useSystemStore } from '../../model/store';
+import { nodeSyncScreen } from '../../model/nodeSyncPresentation';
 import { t } from 'src/shared/i18n';
 
 /**
@@ -52,19 +66,21 @@ const systemStore = useSystemStore();
 const route = useRoute();
 
 const state = computed(() => systemStore.syncState);
+const retrying = ref(false);
 
-const isLagging = computed(() => state.value?.status === Zeus.NodeSyncStatus.LAGGING);
-const isDisconnected = computed(() => state.value?.status === Zeus.NodeSyncStatus.DISCONNECTED);
-
-/** Страницы, на которых чинят сам узел: запирать их этим экраном нельзя. */
-const isOnServicePage = computed(() => {
-  const path = String(route.path ?? '');
-  return path.includes('/install') || path.includes('/_dev');
-});
-
-const isBlocking = computed(
-  () => Boolean(state.value) && !isOnServicePage.value && (isLagging.value || isDisconnected.value),
+const screen = computed(() =>
+  nodeSyncScreen(state.value, systemStore.connectionFailure, String(route.path ?? '')),
 );
+
+async function retry(): Promise<void> {
+  if (retrying.value) return;
+  retrying.value = true;
+  try {
+    await systemStore.loadNodeSyncState();
+  } finally {
+    retrying.value = false;
+  }
+}
 
 /** Отставание, с которого началась эта синхронизация — точка отсчёта прогресса. */
 const initialLag = ref<number | null>(null);
@@ -93,7 +109,7 @@ const progressValue = computed(() => {
 const progressPercent = computed(() => Math.floor(progressValue.value * 100));
 
 /** Пока связь потеряна, доля прочитанного смысла не имеет — полоса бежит. */
-const isIndeterminate = computed(() => isDisconnected.value || !initialLag.value);
+const isIndeterminate = computed(() => screen.value !== 'sync' || !initialLag.value);
 
 /** «около 2 ч 15 мин» читается, «через 8100 с» — нет. */
 function formatRemaining(seconds: number): string {

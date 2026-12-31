@@ -1,10 +1,15 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { bankSafeText } from '@coopenomics/extension-kit';
+import type { InnerPaymentPayerRequisites } from '@coopenomics/innercoop';
 import { PAYMENT_REPOSITORY, PaymentRepository } from '~/domain/gateway/repositories/payment.repository';
 import { CANDIDATE_REPOSITORY, CandidateRepository } from '~/domain/account/repository/candidate.repository';
 import { PaymentStatusEnum } from '~/domain/gateway/enums/payment-status.enum';
 import { PaymentTypeEnum, PaymentDirectionEnum, VAT_EXEMPT_NOTE } from '~/domain/gateway/enums/payment-type.enum';
-import type { PaymentDomainInterface } from '~/domain/gateway/interfaces/payment-domain.interface';
+import type {
+  PaymentDetailsDomainInterface,
+  PaymentDomainInterface,
+} from '~/domain/gateway/interfaces/payment-domain.interface';
 import type { ActionDomainInterface } from '~/domain/parser/interfaces/action-domain.interface';
 import { generateUniqueHash } from '~/utils/generate-hash.util';
 import { RegistratorContract } from 'cooptypes';
@@ -13,6 +18,49 @@ import { t } from '~/i18n';
 // Имя on-chain события отказа в регистрации — из констант cooptypes, не хардкод.
 const REGISTRATOR = RegistratorContract.contractName.production;
 const DECLINE_REG_EVENT = `action::${REGISTRATOR}::${RegistratorContract.Actions.DeclineRegistration.actionName}`;
+
+function safeQrField(value: string): string {
+  return bankSafeText(value).replace(/\|/g, ' ').trim();
+}
+
+/**
+ * Собрать ГОСТ-строку `ST00012` для обратного платежа по сохранённым банковским
+ * реквизитам плательщика (13F-4). Формат `name` (в том числе `ПАО Сбербанк//ФИО//код//`)
+ * сохраняется без искажений.
+ */
+function buildRefundPaymentDetails(
+  payer: InnerPaymentPayerRequisites | undefined,
+  quantity: number,
+  memo: string,
+): PaymentDetailsDomainInterface | undefined {
+  if (!payer?.name || !payer.account || !payer.bank_name || !payer.bic) return undefined;
+  const sumMinor = Math.round(Number(quantity) * 100);
+  if (!Number.isFinite(sumMinor) || sumMinor <= 0) return undefined;
+
+  const parts = [
+    'ST00012',
+    `Name=${safeQrField(payer.name)}`,
+    `PersonalAcc=${safeQrField(payer.account)}`,
+    `BankName=${safeQrField(payer.bank_name)}`,
+    `BIC=${safeQrField(payer.bic)}`,
+  ];
+  if (payer.corr_account) parts.push(`CorrespAcc=${safeQrField(payer.corr_account)}`);
+  parts.push(`Sum=${sumMinor}`);
+  parts.push(`Purpose=${safeQrField(memo)}`);
+  if (payer.inn) parts.push(`PayeeINN=${safeQrField(payer.inn)}`);
+  if (payer.kpp) parts.push(`KPP=${safeQrField(payer.kpp)}`);
+
+  const amountStr = String(quantity);
+  return {
+    data: parts.join('|') as unknown as Record<string, any>,
+    amount_plus_fee: amountStr,
+    amount_without_fee: amountStr,
+    fee_amount: '0',
+    fee_percent: 0,
+    fact_fee_percent: 0,
+    tolerance_percent: 0,
+  };
+}
 
 /**
  * Заводит исходящий платёж-возврат при отказе совета в приёме пайщика.
@@ -84,37 +132,44 @@ export class RegistrationDeclineListener {
       return;
     }
 
+    const created = await this.paymentRepository.create(
+      this.buildRefundRecord(candidate.coopname || original.coopname, candidate.username, registration_hash, original),
+    );
+    this.logger.log(
+      `declinereg: создан возврат ${created.id} для ${candidate.username} на ${original.quantity} ${original.symbol}`,
+    );
+  }
+
+  private buildRefundRecord(
+    coopname: string,
+    username: string,
+    registration_hash: string,
+    original: PaymentDomainInterface,
+  ): PaymentDomainInterface {
     const now = new Date();
-    const refund: PaymentDomainInterface = {
+    const memo = bankSafeText(
+      t('account.registrationDeclineListener.refundMemo', {
+        hashPrefix: original.hash.slice(0, 8),
+        vatExemptNote: VAT_EXEMPT_NOTE,
+      }),
+    );
+    return {
       id: '',
-      coopname: candidate.coopname || original.coopname,
-      username: candidate.username,
+      coopname,
+      username,
       quantity: original.quantity,
       symbol: original.symbol,
       type: PaymentTypeEnum.REGISTRATION_REFUND,
       direction: PaymentDirectionEnum.OUTGOING,
-      // Совет уже решил (отказ) — повторная авторизация не нужна, платёж сразу
-      // готов к выплате кассиром (PENDING виден кассиру и имеет кнопку «Подтвердить»).
       status: PaymentStatusEnum.PENDING,
-      // Назначение — зеркало входящего взноса: тот же № (первые 8 символов хэша
-      // исходного платежа, что показывался пайщику в QR) и та же НДС-оговорка
-      // (VAT_EXEMPT_NOTE). Назначение целиком хранится в memo — провайдеры её
-      // больше не дописывают. Кассир копирует этот текст as-is в возвратный платёж.
-      memo: t('account.registrationDeclineListener.refundMemo', { hashPrefix: original.hash.slice(0, 8), vatExemptNote: VAT_EXEMPT_NOTE }),
+      memo,
       provider: original.provider,
       secret: generateUniqueHash(),
-      // Хэш = registration_hash: совпадает с outcome_hash on-chain исходящего
-      // объекта (gateway::createoutpay в declinereg), чтобы completeOutcome при
-      // подтверждении кассой нашёл его и вызвал registrator::refundpay.
+      payment_details: buildRefundPaymentDetails(original.confirmation?.payer, original.quantity, memo),
       hash: registration_hash,
-      expired_at: undefined, // бессрочный — как и прочие исходящие платежи
+      expired_at: undefined,
       created_at: now,
       updated_at: now,
     };
-
-    const created = await this.paymentRepository.create(refund);
-    this.logger.log(
-      `declinereg: создан возврат ${created.id} для ${candidate.username} на ${original.quantity} ${original.symbol}`,
-    );
   }
 }

@@ -29,6 +29,8 @@ import { CoreAgendaComments1798561400851 } from './1798561400851-agenda-comments
 import { CoreBlockchainActionsTransactionIdIndex1798600000000 } from './1798600000000-blockchain-actions-transaction-id-index';
 import { CoreRoleAssignmentsScope1798610000000 } from './1798610000000-role-assignments-scope';
 import { CoreCreateIntercoopTables1798700000000 } from './1798700000000-create-intercoop-tables';
+import { CoreDataExportJobs1798620000000 } from './1798620000000-data-export-jobs';
+import { CorePaymentsConfirmation1798630000000 } from './1798630000000-payments-confirmation';
 
 /**
  * Миграции таблиц ядра — в порядке появления (метка времени в имени класса).
@@ -56,5 +58,5 @@ export const coreDatabaseMigrations: ReadonlyArray<SchemaMigrationClass> = [Core
   CorePowersOfAttorneyRegistry1796281216691, CoreDropRemovedExtensionTables1796558150049,
   CoreSignedDocumentPackageSignedAt1796645462772, CoreAddSignedDocumentsSearchVector1798019756985, CoreBillingBalanceAlerts1798196570002,
   CoreBlockchainActionsJsonbIndexes1798300000000, CorePermissionHistory1798476464007, CoreAgendaComments1798561400851,
-  CoreBlockchainActionsTransactionIdIndex1798600000000, CoreRoleAssignmentsScope1798610000000,
-  CoreCreateIntercoopTables1798700000000];
+  CoreBlockchainActionsTransactionIdIndex1798600000000, CoreRoleAssignmentsScope1798610000000, CoreDataExportJobs1798620000000,
+  CorePaymentsConfirmation1798630000000, CoreCreateIntercoopTables1798700000000];

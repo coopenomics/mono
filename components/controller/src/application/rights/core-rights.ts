@@ -161,13 +161,13 @@ export const coreRightsTable: RightsTable<CoreRightsRole, never> = {
         PaymentFile: ['upload'],
         Ledger: ['move'],
         System: ['manage'],
+        DataExport: ['manage'],
         NotificationJournal: ['resend'],
         PushSubscription: ['read'],
         // Страница управления доступом: назначение ролей приложений пайщикам.
         AccessRole: ['manage'],
-        // Тариф сервера своего кооператива и оплата подписок с биллинг-кошелька.
+        // Тариф сервера своего кооператива.
         ProviderHostingPlan: ['change:own'],
-        Billing: ['pay'],
         // Индивидуальные цены услуг кооперативов назначает председатель оператора.
         CoopPrice: ['manage'],
       },

@@ -1,7 +1,0 @@
-export * as ConfigureCredentials from './configureCredentials'
-export * as UploadCertificate from './uploadCertificate'
-export * as CreateOAuthUrl from './createOAuthUrl'
-export * as CompleteOAuth from './completeOAuth'
-export * as TestConnection from './testConnection'
-export * as TriggerSync from './triggerSync'
-export * as ResolveUnmatchedTransaction from './resolveUnmatchedTransaction'

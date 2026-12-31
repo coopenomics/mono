@@ -104,6 +104,7 @@ import { AddressLookupRegistryModule } from './application/address-lookup/addres
 import { AddressLookupModule } from './application/address-lookup/address-lookup.module';
 import { SignedDocumentsModule } from './application/signed-documents/signed-documents.module';
 import { IntercoopModule } from './application/intercoop/intercoop.module';
+import { DataExportModule } from './application/data-export/data-export.module';
 import { MutationLoggingInterceptor } from './application/common/interceptors/mutation-logging.interceptor';
 
 @Module({
@@ -232,6 +233,7 @@ import { MutationLoggingInterceptor } from './application/common/interceptors/mu
     AddressLookupModule,
     SignedDocumentsModule,
     IntercoopModule,
+    DataExportModule,
   ],
   providers: [
     {

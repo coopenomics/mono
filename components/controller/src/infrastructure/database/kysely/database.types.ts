@@ -358,6 +358,38 @@ export interface CooperativeCharters {
   username: string;
 }
 
+export interface DataExportJobs {
+  checksum_sha256: string | null;
+  completed_at: Timestamp | null;
+  coopname: string;
+  created_at: Generated<Timestamp>;
+  created_by_user_id: string;
+  created_by_username: string;
+  date_from: Timestamp | null;
+  date_to: Timestamp | null;
+  download_count: Generated<number>;
+  error_code: string | null;
+  error_message: string | null;
+  expires_at: Timestamp | null;
+  file_name: string | null;
+  file_rel_path: string | null;
+  id: Generated<string>;
+  include_attachments: Generated<boolean>;
+  include_document_files: Generated<boolean>;
+  last_downloaded_at: Timestamp | null;
+  mime_type: string | null;
+  progress_message: string | null;
+  progress_percent: Generated<number>;
+  sections: Generated<Json>;
+  size_bytes: Int8 | null;
+  started_at: Timestamp | null;
+  status: string;
+  summary: Json | null;
+  table_format: string;
+  updated_at: Generated<Timestamp>;
+  verification_method: string;
+}
+
 export interface DecisionDeclineReasons {
   coopname: string;
   created_at: Generated<Timestamp>;
@@ -962,6 +994,7 @@ export interface PaymentFiles {
 export interface Payments {
   blockchain_data: Json | null;
   completed_at: Timestamp | null;
+  confirmation: Json | null;
   coopname: string;
   created_at: Generated<Timestamp>;
   direction: PaymentsDirectionEnum;
@@ -1137,67 +1170,6 @@ export interface RoleAssignments {
   revoked_by: string | null;
   role: string;
   username: string;
-}
-
-export interface SberpollCredentials {
-  coopname: string;
-  id: Generated<string>;
-  poll_interval_minutes: Generated<number>;
-  sber_access_token_enc: string | null;
-  sber_access_token_expires_at: Timestamp | null;
-  sber_account_number: Generated<string>;
-  sber_client_id_enc: string | null;
-  sber_client_secret_enc: string | null;
-  sber_client_secret_rotated_at: Timestamp | null;
-  sber_env: Generated<string>;
-  sber_has_excessive_scopes: Generated<boolean>;
-  sber_p12_enc: string | null;
-  sber_p12_expires_at: Timestamp | null;
-  sber_p12_passphrase_enc: string | null;
-  sber_p12_sha256: string | null;
-  sber_p12_subject_cn: string | null;
-  sber_refresh_token_enc: string | null;
-  sber_refresh_token_expires_at: Timestamp | null;
-  sber_token_scope: string | null;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface SberpollSyncState {
-  account_number: string;
-  consecutive_failures: Generated<number>;
-  last_error_at: Timestamp | null;
-  last_error_code: string | null;
-  last_full_reconcile_date: string | null;
-  last_modify_date: string | null;
-  last_success_at: Timestamp | null;
-  last_sync_credit_processed: Generated<number>;
-  last_sync_debit_skipped: Generated<number>;
-  last_sync_duplicate_count: Generated<number>;
-  last_sync_matched_count: Generated<number>;
-  last_sync_mode: string | null;
-  last_sync_pages_fetched: Generated<number>;
-  last_sync_statement_date: string | null;
-  last_sync_transactions_seen: Generated<number>;
-  last_sync_unmatched_count: Generated<number>;
-}
-
-export interface SberpollUnmatchedTransactions {
-  account_number: string;
-  amount: Numeric;
-  candidate_payment_id: string | null;
-  created_at: Generated<Timestamp>;
-  currency: Generated<string>;
-  extracted_marker: string | null;
-  id: Generated<string>;
-  operation_id: string;
-  payer_inn: string | null;
-  payer_name: string | null;
-  payment_purpose: Generated<string>;
-  reason_code: string;
-  resolved_at: Timestamp | null;
-  resolved_by: string | null;
-  status: Generated<string>;
-  transaction_date: Timestamp;
 }
 
 export interface SchemaMigrations {
@@ -1387,6 +1359,7 @@ export interface DB {
   chairman_approvals: ChairmanApprovals;
   consumer_dedup: ConsumerDedup;
   cooperative_charters: CooperativeCharters;
+  data_export_jobs: DataExportJobs;
   decision_decline_reasons: DecisionDeclineReasons;
   draft_templates: DraftTemplates;
   draft_translations: DraftTranslations;
@@ -1433,9 +1406,6 @@ export interface DB {
   report_requisites: ReportRequisites;
   report_submission_marks: ReportSubmissionMarks;
   role_assignments: RoleAssignments;
-  sberpoll_credentials: SberpollCredentials;
-  sberpoll_sync_state: SberpollSyncState;
-  sberpoll_unmatched_transactions: SberpollUnmatchedTransactions;
   schema_migrations: SchemaMigrations;
   settings: Settings;
   signed_documents: SignedDocuments;

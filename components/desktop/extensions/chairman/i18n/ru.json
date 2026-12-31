@@ -150,6 +150,7 @@
       "cooperativeKeyNavTitle": "Ключ кооператива",
       "cooperativeUnitsNavTitle": "Кооперативные Участки",
       "councilMembersNavTitle": "Члены совета",
+      "dataExportNavTitle": "Экспорт данных",
       "defaultPagesNavTitle": "Стартовые страницы",
       "extensionName": "Стол председателя",
       "extensionNavTitle": "Расширение",
@@ -229,6 +230,151 @@
     },
     "systemSettingsPage": {
       "intro": "Настройте рабочие столы и страницы, которые будут открываться по умолчанию для новых пользователей при входе на сайт."
+    },
+    "dataExportPage": {
+      "headerAction": "Экспорт",
+      "hint": "Экспорт формирует оффлайн-архив (.zip) с папками реестров, подписанными PDF-документами и файлами электронных подписей .coopsig для проверки в верификаторе документов. Готовый архив хранится на сервере 24 часа и скачивается по одноразовой ссылке.",
+      "verificationUnavailableBanner": "Для запуска экспорта подключите приложение-аутентификатор или подтвердите электронную почту в настройках профиля.",
+      "goToSecurityAction": "Открыть настройки безопасности",
+      "downloadStarted": "Загрузка архива началась",
+      "deleteSuccess": "Файл экспорта удалён с сервера",
+      "metric": {
+        "verificationTitle": "Подтверждение запуска",
+        "verificationMissing": "Не настроено",
+        "verificationSetupHint": "Подключите TOTP или подтвердите почту",
+        "verificationTotpHint": "Код из приложения-аутентификатора",
+        "readyTitle": "Готовых архивов",
+        "readySubtitle": "Хранятся 24 часа после сборки",
+        "totalTitle": "Всего экспортов",
+        "totalSubtitle": "История экспортов кооператива"
+      },
+      "builder": {
+        "dialogTitle": "Экспорт данных",
+        "periodTitle": "Период",
+        "periodAll": "Вся история",
+        "periodMonth": "За месяц",
+        "periodYear": "Этот год",
+        "periodCustom": "Выбрать период",
+        "periodAllHint": "Все данные кооператива за всё время.",
+        "periodCustomHint": "Укажите границы периода или оставьте пустыми.",
+        "periodRangeHint": "С {from} по {to}",
+        "title": "Состав экспорта",
+        "subtitle": "Отметьте нужные разделы кооператива.",
+        "selectAll": "Выбрать всё",
+        "clearAll": "Снять выбор",
+        "filesGroupLabel": "Файлы и подписи в архиве",
+        "includePdfLabel": "Включить PDF-файлы подписанных документов и электронные подписи (.coopsig)",
+        "includeAttachmentsLabel": "Включить приложенные чеки платежей и файлы расходов",
+        "includeAttachmentsUnavailableLabel": "Приложенные чеки и файлы расходов (файловое хранилище не подключено)",
+        "formatGroupLabel": "Формат таблиц",
+        "dateFromLabel": "С даты",
+        "dateToLabel": "По дату",
+        "dateDoneLabel": "Готово",
+        "confidentialNotice": "Архив содержит персональные данные пайщиков. Храните файл в защищённом месте.",
+        "startAction": "Подготовить архив"
+      },
+      "section": {
+        "PARTICIPANTS": "Пайщики и реквизиты",
+        "DOCUMENTS": "Подписанные документы",
+        "PAYMENTS": "Платежи и чеки",
+        "MEETS": "Общие собрания",
+        "EXPENSES": "Расходы и контрагенты",
+        "LEDGER_ACCOUNTS": "Бухгалтерские счета и кошельки",
+        "LEDGER_POSTINGS": "Операции и проводки",
+        "POWERS_OF_ATTORNEY_AND_BRANCHES": "Доверенности и участки"
+      },
+      "sectionDesc": {
+        "PARTICIPANTS": "Сводный реестр, физлица с паспортами, ИП, организации и платёжные реквизиты",
+        "DOCUMENTS": "Таблица реестра, manifest.json и все PDF с подписями .coopsig по пакетам",
+        "PAYMENTS": "Входящие и исходящие платежи и папка с приложенными чеками",
+        "MEETS": "Список собраний, кворум, повестки и итоги голосований",
+        "EXPENSES": "Служебные записки, план расходов, контрагенты и приложенные файлы",
+        "LEDGER_ACCOUNTS": "План счетов, остатки, кошельки кооператива и пайщиков",
+        "LEDGER_POSTINGS": "Полный журнал операций учёта и двойных бухгалтерских проводок",
+        "POWERS_OF_ATTORNEY_AND_BRANCHES": "Реестр доверенностей и кооперативных участков"
+      },
+      "format": {
+        "xlsx": "Excel (.xlsx)",
+        "csv": "CSV (UTF-8)"
+      },
+      "verification": {
+        "totp": "Приложение (TOTP)",
+        "email": "Код на почту"
+      },
+      "status": {
+        "queued": "В очереди",
+        "running": "Подготовка",
+        "ready": "Готов",
+        "failed": "Ошибка",
+        "expired": "Удалён по сроку",
+        "deleted": "Удалён"
+      },
+      "column": {
+        "createdAt": "Дата",
+        "sections": "Состав",
+        "format": "Формат",
+        "status": "Статус",
+        "size": "Размер",
+        "expiresAt": "Хранится до",
+        "actions": "Действия"
+      },
+      "history": {
+        "allSections": "Все разделы кооператива",
+        "countsLine": "Строк: {rows} · PDF-документов: {pdfs}",
+        "emptyTitle": "Экспортов пока нет",
+        "emptyBody": "Нажмите «Экспорт», чтобы подготовить архив."
+      },
+      "action": {
+        "download": "Скачать",
+        "deleteShort": "Удалить",
+        "deleteFile": "Удалить файл"
+      },
+      "confirmDialog": {
+        "title": "Подтверждение запуска экспорта",
+        "totpLead": "Введите 6-значный код из приложения-аутентификатора, чтобы запустить подготовку архива.",
+        "emailLead": "Мы отправили 6-значный код подтверждения на адрес {email}. Введите код ниже.",
+        "sectionsCountLabel": "Выбрано разделов",
+        "formatLabel": "Формат таблиц",
+        "submitLabel": "Подтвердить и запустить",
+        "resendAction": "Отправить код повторно",
+        "resendCountdown": "Повторная отправка через {seconds} с",
+        "resendSuccess": "Новый код отправлен на электронную почту",
+        "startedSuccess": "Экспорт поставлен в очередь. Статус обновится автоматически",
+        "invalidCode": "Неверный код подтверждения"
+      },
+      "deleteConfirm": {
+        "title": "Удалить файл экспорта?",
+        "message": "Готовый архив будет немедленно удалён с сервера. Запись в истории сохранится."
+      },
+      "drawer": {
+        "title": "Подробности экспорта",
+        "archiveLabel": "Архив экспорта",
+        "sectionsTitle": "Выбранные разделы",
+        "detailsTitle": "Параметры",
+        "initiatorLabel": "Инициатор",
+        "formatLabel": "Формат таблиц",
+        "includePdfLabel": "PDF и подписи .coopsig",
+        "includeAttachmentsLabel": "Чеки и файлы расходов",
+        "verificationLabel": "Подтверждение",
+        "createdAtLabel": "Создано",
+        "completedAtLabel": "Завершено",
+        "expiresAtLabel": "Хранится до",
+        "downloadsLabel": "Скачиваний",
+        "summaryTitle": "Экспортировано",
+        "rowsLabel": "Строк в таблицах",
+        "pdfsLabel": "PDF-документов с подписями",
+        "attachmentsLabel": "Приложенных файлов",
+        "warningsLabel": "Предупреждений в манифесте",
+        "checksumLabel": "Контрольная сумма SHA-256",
+        "yes": "Да",
+        "no": "Нет"
+      },
+      "sizeUnits": {
+        "b": "Б",
+        "kb": "КБ",
+        "mb": "МБ",
+        "gb": "ГБ"
+      }
     }
   }
 }

@@ -6,14 +6,15 @@ import {
 import { BillingProviderClient } from '~/infrastructure/billing/billing-provider.client';
 import { BillingCronService } from '~/domain/billing/services/billing-cron.service';
 import { DocumentDomainService } from '~/domain/document/services/document-domain.service';
-import { AmountFormatterUtils, DomainToBlockchainUtils, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO } from '@coopenomics/extension-kit';
+import config from '~/config/config';
+import { AmountFormatterUtils, assertSignedDocumentIntegrity, DomainError, DomainToBlockchainUtils, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO } from '@coopenomics/extension-kit';
 import { TransactionUtils } from '~/shared/utils/transaction.utils';
 import { Registry } from '@coopenomics/docs-templates';
 import { BillingConversionStatementGenerateDocumentInputDTO } from '~/application/document/documents-dto/billing-conversion-statement-document.dto';
 import type { BillingConvertInputDTO } from '../dto/billing-convert-input.dto';
-import type { BillingPayInputDTO } from '../dto/billing-pay-input.dto';
 import type { BillingResultDTO } from '../dto/billing-result.dto';
 import type { BillingSummaryDTO } from '../dto/billing-summary.dto';
+import { assertConvertStatementAmountMatches } from '~/domain/billing/utils/convert-statement.utils';
 
 /**
  * Application-сервис billing (Epic 12). Тонкий фасад: валидацию входа делают
@@ -70,31 +71,26 @@ export class BillingService {
     };
   }
 
-  async convert(input: BillingConvertInputDTO): Promise<BillingResultDTO> {
+  async convert(input: BillingConvertInputDTO, actorUsername: string): Promise<BillingResultDTO> {
+    if (!actorUsername || input.username !== actorUsername) {
+      throw DomainError.forbidden('BILLING_CONVERT_SELF_ONLY');
+    }
+    if (input.coopname !== config.coopname) {
+      throw DomainError.forbidden('BILLING_CONVERT_FOREIGN_COOPERATIVE');
+    }
+    // Сумма в meta доверенная только после сверки хэш-цепочки документа с подписью.
+    assertSignedDocumentIntegrity(input.document as any);
+    assertConvertStatementAmountMatches(input.amount, input.document.meta, config.blockchain.root_govern_symbol);
     const result = await this.blockchainPort.convert({
-      coopname: input.coopname,
-      username: input.username,
+      coopname: config.coopname,
+      username: actorUsername,
       quantity: input.amount,
       document: this.domainToBlockchainUtils.convertSignedDocumentToBlockchainFormat(input.document),
     });
     // Пополнение зачислено — счёт за подписки списывается сразу, не дожидаясь
     // такта: ответ пайщику приходит уже с закрытой просрочкой.
-    await this.cron.settleCoop(input.username);
+    await this.cron.settleCoop(actorUsername);
     return { transactionId: TransactionUtils.extractTransactionId(result) };
-  }
-
-  async pay(input: BillingPayInputDTO): Promise<BillingResultDTO> {
-    const result = await this.blockchainPort.pay({
-      coopname: input.coopname,
-      username: input.username,
-      quantity: input.amount,
-      paymentHash: input.paymentHash,
-      memo: input.memo,
-    });
-    return {
-      transactionId: TransactionUtils.extractTransactionId(result),
-      paymentHash: input.paymentHash,
-    };
   }
 
   /**
