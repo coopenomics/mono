@@ -249,31 +249,32 @@ export class ThreeCoopEnv {
       200,
     ) as any[]
     const matching = filterHash
-      ? rows.filter(r => String(r.batch_id).toLowerCase() === filterHash.toLowerCase())
+      ? rows.filter(r => String(r.hash ?? '').toLowerCase() === filterHash.toLowerCase())
       : rows
     const decision = matching.sort((a, b) => Number(b.id) - Number(a.id))[0]
     if (!decision) {
-      throw new Error(`No pending soviet decision found for ${coopName} (filter=${filterHash ?? 'any'})`)
+      throw new Error(`No pending soviet decision found for ${coopName} (filter=${filterHash ?? 'any'}, count=${rows.length})`)
     }
     const decisionId = Number(decision.id)
     const doc = makeSignedChainDoc(chairman, this.state.default_wif)
 
-    await this.transact(coopName, chairman, SovietContract.contractName.production, 'votefor', {
+    await this.transact(coopName, coopName, SovietContract.contractName.production, 'votefor', {
       coopname: coopName,
-      username: chairman,
+      member: chairman,
       decision_id: decisionId,
       signed_at: doc.signatures[0].signed_at,
       signed_hash: doc.signatures[0].signed_hash,
       signature: doc.signatures[0].signature,
       public_key: doc.signatures[0].public_key,
     })
-    await this.transact(coopName, chairman, SovietContract.contractName.production, 'authorize', {
+    await this.transact(coopName, coopName, SovietContract.contractName.production, 'authorize', {
       coopname: coopName,
       chairman,
       decision_id: decisionId,
       document: doc,
+      permission: 'active',
     })
-    await this.transact(coopName, chairman, SovietContract.contractName.production, 'exec', {
+    await this.transact(coopName, coopName, SovietContract.contractName.production, 'exec', {
       executer: chairman,
       coopname: coopName,
       decision_id: decisionId,
