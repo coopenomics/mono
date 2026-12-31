@@ -54,6 +54,10 @@ title: Вход узла кооператива в каталог приложе
 # (/v1/internal/app-install-progress) и таблицу ленты apps_install_progress.
 # Случаи — apps.update.* в apps.update-progress.yaml; прежние случаи доступа
 # не менялись.
+# Правка 31.12.2026 (13F-3): в `attachedRoles` поддержано необязательное
+# отображаемое имя приложения `appTitle`, чтобы в карточке роли «Управление
+# доступом» выводилось «Сберкасса» вместо технического slug. Прежние случаи
+# доступа не менялись.
 sources:
   backend:
     - components/extension-sdk/src/ports/extension-ports.module.ts

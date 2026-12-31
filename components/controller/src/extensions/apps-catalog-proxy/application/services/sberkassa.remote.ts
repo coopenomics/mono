@@ -18,35 +18,42 @@ const QUERY_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
 const QUERY_KEYS_MAX = 8;
 const QUERY_VALUE_MAX = 256;
 
+function trimmedString(value: unknown, maxLen: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLen) : '';
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sanitizeQuery(raw: unknown): Record<string, string> | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const clean: Record<string, string> = {};
+  let count = 0;
+  for (const [key, val] of Object.entries(raw)) {
+    if (count >= QUERY_KEYS_MAX) break;
+    if (!QUERY_KEY_RE.test(key) || typeof val !== 'string' || val.length > QUERY_VALUE_MAX) continue;
+    clean[key] = val;
+    count++;
+  }
+  return count > 0 ? clean : undefined;
+}
+
 /**
  * Проверить и нормализовать ссылку подтверждения от приложения каталога (13F-3):
  * имя стола (`app`) жёстко задаётся ядром по пакету, чтобы приложение не могло
  * указать чужой рабочий стол.
  */
 function sanitizeConfirmation(packageId: string, raw: unknown): InnerPaymentConfirmation | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const obj = raw as Record<string, unknown>;
+  if (!isPlainObject(raw)) return undefined;
   const app = EXTENSION_ROW_BY_PACKAGE[packageId];
-  const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 80) : '';
-  const operationId = typeof obj.operation_id === 'string' ? obj.operation_id.trim().slice(0, 128) : '';
-  const page = typeof obj.page === 'string' ? obj.page.trim() : '';
+  const label = trimmedString(raw.label, 80);
+  const operationId = trimmedString(raw.operation_id, 128);
+  const page = trimmedString(raw.page, 48);
   if (!app || !label || !operationId || !PAGE_NAME_RE.test(page)) return undefined;
 
-  let query: Record<string, string> | undefined;
-  if (obj.query && typeof obj.query === 'object' && !Array.isArray(obj.query)) {
-    const clean: Record<string, string> = {};
-    for (const [key, val] of Object.entries(obj.query as Record<string, unknown>)) {
-      if (Object.keys(clean).length >= QUERY_KEYS_MAX) break;
-      if (QUERY_KEY_RE.test(key) && typeof val === 'string' && val.length <= QUERY_VALUE_MAX) {
-        clean[key] = val;
-      }
-    }
-    if (Object.keys(clean).length > 0) query = clean;
-  }
-
-  const confirmedAt =
-    typeof obj.confirmed_at === 'string' && obj.confirmed_at.length <= 64 ? obj.confirmed_at.trim() : undefined;
-
+  const query = sanitizeQuery(raw.query);
+  const confirmedAt = trimmedString(raw.confirmed_at, 64) || undefined;
   return {
     app,
     label,
@@ -126,21 +133,24 @@ export class SberkassaRemote {
         return revivePayment(
           await this.payments.list((args[0] ?? {}) as InnerPaymentFilters, (args[1] ?? {}) as InnerPageRequest),
         );
-      case 'update': {
-        const raw = (args[1] ?? {}) as Partial<InnerPayment>;
-        const patch: Partial<InnerPayment> = { ...raw };
-        if ('confirmation' in raw) {
-          const clean = sanitizeConfirmation(packageId, raw.confirmation);
-          if (clean) patch.confirmation = clean;
-          else delete patch.confirmation;
-        }
-        return revivePayment(await this.payments.update(String(args[0] ?? ''), patch));
-      }
+      case 'update':
+        return this.handleUpdate(packageId, args[0], args[1]);
       case 'notifyOrderStatus':
         return this.notifyOrderStatus(args[0]);
       default:
         throw DomainError.notFound('APPS_CATALOG_PROXY_APP_PORT_UNKNOWN', { port: 'sberkassaPayments', method });
     }
+  }
+
+  private async handleUpdate(packageId: string, idArg: unknown, rawPatch: unknown): Promise<unknown> {
+    const raw = (rawPatch ?? {}) as Partial<InnerPayment>;
+    const patch: Partial<InnerPayment> = { ...raw };
+    if ('confirmation' in raw) {
+      const clean = sanitizeConfirmation(packageId, raw.confirmation);
+      if (clean) patch.confirmation = clean;
+      else delete patch.confirmation;
+    }
+    return revivePayment(await this.payments.update(String(idArg ?? ''), patch));
   }
 
   /** Сигнал шлюзу ядра: платёж подтверждён банковской выпиской, провести зачисление. */

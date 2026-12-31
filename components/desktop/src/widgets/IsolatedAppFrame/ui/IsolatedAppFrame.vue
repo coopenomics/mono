@@ -968,6 +968,32 @@ watch(scanOpen, (open) => {
   if (!open) settleScan(null);
 });
 
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const;
+
+function isPdfBytes(bytes: Uint8Array): boolean {
+  return bytes.length >= PDF_MAGIC.length && PDF_MAGIC.every((b, idx) => bytes[idx] === b);
+}
+
+function safePdfFilename(title: unknown): string {
+  const cleaned = String(title ?? 'document')
+    .replace(/\.pdf$/i, '')
+    .replace(/[^A-Za-zА-Яа-яЁё0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return `${cleaned || 'document'}.pdf`;
+}
+
+function tryDownloadPdfOnly(payload: Record<string, unknown> | undefined): boolean {
+  if (payload?.pdfOnly !== true || !payload.rawDocument || typeof payload.rawDocument !== 'object') {
+    return false;
+  }
+  const raw = payload.rawDocument as { binary?: unknown; full_title?: unknown };
+  const bytes = Uint8Array.from(atob(String(raw.binary ?? '')), (c) => c.charCodeAt(0));
+  if (!isPdfBytes(bytes)) throw new Error('not a pdf');
+  saveBlob(new Blob([bytes], { type: 'application/pdf' }), safePdfFilename(raw.full_title));
+  return true;
+}
+
 /**
  * Сохранить документ на компьютер пайщика:
  * - если передан `pdfOnly: true` (например, печатная форма банковской операции
@@ -976,18 +1002,7 @@ watch(scanOpen, (open) => {
  */
 async function downloadDocument(params: Record<string, unknown>): Promise<unknown> {
   try {
-    const payload = params.document as Record<string, unknown> | undefined;
-    if (payload?.pdfOnly === true && payload.rawDocument && typeof payload.rawDocument === 'object') {
-      const raw = payload.rawDocument as { binary?: unknown; full_title?: unknown };
-      const bytes = Uint8Array.from(atob(String(raw.binary ?? '')), (c) => c.charCodeAt(0));
-      const isPdf = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
-      if (!isPdf) throw new Error('not a pdf');
-      const baseName = String(raw.full_title ?? 'document')
-        .replace(/\.pdf$/i, '')
-        .replace(/[^A-Za-zА-Яа-яЁё0-9._-]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 80) || 'document';
-      saveBlob(new Blob([bytes], { type: 'application/pdf' }), `${baseName}.pdf`);
+    if (tryDownloadPdfOnly(params.document as Record<string, unknown> | undefined)) {
       return { saved: true };
     }
     const { blob, archiveName } = await prepareDocumentArchive(params.document as IDocumentAggregate);
