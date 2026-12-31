@@ -24,7 +24,31 @@ const ROUTES = [
 const MAX_AUDIT_ENTRIES = 5000;
 const auditLog = [];
 const faults = new Map(); // targetName -> { mode: 'none'|'drop'|'503', sourceCoop?: string }
+const activeStreams = new Map(); // targetName -> Set<() => void>
 let currentManifestJson = null;
+
+function registerStreamCloser(targetName, closer) {
+  let set = activeStreams.get(targetName);
+  if (!set) {
+    set = new Set();
+    activeStreams.set(targetName, set);
+  }
+  set.add(closer);
+  return () => set.delete(closer);
+}
+
+function disconnectTargetStreams(targetName) {
+  const set = activeStreams.get(targetName);
+  if (!set) return;
+  for (const close of [...set]) {
+    try {
+      close();
+    } catch {
+      // ignore socket close errors
+    }
+  }
+  set.clear();
+}
 
 function recordAudit(entry) {
   if (auditLog.length >= MAX_AUDIT_ENTRIES) {
@@ -97,11 +121,16 @@ function startProxy(route) {
 
         if (isSse) {
           const sseChunks = [];
+          const unregister = registerStreamCloser(route.targetName, () => {
+            upstream.destroy();
+            res.destroy();
+          });
           upRes.on('data', (chunk) => {
             if (sseChunks.length < 32) sseChunks.push(chunk.toString('utf8'));
             res.write(chunk);
           });
           upRes.on('end', () => {
+            unregister();
             recordAudit({
               timestamp: new Date().toISOString(),
               target: route.targetName,
@@ -120,7 +149,10 @@ function startProxy(route) {
             });
             res.end();
           });
-          req.on('close', () => upstream.destroy());
+          req.on('close', () => {
+            unregister();
+            upstream.destroy();
+          });
           return;
         }
 
@@ -224,12 +256,14 @@ function startControlApi() {
     if (req.method === 'POST' && req.url === '/fault') {
       const body = await readStream(req);
       const parsed = JSON.parse(body.toString('utf8') || '{}');
-      const target = String(parsed.target ?? '');
-      const mode = String(parsed.mode ?? 'none');
+      const target = String(parsed.target ?? parsed.coop ?? '');
+      const rawMode = String(parsed.mode ?? 'none');
+      const mode = rawMode === 'block' ? '503' : rawMode;
       if (mode === 'none') {
         faults.delete(target);
       } else {
         faults.set(target, { mode, sourceCoop: parsed.sourceCoop });
+        disconnectTargetStreams(target);
       }
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, target, mode }));

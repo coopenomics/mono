@@ -352,94 +352,97 @@ export async function runScenario3EndToEndThreeHop(env: ThreeCoopEnv, ctx: Three
     return r.federationLink?.status === 'PAUSED'
   }, 20_000)
 
-  const itemKey = `probe-item-e2e-${Date.now()}`
-  await env.probe('coopb', 'POST', 'items', {
-    item_key: itemKey,
-    origin_chain_id: b.chainId,
-    title: 'Позиция каталога для транзита A→C→B',
-    category: 'general',
-    price_amount: '1200.0000',
-    price_unit: 'RUB',
-    available_qty: 10,
-  })
-  await waitUntil('coopa graph knows route to coopb via coopc', async () => {
-    const g = await env.gql('coopa', '{ federationGraph { nodes { account } edges { fromNodeId toNodeId status } } }')
-    return (g.federationGraph.nodes as any[]).some(n => n.account === 'coopb')
-  }, 30_000, 500)
+  try {
+    const itemKey = `probe-item-e2e-${Date.now()}`
+    await env.probe('coopb', 'POST', 'items', {
+      item_key: itemKey,
+      origin_chain_id: b.chainId,
+      title: 'Позиция каталога для транзита A→C→B',
+      category: 'general',
+      price_amount: '1200.0000',
+      price_unit: 'RUB',
+      available_qty: 10,
+    })
+    await waitUntil('coopa graph knows route to coopb via coopc', async () => {
+      const g = await env.gql('coopa', '{ federationGraph { nodes { account } edges { sourceNodeId targetNodeId status } } }')
+      return (g.federationGraph.nodes as any[]).some(n => n.account === 'coopb')
+    }, 30_000, 500)
 
-  // Замеряем Фазу 1 (Reserve) на серии из 3 попыток → p95 < 3 с (NFR2)
-  const phase1Durations: number[] = []
-  let winningHoldId = ''
-  for (let i = 0; i < 3; i += 1) {
-    const holdId = `hold-3hop-${Date.now()}-${i}`
-    const t0 = performance.now()
-    const res = await env.probe('coopa', 'POST', 'reserve', {
-      hold_id: holdId,
+    // Замеряем Фазу 1 (Reserve) на серии из 3 попыток → p95 < 3 с (NFR2)
+    const phase1Durations: number[] = []
+    let winningHoldId = ''
+    for (let i = 0; i < 3; i += 1) {
+      const holdId = `hold-3hop-${Date.now()}-${i}`
+      const t0 = performance.now()
+      const res = await env.probe('coopa', 'POST', 'reserve', {
+        hold_id: holdId,
+        target: { chain_id: b.chainId, account: 'coopb' },
+        resource_key: itemKey,
+        qty: '1',
+        amount: { amount: '1200.0000', unit: 'RUB' },
+      })
+      phase1Durations.push(performance.now() - t0)
+      expect(res.status).toBe(200)
+      expect(res.data.route_length).toBe(2)
+      expect(res.data.route_nodes.map((n: any) => n.account)).toEqual(['coopa', 'coopc', 'coopb'])
+      expect(res.data.signatures.length).toBe(3)
+      if (i < 2) {
+        expect((await env.probe('coopa', 'POST', 'release', { hold_id: holdId, reason: 'benchmark_cleanup' })).status).toBe(200)
+      }
+      else {
+        winningHoldId = holdId
+      }
+    }
+    expect(percentile(phase1Durations, 95)).toBeLessThan(3000)
+
+    const stmt1110Hash = await env.storeStatement1110Draft('coopa', winningHoldId, itemKey)
+    ctx.statement1110Hash = stmt1110Hash
+    const commitRes = await env.probe('coopa', 'POST', 'commit', {
+      hold_id: winningHoldId,
+      document_hash: stmt1110Hash,
+      proof: { participant_username: env.coop('coopa').member, order_ref: winningHoldId },
+    })
+    expect(commitRes.status).toBe(200)
+    expect(commitRes.data.committed).toBe(true)
+    expect(commitRes.data.route_length).toBe(2)
+
+    const transitEvents = (await env.probe('coopc', 'GET', 'events?kind=onRoute.transitCommit')).data.events as any[]
+    const myTransit = transitEvents.find(e => e.payload?.hold_id === winningHoldId)
+    expect(myTransit).toBeDefined()
+    expect(myTransit.payload.soviet_robot_outcome).toBe('authorized')
+    expect(myTransit.payload.fetched_doc_hash).toBe(stmt1110Hash)
+
+    const targetEvents = (await env.probe('coopb', 'GET', 'events?kind=onRoute.commit')).data.events as any[]
+    expect(targetEvents.some(e => e.payload?.hold_id === winningHoldId)).toBe(true)
+
+    const cmdRes = await env.probe('coopa', 'POST', 'command', {
+      command_id: `cmd-3hop-${Date.now()}`,
       target: { chain_id: b.chainId, account: 'coopb' },
-      resource_key: itemKey,
-      qty: '1',
-      amount: { amount: '1200.0000', unit: 'RUB' },
+      command_type: 'confirm_delivery',
+      payload: { order_ref: winningHoldId, status: 'shipped' },
     })
-    phase1Durations.push(performance.now() - t0)
-    expect(res.status).toBe(200)
-    expect(res.data.route_length).toBe(2)
-    expect(res.data.route_nodes.map((n: any) => n.account)).toEqual(['coopa', 'coopc', 'coopb'])
-    expect(res.data.signatures.length).toBe(3)
-    if (i < 2) {
-      expect((await env.probe('coopa', 'POST', 'release', { hold_id: holdId, reason: 'benchmark_cleanup' })).status).toBe(200)
-    }
-    else {
-      winningHoldId = holdId
-    }
+    expect(cmdRes.status).toBe(200)
+    expect(cmdRes.data.accepted).toBe(true)
+    expect(cmdRes.data.route_length).toBe(2)
+
+    const rateRes = await env.probe('coopa', 'POST', 'clearing/rate', { from_unit: 'RUB', to_unit: 'RUB' })
+    expect(rateRes.status).toBe(200)
+    expect(rateRes.data.rate).toBe('1')
+    expect(rateRes.data.oracle_source).toBe('identity')
   }
-  expect(percentile(phase1Durations, 95)).toBeLessThan(3000)
-
-  const stmt1110Hash = await env.storeStatement1110Draft('coopa', winningHoldId, itemKey)
-  ctx.statement1110Hash = stmt1110Hash
-  const commitRes = await env.probe('coopa', 'POST', 'commit', {
-    hold_id: winningHoldId,
-    document_hash: stmt1110Hash,
-    proof: { participant_username: env.coop('coopa').member, order_ref: winningHoldId },
-  })
-  expect(commitRes.status).toBe(200)
-  expect(commitRes.data.committed).toBe(true)
-  expect(commitRes.data.route_length).toBe(2)
-
-  const transitEvents = (await env.probe('coopc', 'GET', 'events?kind=onRoute.transitCommit')).data.events as any[]
-  const myTransit = transitEvents.find(e => e.payload?.hold_id === winningHoldId)
-  expect(myTransit).toBeDefined()
-  expect(myTransit.payload.soviet_robot_outcome).toBe('authorized')
-  expect(myTransit.payload.fetched_doc_hash).toBe(stmt1110Hash)
-
-  const targetEvents = (await env.probe('coopb', 'GET', 'events?kind=onRoute.commit')).data.events as any[]
-  expect(targetEvents.some(e => e.payload?.hold_id === winningHoldId)).toBe(true)
-
-  const cmdRes = await env.probe('coopa', 'POST', 'command', {
-    command_id: `cmd-3hop-${Date.now()}`,
-    target: { chain_id: b.chainId, account: 'coopb' },
-    command_type: 'confirm_delivery',
-    payload: { order_ref: winningHoldId, status: 'shipped' },
-  })
-  expect(cmdRes.status).toBe(200)
-  expect(cmdRes.data.accepted).toBe(true)
-  expect(cmdRes.data.route_length).toBe(2)
-
-  const rateRes = await env.probe('coopa', 'POST', 'clearing/rate', { from_unit: 'RUB', to_unit: 'RUB' })
-  expect(rateRes.status).toBe(200)
-  expect(rateRes.data.rate).toBe('1')
-  expect(rateRes.data.oracle_source).toBe('identity')
-
-  // Возобновляем прямое ребро A ↔ B для Сценария 6 (обходной маршрут)
-  await env.gql('coopa', 'mutation($d:FederationGovernanceProposalInput!){ federationProposeResume(data:$d){ edgeKey status } }', {
-    d: { edgeKey: ctx.edgeAtoB, reason: 'Restore direct edge A->B after Scenario 3' },
-  })
-  await env.approveLatestSovietDecision('coopa', ctx.edgeAtoB)
-  await waitUntil('edge A→B resumed to ACTIVE', async () => {
-    const r = await env.gql('coopa', 'query($d:FederationEdgeKeyInput!){ federationLink(data:$d){ status } }', {
-      d: { edgeKey: ctx.edgeAtoB },
+  finally {
+    // Возобновляем прямое ребро A ↔ B для Сценария 6 (обходной маршрут)
+    await env.gql('coopa', 'mutation($d:FederationGovernanceProposalInput!){ federationProposeResume(data:$d){ edgeKey status } }', {
+      d: { edgeKey: ctx.edgeAtoB, reason: 'Restore direct edge A->B after Scenario 3' },
     })
-    return r.federationLink?.status === 'ACTIVE'
-  }, 20_000)
+    await env.approveLatestSovietDecision('coopa', ctx.edgeAtoB)
+    await waitUntil('edge A→B resumed to ACTIVE', async () => {
+      const r = await env.gql('coopa', 'query($d:FederationEdgeKeyInput!){ federationLink(data:$d){ status } }', {
+        d: { edgeKey: ctx.edgeAtoB },
+      })
+      return r.federationLink?.status === 'ACTIVE'
+    }, 20_000)
+  }
 
   const peersA = await env.probe('coopa', 'POST', 'peers', { app: 'interprobe' })
   expect(peersA.status).toBe(200)

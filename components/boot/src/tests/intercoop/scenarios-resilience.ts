@@ -164,14 +164,17 @@ export async function runScenario7Compaction410AndSnapshot(env: ThreeCoopEnv, ct
     await env.tapSetFault('coopb', 'none')
   }
 
-  const recovered = await waitUntil('coopc recovered item via /intercoop/snapshot (NFR4)', async () => {
-    const r = await env.probe('coopc', 'GET', 'items')
-    return (r.data.items as any[]).find(x => x.item_key === lostCandidateKey)
+  const recovered = await waitUntil('coopc recovered item and ran onSync.snapshot (NFR4)', async () => {
+    const [itemsRes, snapRes] = await Promise.all([
+      env.probe('coopc', 'GET', 'items'),
+      env.probe('coopc', 'GET', 'events?kind=onSync.snapshot'),
+    ])
+    const item = (itemsRes.data.items as any[]).find(x => x.item_key === lostCandidateKey)
+    const snapEvents = snapRes.data.events as any[]
+    return item && snapEvents.length >= 1 ? { item, snapEvents } : null
   }, 45_000, 500)
-  expect(recovered.title).toBe('Позиция после разрыва #3')
-
-  const snapEvents = (await env.probe('coopc', 'GET', 'events?kind=onSync.snapshot')).data.events as any[]
-  expect(snapEvents.length).toBeGreaterThanOrEqual(1)
+  expect(recovered.item.title).toBe('Позиция после разрыва #3')
+  expect(recovered.snapEvents.length).toBeGreaterThanOrEqual(1)
 }
 
 /** Сценарий 8: DoS-нагрузка Reserve (50 активных HoldTicket, 60/мин, 5/10 мин → авто-degraded, NFR13). */
@@ -481,11 +484,11 @@ export async function runScenario10SecurityAuditAndBenchmark(env: ThreeCoopEnv):
   expect(audit.count).toBeGreaterThan(10)
   const piiViolations: string[] = []
   for (const entry of audit.entries) {
-    if (entry.req_body_json) {
-      findForbiddenPiiPaths(entry.req_body_json, `${entry.target}:${entry.path}.req`, piiViolations)
+    if (entry.request_body && typeof entry.request_body === 'object') {
+      findForbiddenPiiPaths(entry.request_body, `${entry.target}:${entry.url}.req`, piiViolations)
     }
-    if (entry.res_body_json) {
-      findForbiddenPiiPaths(entry.res_body_json, `${entry.target}:${entry.path}.res`, piiViolations)
+    if (entry.response_body && typeof entry.response_body === 'object') {
+      findForbiddenPiiPaths(entry.response_body, `${entry.target}:${entry.url}.res`, piiViolations)
     }
   }
   expect(piiViolations).toEqual([])
