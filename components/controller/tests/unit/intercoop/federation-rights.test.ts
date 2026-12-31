@@ -5,7 +5,10 @@ import {
   federationRightsTable,
 } from '~/extensions/federation/application/access/federation-rights';
 import { FederationExtension } from '~/extensions/federation/federation.extension';
-import { FEDERATION_EXTENSION_NAME } from '~/extensions/federation/federation.declarations';
+import {
+  FEDERATION_DOCUMENT_DECLARATIONS,
+  FEDERATION_EXTENSION_NAME,
+} from '~/extensions/federation/federation.declarations';
 
 describe('FederationRights и FederationExtension (FR1)', () => {
   function createRightsHarness(enabled: boolean, assignedRoles: string[] = []) {
@@ -68,7 +71,7 @@ describe('FederationRights и FederationExtension (FR1)', () => {
     expect(roles).toContain('accountant');
   });
 
-  it('инициализирует FederationExtension без ошибок при отложенных шаблонах Эпика 7', async () => {
+  it('инициализирует FederationExtension и регистрирует шаблоны Федерации 4000–4006 через DOCUMENT_DECLARATION_PORT', async () => {
     const extensionRepository = {
       findByName: jest.fn().mockResolvedValue({ name: FEDERATION_EXTENSION_NAME, enabled: true }),
     };
@@ -89,6 +92,8 @@ describe('FederationRights и FederationExtension (FR1)', () => {
     await extension.initialize();
 
     expect(extensionRepository.findByName).toHaveBeenCalledWith(FEDERATION_EXTENSION_NAME);
+    expect(documentDeclarations.registerDocuments).toHaveBeenCalledWith([...FEDERATION_DOCUMENT_DECLARATIONS]);
+    expect(FEDERATION_DOCUMENT_DECLARATIONS.map((d) => d.registry_id)).toEqual([4000, 4005, 4006, 4001, 4002, 4003, 4004]);
     expect(logger.info).toHaveBeenCalledTimes(1);
   });
 });

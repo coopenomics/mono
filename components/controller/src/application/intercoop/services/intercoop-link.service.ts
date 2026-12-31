@@ -415,18 +415,25 @@ export class IntercoopLinkService {
     await this.assertPeerLevel1ForProposal(input, peerChainId, peerRpcUrl);
 
     const openBalanceLimit = formatMoneyAmountToAsset({ amount: limitAmount, unit }, 4);
+    const peerFullName = input.statementDocHash?.trim()
+      ? peerAccount
+      : await this.resolvePeerFullName(endpointUrl, peerAccount);
     const statement = await this.buildGovernanceStatement(input.statementDocHash, {
       kind: 'iclink',
       edgeKey,
       initiator: input.username,
-      // i18n-ignore: временный черновик заявления до шаблонов Эпика 7
+      // i18n-ignore: заголовок заявления о федеративной связи
       title: `Предложение о федеративной связи с ${peerAccount}`,
       details: {
         peer_chain_id: peerChainId,
         peer_account: peerAccount,
+        peer_full_name: peerFullName,
+        accounting_unit: unit,
         open_balance_limit: openBalanceLimit,
         manifest_mode: input.manifestMode,
         manifest_hash: input.manifestHash.trim().toLowerCase(),
+        protocol_min: input.protocolMin,
+        protocol_max: input.protocolMax,
       },
     });
 
@@ -523,9 +530,13 @@ export class IntercoopLinkService {
       kind: 'icpause',
       edgeKey,
       initiator: input.username,
-      // i18n-ignore: временный черновик заявления до шаблонов Эпика 7
+      // i18n-ignore: заголовок заявления о федеративной связи
       title: `Приостановка федеративной связи (${link.peer_account ?? edgeKey.slice(0, 12)})`,
-      details: { reason: input.reason ?? '' },
+      details: {
+        reason: input.reason ?? '',
+        peer_account: link.peer_account ?? '',
+        peer_full_name: this.peerFullNameOf(link),
+      },
     });
 
     const tx = await this.submitIntercoopAction(IntercoopContract.Actions.ProposePause.actionName, {
@@ -547,9 +558,13 @@ export class IntercoopLinkService {
       kind: 'icresume',
       edgeKey,
       initiator: input.username,
-      // i18n-ignore: временный черновик заявления до шаблонов Эпика 7
+      // i18n-ignore: заголовок заявления о федеративной связи
       title: `Возобновление федеративной связи (${link.peer_account ?? edgeKey.slice(0, 12)})`,
-      details: { reason: input.reason ?? '' },
+      details: {
+        reason: input.reason ?? '',
+        peer_account: link.peer_account ?? '',
+        peer_full_name: this.peerFullNameOf(link),
+      },
     });
 
     const tx = await this.submitIntercoopAction(IntercoopContract.Actions.ProposeResume.actionName, {
@@ -571,9 +586,13 @@ export class IntercoopLinkService {
       kind: 'icsuspend',
       edgeKey,
       initiator: input.username,
-      // i18n-ignore: временный черновик заявления до шаблонов Эпика 7
+      // i18n-ignore: заголовок заявления о федеративной связи
       title: `Выход из федеративной связи (${link.peer_account ?? edgeKey.slice(0, 12)})`,
-      details: { reason: input.reason ?? '' },
+      details: {
+        reason: input.reason ?? '',
+        peer_account: link.peer_account ?? '',
+        peer_full_name: this.peerFullNameOf(link),
+      },
     });
 
     const tx = await this.submitIntercoopAction(IntercoopContract.Actions.ProposeSusp.actionName, {
@@ -713,6 +732,26 @@ export class IntercoopLinkService {
     return this.buildStatusResponse(edgeKey, link.status, [...enabledApps]);
   }
 
+  /** Публичное наименование кооператива-партнёра для протоколов и заявлений Совета. */
+  private peerFullNameOf(link: IntercoopLinkDomainEntity): string {
+    return (
+      link.peer_org_meta?.full_name?.trim() ||
+      link.peer_org_meta?.short_name?.trim() ||
+      link.peer_account ||
+      ''
+    );
+  }
+
+  /** Наименование партнёра из его /.well-known либо учётная запись, если дескриптор недоступен. */
+  private async resolvePeerFullName(endpointUrl: string, fallback: string): Promise<string> {
+    try {
+      const descriptor = await this.attestation.discoverPeer(endpointUrl);
+      return descriptor.organization?.full_name?.trim() || descriptor.organization?.short_name?.trim() || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   private async buildGovernanceStatement(
     existingDocHash: string | null | undefined,
     draft: {
@@ -739,7 +778,7 @@ export class IntercoopLinkService {
         signer: this.resolveGovernanceStatementSigner(document, draft.initiator),
       };
     }
-    // i18n-ignore: временный черновик документа до шаблонов Эпика 7
+    // i18n-ignore: временный черновик документа до подключения шаблонов заявлений
     const html = `<article><h1>${draft.title}</h1><p>Ребро: ${draft.edgeKey}</p></article>`;
     const stored = await this.documentBundleService.storeIntercoopDocument({
       html,

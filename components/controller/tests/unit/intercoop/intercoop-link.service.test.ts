@@ -19,6 +19,9 @@ describe('IntercoopLinkService — исходящее предложение с�
     };
     const attestation = {
       attestPeerLevel1: jest.fn().mockResolvedValue({ ok: true }),
+      discoverPeer: jest.fn().mockResolvedValue({
+        organization: { full_name: 'Потребительский кооператив «ПАРТНЁР»' },
+      }),
     };
     const multiChainClient = {};
     const blockchain = {
@@ -100,6 +103,22 @@ describe('IntercoopLinkService — исходящее предложение с�
     expect(action.data.username).toBe(config.coopname);
     expect(action.data.open_balance_limit).toBe('500.0000 RUB');
     expect(action.data.statement.hash).toBe('b'.repeat(64));
+    expect(documentBundleService.storeIntercoopDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        meta: expect.objectContaining({
+          kind: 'iclink',
+          edge_key: result.edge_key,
+          peer_account: peerAccount,
+          peer_full_name: 'Потребительский кооператив «ПАРТНЁР»',
+          accounting_unit: 'RUB',
+          open_balance_limit: '500.0000 RUB',
+          manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+          manifest_hash: manifestHash,
+          protocol_min: 1,
+          protocol_max: 2,
+        }),
+      }),
+    );
     expect(documentBundleService.countersignAsCoop).toHaveBeenCalledTimes(1);
     expect(linkRepo.updateOffchainMeta).toHaveBeenCalledWith(result.edge_key, {
       endpoint_url: 'https://partner1.example',
@@ -152,6 +171,57 @@ describe('IntercoopLinkService — исходящее предложение с�
       code: IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED,
     });
     expect(blockchain.transact).not.toHaveBeenCalled();
+  });
+
+  it('сохраняет в заявлении о паузе данные партнёра для протокола Совета icpause', async () => {
+    const { service, linkRepo, documentBundleService } = createHarness();
+    const edgeKey = 'e'.repeat(64);
+    linkRepo.findByEdgeKey.mockResolvedValueOnce(
+      new IntercoopLinkDomainEntity(
+        {
+          _id: edgeKey,
+          present: true,
+          status: IntercoopLinkStatus.ACTIVE,
+          peer_org_meta: { full_name: 'Потребительский кооператив «ПАРТНЁР»' },
+        },
+        {
+          link_id: '1',
+          coopname: config.coopname,
+          edge_key: edgeKey,
+          peer_chain_id: peerChainId,
+          peer_account: peerAccount,
+          blockchain_status: 1,
+          manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+          manifest_hash: manifestHash,
+          protocol_min: 1,
+          protocol_max: 1,
+          outbound_balance: '0.0000 RUB',
+          inbound_balance: '0.0000 RUB',
+          open_balance_limit: '0.0000 RUB',
+          decayed_clearing_vol: '0',
+          decay_updated_at: null,
+          ledger_chain_hash: '0'.repeat(64),
+          ledger_seq: '0',
+          last_reconcile_hash: '0'.repeat(64),
+          last_reconcile_at: null,
+          enabled_apps: [],
+        },
+      ),
+    );
+
+    await service.proposePauseOnChain({ username: 'chairman1', edgeKey, reason: 'проверка банка' });
+
+    expect(documentBundleService.storeIntercoopDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        meta: expect.objectContaining({
+          kind: 'icpause',
+          edge_key: edgeKey,
+          peer_account: peerAccount,
+          peer_full_name: 'Потребительский кооператив «ПАРТНЁР»',
+          reason: 'проверка банка',
+        }),
+      }),
+    );
   });
 
   it('разрешает закрыть остановленное ребро без операций без Акта сверки, но требует Акт при ledger_seq > 0', async () => {
