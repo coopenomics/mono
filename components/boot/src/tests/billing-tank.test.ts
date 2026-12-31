@@ -34,6 +34,8 @@
  */
 import { execSync } from 'node:child_process'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { generateKeyPair } from 'eosjs/dist/eosjs-key-conversions'
+import { KeyType } from 'eosjs/dist/eosjs-numeric'
 import { API_URL, CHAIN_URL, CHAIRMAN, amount, ensureShareFunds, gqlAs, loginAs, signAs } from './marketplace/chainHelpers'
 import { paymentsOf, provider, subscriptionsOf, waitFor } from './shared/stand'
 
@@ -234,6 +236,25 @@ describe('бак AXON: пробный период → оплата плана �
       { i: { data: { registry_id: 1095, coopname: OPERATOR, username: COOP, convert_amount: '25000 RUB' } } },
     )
     const document = await signAs(PARTNER1_WIF, gen.generateDocument, COOP, 1095)
+    // Заявление, подписанное чужим ключом под именем пайщика, контракт отклоняет:
+    // ключ подписи обязан принадлежать аккаунту пайщика.
+    const foreignKey = generateKeyPair(KeyType.k1, { secureEnv: true }).privateKey.toLegacyString()
+    const foreignSigned = await signAs(foreignKey, gen.generateDocument, COOP, 1095)
+    await expect(
+      gqlAs(
+        token,
+        'mutation($i:BillingConvertInput!){ billingConvert(input:$i){ transactionId } }',
+        { i: { coopname: OPERATOR, username: COOP, amount: '25000 RUB', document: foreignSigned } },
+      ),
+    ).rejects.toThrow()
+    // Сумма запроса расходится с подписанным заявлением — отказ до цепи.
+    await expect(
+      gqlAs(
+        token,
+        'mutation($i:BillingConvertInput!){ billingConvert(input:$i){ transactionId } }',
+        { i: { coopname: OPERATOR, username: COOP, amount: '24000 RUB', document } },
+      ),
+    ).rejects.toThrow()
     const res: any = await gqlAs(
       token,
       'mutation($i:BillingConvertInput!){ billingConvert(input:$i){ transactionId } }',

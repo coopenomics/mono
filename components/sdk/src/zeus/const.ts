@@ -161,9 +161,6 @@ export const AllTypesProps: Record<string,any> = {
 	BillingConvertInput:{
 		document:"BillingConversionStatementSignedDocumentInput"
 	},
-	BillingPayInput:{
-
-	},
 	BranchEstablishmentDecisionGenerateDocumentInput:{
 
 	},
@@ -1151,9 +1148,6 @@ export const AllTypesProps: Record<string,any> = {
 		},
 		billingConvert:{
 			input:"BillingConvertInput"
-		},
-		billingPay:{
-			input:"BillingPayInput"
 		},
 		cancelMembershipExit:{
 
@@ -6470,7 +6464,6 @@ export const ReturnTypes: Record<string,any> = {
 		authorizeDecision:"Transaction",
 		authorizeForceRecovery:"ForceRecoveryAuthorization",
 		billingConvert:"BillingResult",
-		billingPay:"BillingResult",
 		cancelMembershipExit:"Boolean",
 		capitalAddAuthor:"CapitalProject",
 		capitalAddFavorite:"CapitalFavorite",
