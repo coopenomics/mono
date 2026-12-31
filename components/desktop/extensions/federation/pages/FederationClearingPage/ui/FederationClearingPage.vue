@@ -462,17 +462,17 @@ const reconciliationsHasMore = computed(
 const canFinalizeSelected = computed(
   () =>
     selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.OPEN ||
-    selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.PENDING_SIGNATURE,
+    selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.PENDING_SIGN,
 );
 
 const canSettleSelected = computed(
-  () => selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.SIGNED,
+  () => selectedReconcile.value?.status === Zeus.IntercoopReconciliationStatus.RECONCILED,
 );
 
 async function loadLinks(): Promise<void> {
   linksLoading.value = true;
   try {
-    const res = await federationApi.loadLinks({ options: { page: 1, limit: 100 } });
+    const res = await federationApi.loadLinks({ options: { page: 1, limit: 100, sortOrder: 'DESC' } });
     links.value = res.items;
     if (!selectedEdgeKey.value && links.value.length > 0) {
       selectedEdgeKey.value = links.value[0].edgeKey;
@@ -502,7 +502,7 @@ async function loadEntries(page: number, append: boolean): Promise<void> {
   try {
     const res = await federationApi.loadLedgerEntries({
       filter: { edgeKey: selectedEdgeKey.value },
-      options: { page, limit: PAGE_LIMIT },
+      options: { page, limit: PAGE_LIMIT, sortOrder: 'DESC' },
     });
     entries.value = append ? [...entries.value, ...res.items] : res.items;
     entriesTotal.value = res.totalCount;
@@ -521,7 +521,7 @@ async function loadReconciliations(page: number, append: boolean): Promise<void>
   try {
     const res = await federationApi.loadReconciliations({
       filter: { edgeKey: selectedEdgeKey.value },
-      options: { page, limit: PAGE_LIMIT },
+      options: { page, limit: PAGE_LIMIT, sortOrder: 'DESC' },
     });
     reconciliations.value = append ? [...reconciliations.value, ...res.items] : res.items;
     reconciliationsTotal.value = res.totalCount;

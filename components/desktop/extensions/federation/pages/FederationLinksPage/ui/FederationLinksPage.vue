@@ -293,7 +293,7 @@ async function fetchPage(page: number, append: boolean): Promise<void> {
     };
     const res = await federationApi.loadLinks({
       filter,
-      options: { page, limit: PAGE_LIMIT },
+      options: { page, limit: PAGE_LIMIT, sortOrder: 'DESC' },
     });
     if (seq !== requestSeq) return;
     items.value = append ? [...items.value, ...res.items] : res.items;

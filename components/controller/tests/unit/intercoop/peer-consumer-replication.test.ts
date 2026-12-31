@@ -206,6 +206,9 @@ function createMemoryHarness(keysByNode: Map<string, string[]>) {
     async findSince() {
       return [];
     },
+    async countByApp() {
+      return {};
+    },
     async findLatestSnapshot() {
       return { seq: localSeq, items: [] };
     },

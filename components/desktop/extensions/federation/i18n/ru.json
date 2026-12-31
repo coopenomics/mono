@@ -37,8 +37,8 @@
       },
       "reconciliation": {
         "OPEN": "Открыт",
-        "PENDING_SIGNATURE": "Ожидает подписи",
-        "SIGNED": "Подписан",
+        "PENDING_SIGN": "Ожидает подписи",
+        "RECONCILED": "Подписан",
         "SETTLED": "Погашен",
         "MISMATCH": "Расхождение"
       },

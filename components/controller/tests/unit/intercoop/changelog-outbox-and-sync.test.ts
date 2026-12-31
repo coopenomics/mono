@@ -107,6 +107,12 @@ function createInMemoryChangelogRepo(): IntercoopChangelogRepository & {
     async insertRelayedWithCursor(entry) {
       return repo.insert(entry);
     },
+    async countByApp() {
+      return rows.reduce<Record<string, number>>((acc, r) => {
+        acc[r.app] = (acc[r.app] ?? 0) + 1;
+        return acc;
+      }, {});
+    },
     async existsByOrigin(originChainId, originCoop, originSeq) {
       return rows.some(
         (r) =>

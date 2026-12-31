@@ -51,7 +51,7 @@ describe('IntercoopMetricsService (NFR20)', () => {
       enabled_apps: ['marketplace'],
       endpoint_url: 'https://partner.example',
       peer_rpc_url: 'https://rpc.partner.example',
-      degraded_reason: null,
+      degraded_reason: undefined,
       peer_org_meta: { short_name: 'ПК Партнёр' },
       last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
       unreachable_since: null,
@@ -95,7 +95,7 @@ describe('IntercoopMetricsService (NFR20)', () => {
     service.recordVerifyFailure(
       'partnercoop',
       IntercoopVerifyFailureKind.AUTH_SIGNATURE,
-      IntercoopErrorCode.INTERCOOP_AUTH_FAILED,
+      IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
       { route: '/intercoop/holds/reserve' },
     );
 
@@ -122,14 +122,14 @@ describe('IntercoopMetricsService (NFR20)', () => {
     service.recordVerifyFailure(
       'partnercoop',
       IntercoopVerifyFailureKind.ATTESTATION,
-      IntercoopErrorCode.INTERCOOP_ATTESTATION_FAILED,
+      IntercoopErrorCode.INTERCOOP_CODE_HASH_MISMATCH,
       { contract: 'intercoop' },
     );
 
     expect(logger.warn).toHaveBeenCalledTimes(1);
     const loggedLine = String(logger.warn.mock.calls[0][0]);
     expect(loggedLine).toContain('intercoop_audit');
-    expect(loggedLine).toContain(IntercoopErrorCode.INTERCOOP_ATTESTATION_FAILED);
+    expect(loggedLine).toContain(IntercoopErrorCode.INTERCOOP_CODE_HASH_MISMATCH);
     expect(loggedLine).toContain('"subsystem":"intercoop"');
     expect(loggedLine).toContain('"outcome":"error"');
   });

@@ -13,8 +13,8 @@ const LINK_STATUS_VARIANT: Record<Zeus.IntercoopLinkStatus, BaseBadgeVariant> = 
 
 const RECONCILIATION_STATUS_VARIANT: Record<Zeus.IntercoopReconciliationStatus, BaseBadgeVariant> = {
   [Zeus.IntercoopReconciliationStatus.OPEN]: 'info',
-  [Zeus.IntercoopReconciliationStatus.PENDING_SIGNATURE]: 'warn',
-  [Zeus.IntercoopReconciliationStatus.SIGNED]: 'pos',
+  [Zeus.IntercoopReconciliationStatus.PENDING_SIGN]: 'warn',
+  [Zeus.IntercoopReconciliationStatus.RECONCILED]: 'pos',
   [Zeus.IntercoopReconciliationStatus.SETTLED]: 'pos',
   [Zeus.IntercoopReconciliationStatus.MISMATCH]: 'neg',
 };
@@ -58,9 +58,9 @@ export function limitModeLabel(mode: Zeus.IntercoopClearingLimitMode): string {
   return t(`federation.status.limitMode.${mode}`);
 }
 
-export function formatFederationDate(value?: string | Date | null): string {
-  if (!value) return t('federation.common.none');
-  const d = value instanceof Date ? value : new Date(value);
+export function formatFederationDate(value?: unknown): string {
+  if (value === null || value === undefined || value === '') return t('federation.common.none');
+  const d = value instanceof Date ? value : new Date(String(value));
   if (Number.isNaN(d.getTime())) return String(value);
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -68,9 +68,9 @@ export function formatFederationDate(value?: string | Date | null): string {
   return `${dd}.${mm}.${yyyy}`;
 }
 
-export function formatFederationDateTime(value?: string | Date | null): string {
-  if (!value) return t('federation.common.none');
-  const d = value instanceof Date ? value : new Date(value);
+export function formatFederationDateTime(value?: unknown): string {
+  if (value === null || value === undefined || value === '') return t('federation.common.none');
+  const d = value instanceof Date ? value : new Date(String(value));
   if (Number.isNaN(d.getTime())) return String(value);
   const hh = String(d.getHours()).padStart(2, '0');
   const min = String(d.getMinutes()).padStart(2, '0');

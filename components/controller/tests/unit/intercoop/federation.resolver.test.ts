@@ -2,9 +2,9 @@ import {
   IntercoopLinkStatus,
   IntercoopManifestMode,
   IntercoopObligationDirection,
-  IntercoopReconciliationStatus,
 } from '@coopenomics/intercoop';
 import config from '~/config/config';
+import { IntercoopReconciliationStatus } from '~/domain/intercoop/enums/intercoop.enums';
 import { FederationResolver } from '~/application/intercoop/resolvers/federation.resolver';
 import { IntercoopClearingLimitMode } from '~/application/intercoop/services/clearing-reconciliation.service';
 import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
@@ -37,7 +37,7 @@ describe('FederationResolver', () => {
       enabled_apps: ['marketplace'],
       endpoint_url: 'https://partner1.example',
       peer_rpc_url: 'https://rpc.partner1.example',
-      degraded_reason: null,
+      degraded_reason: undefined,
       peer_org_meta: { short_name: 'ПК Партнёр', country: 'RU' },
       last_attested_at: new Date('2026-12-31T00:00:00.000Z'),
       unreachable_since: null,
@@ -91,7 +91,7 @@ describe('FederationResolver', () => {
             id: 'rec-1',
             edge_key: edgeKey,
             period_id: '2026-12',
-            status: IntercoopReconciliationStatus.SIGNED,
+            status: IntercoopReconciliationStatus.RECONCILED,
             from_seq: '1',
             to_seq: '3',
             expected_ledger_hash: 'd'.repeat(64),
@@ -177,7 +177,7 @@ describe('FederationResolver', () => {
         reconciliation: {
           edge_key: edgeKey,
           period_id: '2026-12',
-          status: IntercoopReconciliationStatus.PENDING_SIGNATURE,
+          status: IntercoopReconciliationStatus.PENDING_SIGN,
         },
         act_doc_hash: '8'.repeat(64),
         peer_accepted: true,
@@ -185,7 +185,7 @@ describe('FederationResolver', () => {
       finalizePeriodReconciliation: jest.fn().mockResolvedValue({
         edge_key: edgeKey,
         period_id: '2026-12',
-        reconciliation: { status: IntercoopReconciliationStatus.SIGNED },
+        reconciliation: { status: IntercoopReconciliationStatus.RECONCILED },
         reconcile_act_hash: '9'.repeat(64),
       }),
       recordBankSettlement: jest.fn().mockResolvedValue({
@@ -229,7 +229,7 @@ describe('FederationResolver', () => {
     expect(graph.edges[0].isDirect).toBe(true);
     expect(graph.edges[0].lagSeconds).toBe(4);
 
-    const links = await resolver.federationLinks(undefined, { page: 1, limit: 10 });
+    const links = await resolver.federationLinks(undefined, { page: 1, limit: 10, sortOrder: 'DESC' });
     expect(links.totalCount).toBe(1);
     expect(links.items[0].peerAccount).toBe('partner1');
 
@@ -238,10 +238,10 @@ describe('FederationResolver', () => {
     expect(clearing.hasUnresolvedMismatch).toBe(false);
     expect(clearing.availableOutboundLimit).toBe('430.0000 RUB');
 
-    const entries = await resolver.federationLedgerEntries({ edgeKey }, { page: 1, limit: 10 });
+    const entries = await resolver.federationLedgerEntries({ edgeKey }, { page: 1, limit: 10, sortOrder: 'DESC' });
     expect(entries.items[0].docHash).toBe('1'.repeat(64));
 
-    const recs = await resolver.federationReconciliations({ edgeKey }, { page: 1, limit: 10 });
+    const recs = await resolver.federationReconciliations({ edgeKey }, { page: 1, limit: 10, sortOrder: 'DESC' });
     expect(recs.items[0].periodId).toBe('2026-12');
   });
 
