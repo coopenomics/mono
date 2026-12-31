@@ -572,6 +572,8 @@ cases:
       вызывающий подставляет момент обработки; високосное 29.02.2024 и прежние форматы работают
     test: components/controller/tests/unit/document-approval/document-approval-seed.service.test.ts
     status: written
+    external: unreachable
+    external_reason: "несуществующую дату протокола через API стенда не подложить: реквизиты приходят из настроек кооператива и правил отслеживания, которые пишет сервер"
 
   - id: doc.appr.side.35
     level: backend
@@ -583,3 +585,5 @@ cases:
       остальные документы пакета утверждаются
     test: components/controller/tests/unit/document-approval/document-approval-proposal.service.test.ts
     status: written
+    external: unreachable
+    external_reason: "повреждённая запись metadata в правиле отслеживания — внутренняя запись БД узла, через API её не создать"
