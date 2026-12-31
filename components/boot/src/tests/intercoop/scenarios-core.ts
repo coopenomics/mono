@@ -446,7 +446,7 @@ export async function runScenario3EndToEndThreeHop(env: ThreeCoopEnv, ctx: Three
 
   const peersA = await env.probe('coopa', 'POST', 'peers', { app: 'interprobe' })
   expect(peersA.status).toBe(200)
-  expect((peersA.data.peers as any[]).some(p => p.account === c.coopname)).toBe(true)
+  expect((peersA.data.peers as any[]).some(p => p.peer?.account === c.coopname)).toBe(true)
 }
 
 /** Сценарий 4: конкурентная гонка ≥ 20 параллельных заявок на остаток 1 (0 двойных заказов, < 200 мс, NFR2, NFR6). */

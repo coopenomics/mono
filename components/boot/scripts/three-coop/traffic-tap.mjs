@@ -120,6 +120,7 @@ function startProxy(route) {
         res.writeHead(upRes.statusCode ?? 502, resHeaders);
 
         if (isSse) {
+          res.flushHeaders();
           const sseChunks = [];
           const unregister = registerStreamCloser(route.targetName, () => {
             upstream.destroy();
