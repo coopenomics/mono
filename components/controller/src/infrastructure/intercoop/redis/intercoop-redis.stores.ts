@@ -10,8 +10,9 @@ interface RedisBundle {
 /**
  * Redis-кэш защиты от повторов (replay-атак) межузловых запросов (NFR9).
  *
- * Ключ: `intercoop:replay:${chain}:${coop}:${timestamp}:${bodyHash}`
- * Операция: атомарный `SET key 1 EX ttl NX` (по умолчанию `ttl = 360 с`).
+ * Ключ: `intercoop:replay:${chain}:${coop}:${timestamp}:${requestHash}`
+ * Операция: атомарный `SET key 1 EX ttl NX` (по умолчанию `ttl = 360 с`,
+ * для меток с опережением часов — перекрывает полное окно `futureSkew + window + 60`).
  */
 @Injectable()
 export class IntercoopReplayStore {
@@ -21,13 +22,13 @@ export class IntercoopReplayStore {
     chainId: string,
     coop: string,
     timestamp: string,
-    bodyHash: string,
+    requestHash: string,
     ttlSec = config.intercoop.replay_ttl_sec,
   ): Promise<boolean> {
     // Ключ обязан пережить всё окно допустимых меток, иначе тот же подписанный
     // запрос можно повторить после истечения ключа, но ещё внутри ±window.
     const effectiveTtl = Math.max(ttlSec, config.intercoop.auth_window_sec + 60);
-    const key = `intercoop:replay:${chainId.toLowerCase()}:${coop.toLowerCase()}:${timestamp}:${bodyHash.toLowerCase()}`;
+    const key = `intercoop:replay:${chainId.toLowerCase()}:${coop.toLowerCase()}:${timestamp}:${requestHash.toLowerCase()}`;
     const result = await this.redis.publisher.set(key, '1', 'EX', effectiveTtl, 'NX');
     return result === 'OK';
   }

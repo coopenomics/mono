@@ -293,4 +293,78 @@ describe('IntercoopAuthGuard (FR9, NFR9)', () => {
     expect(multiChainClient.getAccount).toHaveBeenCalledWith(CHAIN_A, COOP_A, undefined);
     expect(multiChainClient.getInfo).not.toHaveBeenCalled();
   });
+
+  it('не даёт ложного срабатывания replay для двух разных GET-маршрутов в ту же миллисекунду', async () => {
+    const ts = new Date().toISOString();
+    const buildGet = (url: string) => {
+      const headers = signIntercoopRequestHeaders({
+        coop: COOP_A,
+        chainId: CHAIN_A,
+        method: 'GET',
+        pathWithQuery: url,
+        rawBody: '',
+        wif: WIF_INTERCOOP,
+        timestamp: ts,
+      });
+      return {
+        method: 'GET',
+        originalUrl: url,
+        url,
+        headers: {
+          'x-coop': headers['X-Coop'],
+          'x-chain': headers['X-Chain'],
+          'x-timestamp': headers['X-Timestamp'],
+          'x-signature': headers['X-Signature'],
+        },
+      };
+    };
+
+    await expect(guard.authenticateRequest(buildGet('/intercoop/changes?since=0'))).resolves.toMatchObject({
+      account: COOP_A,
+    });
+    await expect(guard.authenticateRequest(buildGet('/intercoop/snapshot?apps=marketplace'))).resolves.toMatchObject({
+      account: COOP_A,
+    });
+  });
+
+  it('расширяет TTL replay-ключа при опережающей метке времени внутри +window', async () => {
+    const nowMs = Date.now();
+    const futureTs = new Date(nowMs + 290_000).toISOString();
+    const req = buildSignedRequest({ timestamp: futureTs });
+
+    await guard.authenticateRequest(req, nowMs);
+    expect(replayStore.claim).toHaveBeenCalledWith(
+      CHAIN_A,
+      COOP_A,
+      futureTs,
+      expect.any(String),
+      expect.any(Number),
+    );
+    const passedTtl = replayStore.claim.mock.calls[0][4] as number;
+    expect(passedTtl).toBeGreaterThanOrEqual(650);
+  });
+
+  it('игнорирует public_rpc_url из тела на не-propose маршрутах и принимает на POST /intercoop/link/propose', async () => {
+    multiChainClient.getRegisteredRpcUrl.mockReturnValue(null);
+    linkRepo.findByPeer.mockResolvedValue(null);
+
+    const nonPropose = buildSignedRequest({
+      url: '/intercoop/link/accept',
+      body: { edge_key: edgeKeyOf(CHAIN_A, COOP_A), public_rpc_url: 'https://rpc.new-peer.example' },
+    });
+    await guard.authenticateRequest(nonPropose);
+    expect(multiChainClient.getInfo).not.toHaveBeenCalled();
+    expect(multiChainClient.getAccount).toHaveBeenCalledWith(CHAIN_A, COOP_A, undefined);
+
+    keyStore.clear();
+    multiChainClient.getAccount.mockClear();
+    const propose = buildSignedRequest({
+      url: '/intercoop/link/propose',
+      body: { public_rpc_url: 'https://rpc.new-peer.example' },
+      timestamp: new Date(Date.now() + 2000).toISOString(),
+    });
+    await guard.authenticateRequest(propose);
+    expect(multiChainClient.getInfo).toHaveBeenCalledWith(CHAIN_A, 'https://rpc.new-peer.example');
+    expect(multiChainClient.getAccount).toHaveBeenCalledWith(CHAIN_A, COOP_A, 'https://rpc.new-peer.example');
+  });
 });

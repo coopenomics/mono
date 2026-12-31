@@ -8,12 +8,18 @@ import {
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
+import { IntercoopError, IntercoopErrorCode } from '@coopenomics/intercoop';
 import { IntercoopExceptionFilter } from '../filters/intercoop-exception.filter';
 import {
   IntercoopAuthGuard,
+  type AuthenticatedIntercoopPeer,
   type IntercoopAuthenticatedRequest,
 } from '../guards/intercoop-auth.guard';
-import { IntercoopLinkService, type LinkStatusResponse } from '../services/intercoop-link.service';
+import {
+  IntercoopGovernanceAction,
+  IntercoopLinkService,
+  type LinkStatusResponse,
+} from '../services/intercoop-link.service';
 
 /**
  * Контроллер управления жизненным циклом двухуровневой федеративной связи
@@ -28,13 +34,24 @@ import { IntercoopLinkService, type LinkStatusResponse } from '../services/inter
 export class IntercoopLinkController {
   constructor(private readonly linkService: IntercoopLinkService) {}
 
+  private requirePeer(req: IntercoopAuthenticatedRequest): AuthenticatedIntercoopPeer {
+    if (!req.intercoopPeer) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'Missing authenticated intercoop peer context',
+        { retryable: false },
+      );
+    }
+    return req.intercoopPeer;
+  }
+
   @Post('propose')
   @HttpCode(HttpStatus.OK)
   async propose(
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handlePropose(req.intercoopPeer!, body);
+    return this.linkService.handlePropose(this.requirePeer(req), body);
   }
 
   @Post('accept')
@@ -43,7 +60,7 @@ export class IntercoopLinkController {
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handleAccept(req.intercoopPeer!, body);
+    return this.linkService.handleAccept(this.requirePeer(req), body);
   }
 
   @Post('app-enable')
@@ -52,7 +69,7 @@ export class IntercoopLinkController {
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handleAppEnable(req.intercoopPeer!, body);
+    return this.linkService.handleAppEnable(this.requirePeer(req), body);
   }
 
   @Post('pause')
@@ -61,7 +78,7 @@ export class IntercoopLinkController {
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handleGovernanceAction(req.intercoopPeer!, 'pause', body);
+    return this.linkService.handleGovernanceAction(this.requirePeer(req), IntercoopGovernanceAction.PAUSE, body);
   }
 
   @Post('resume')
@@ -70,7 +87,7 @@ export class IntercoopLinkController {
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handleGovernanceAction(req.intercoopPeer!, 'resume', body);
+    return this.linkService.handleGovernanceAction(this.requirePeer(req), IntercoopGovernanceAction.RESUME, body);
   }
 
   @Post('suspend')
@@ -79,6 +96,6 @@ export class IntercoopLinkController {
     @Req() req: IntercoopAuthenticatedRequest,
     @Body() body: unknown,
   ): Promise<LinkStatusResponse> {
-    return this.linkService.handleGovernanceAction(req.intercoopPeer!, 'suspend', body);
+    return this.linkService.handleGovernanceAction(this.requirePeer(req), IntercoopGovernanceAction.SUSPEND, body);
   }
 }

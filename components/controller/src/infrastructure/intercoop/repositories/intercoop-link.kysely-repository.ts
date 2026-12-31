@@ -5,6 +5,7 @@ import {
   ChainVersioningService,
   type IBlockchainSyncRepository,
 } from '@coopenomics/extension-kit/sync';
+import { IntercoopContract } from 'cooptypes';
 import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import { IntercoopLinkStatus } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
@@ -12,7 +13,10 @@ import type {
   IIntercoopLinkDatabaseData,
   IIntercoopLinkOffchainMeta,
 } from '~/domain/intercoop/interfaces/intercoop-link.interface';
-import type { IntercoopLinkRepository } from '~/domain/intercoop/repositories/intercoop-link.repository';
+import {
+  IntercoopLinkAbsentResult,
+  type IntercoopLinkRepository,
+} from '~/domain/intercoop/repositories/intercoop-link.repository';
 import { CORE_INTERCOOP_LINK_STORE } from '../intercoop-stores';
 import { IntercoopLinkMapper } from '../mappers/intercoop-link.mapper';
 import { IntercoopLinkRecord } from '../records/intercoop-link.record';
@@ -92,16 +96,25 @@ export class IntercoopLinkKyselyRepository
     await this.repository.update({ edge_key: edgeKey.toLowerCase() }, patch);
   }
 
-  async markAbsentByLinkId(linkId: string, blockNum: number): Promise<boolean> {
-    const record = await this.repository.findOne({ link_id: linkId });
-    if (!record) return false;
+  async markAbsentByLinkId(
+    coopname: string,
+    linkId: string,
+    blockNum: number,
+  ): Promise<IntercoopLinkAbsentResult> {
+    const record = await this.repository.findOne({ coopname, link_id: linkId });
+    if (!record) return IntercoopLinkAbsentResult.NOT_FOUND;
 
     const entity = IntercoopLinkMapper.toDomain(record);
+    const currentBlockNum = entity.getBlockNum();
+    if (currentBlockNum != null && blockNum < currentBlockNum) {
+      return IntercoopLinkAbsentResult.STALE;
+    }
+
     entity.present = false;
     entity.block_num = blockNum;
     entity.status = IntercoopLinkStatus.CLOSED;
-    entity.blockchain_status = 5;
+    entity.blockchain_status = IntercoopContract.LinkStatus.CLOSED;
     await this.update(entity);
-    return true;
+    return IntercoopLinkAbsentResult.UPDATED;
   }
 }

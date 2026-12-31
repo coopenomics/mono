@@ -730,7 +730,7 @@ export interface IntercoopLinks {
   last_reconcile_hash: Generated<string>;
   ledger_chain_hash: Generated<string>;
   ledger_seq: Generated<Int8>;
-  link_id: Int8;
+  link_id: string;
   manifest_hash: string;
   manifest_mode: Generated<string>;
   open_balance_limit: Generated<string>;

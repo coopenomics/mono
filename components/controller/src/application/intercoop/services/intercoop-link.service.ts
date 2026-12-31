@@ -31,7 +31,11 @@ import { MultiChainReadClient } from '~/infrastructure/intercoop/rpc/multi-chain
 import type { AuthenticatedIntercoopPeer } from '../guards/intercoop-auth.guard';
 import { DiscoveryAttestationService, type MutualMembershipCheckResult } from './discovery-attestation.service';
 
-export type IntercoopGovernanceAction = 'pause' | 'resume' | 'suspend';
+export enum IntercoopGovernanceAction {
+  PAUSE = 'pause',
+  RESUME = 'resume',
+  SUSPEND = 'suspend',
+}
 
 export type LinkStatusResponse = z.infer<typeof linkStatusResponseSchema>;
 
@@ -89,11 +93,15 @@ export class IntercoopLinkService {
 
     const existing = await this.linkRepo.findByEdgeKey(peer.edge_key);
     if (existing) {
-      await this.linkRepo.updateOffchainMeta(peer.edge_key, {
-        endpoint_url: body.endpoint_url,
-        peer_rpc_url: body.public_rpc_url,
-        last_attested_at: new Date(),
-      });
+      // Обновляем URL/RPC только для неподтверждённой или закрытой связи: на уже
+      // действующем ребре повторный /propose не должен подменять сохранённый RPC.
+      if (existing.present === false || existing.status === IntercoopLinkStatus.PROPOSED) {
+        await this.linkRepo.updateOffchainMeta(peer.edge_key, {
+          endpoint_url: body.endpoint_url,
+          peer_rpc_url: body.public_rpc_url,
+          last_attested_at: new Date(),
+        });
+      }
       const status = existing.present === false ? IntercoopLinkStatus.PROPOSED : existing.status;
       return this.buildStatusResponse(peer.edge_key, status, existing.enabled_apps ?? []);
     }
@@ -147,6 +155,13 @@ export class IntercoopLinkService {
         IntercoopErrorCode.INTERCOOP_LINK_NOT_FOUND,
         'Peer on-chain intercoop::links record not found',
         { retryable: false },
+      );
+    }
+    if (Number(peerChainRow.status) !== IntercoopContract.LinkStatus.ACTIVE) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS,
+        `Peer on-chain link is not ACTIVE (status=${peerChainRow.status})`,
+        { retryable: false, params: { peer_status: peerChainRow.status } },
       );
     }
 
@@ -228,9 +243,9 @@ export class IntercoopLinkService {
     this.assertValidGovernanceTransition(link.status, action);
 
     const targetStatus =
-      action === 'pause'
+      action === IntercoopGovernanceAction.PAUSE
         ? IntercoopLinkStatus.PAUSED
-        : action === 'resume'
+        : action === IntercoopGovernanceAction.RESUME
           ? IntercoopLinkStatus.ACTIVE
           : IntercoopLinkStatus.SUSPENDED;
 
@@ -351,7 +366,7 @@ export class IntercoopLinkService {
   }
 
   private assertValidGovernanceTransition(current: IntercoopLinkStatus, action: IntercoopGovernanceAction): void {
-    if (action === 'pause') {
+    if (action === IntercoopGovernanceAction.PAUSE) {
       if (current !== IntercoopLinkStatus.ACTIVE && current !== IntercoopLinkStatus.DEGRADED) {
         throw new IntercoopError(
           IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS,
@@ -362,7 +377,7 @@ export class IntercoopLinkService {
       return;
     }
 
-    if (action === 'resume') {
+    if (action === IntercoopGovernanceAction.RESUME) {
       if (current !== IntercoopLinkStatus.PAUSED) {
         throw new IntercoopError(
           IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS,
@@ -373,8 +388,12 @@ export class IntercoopLinkService {
       return;
     }
 
-    // suspend
-    if (current === IntercoopLinkStatus.SUSPENDED || current === IntercoopLinkStatus.CLOSED) {
+    // suspend (совпадает с контрактом proposesusp.cpp: только ACTIVE, DEGRADED или PAUSED)
+    const suspendable =
+      current === IntercoopLinkStatus.ACTIVE ||
+      current === IntercoopLinkStatus.DEGRADED ||
+      current === IntercoopLinkStatus.PAUSED;
+    if (!suspendable) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS,
         `Cannot suspend link from status ${current}`,

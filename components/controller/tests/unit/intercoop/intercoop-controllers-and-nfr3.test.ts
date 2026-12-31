@@ -178,6 +178,11 @@ describe('Intercoop Controllers (OpenAPI v1) & NFR3 benchmark (< 50 мс)', () =
     const offerHash = 'e'.repeat(64);
     const multiChainClient = {
       registerRpcUrl: jest.fn(),
+      getLinkRow: jest.fn().mockResolvedValue({
+        id: edgeIdOf(EDGE_KEY),
+        edge_key: EDGE_KEY,
+        status: 1,
+      }),
       getTableRows: jest.fn().mockResolvedValue({
         rows: [
           {
@@ -272,6 +277,48 @@ describe('Intercoop Controllers (OpenAPI v1) & NFR3 benchmark (< 50 мс)', () =
         passport_number: '123456',
       }),
     ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_PERSONAL_DATA_FORBIDDEN });
+
+    // 6. Повторный propose на уже ACTIVE связи не перезаписывает peer_rpc_url
+    await controller.propose(fakeReq, {
+      initiator: { chain_id: PEER_CHAIN, account: PEER_ACCOUNT },
+      endpoint_url: 'https://rogue.example',
+      public_rpc_url: 'https://rogue-rpc.example',
+      manifest_mode: IntercoopManifestMode.ANO_SIGNED,
+      manifest_hash: signedManifest.manifest_hash,
+      protocol_min: 1,
+      protocol_max: 1,
+      open_balance_limit: { amount: '0.0000', unit: 'RUB' },
+      statement_doc_hash: 'a'.repeat(64),
+    });
+    expect(linkRepo.updateOffchainMeta).not.toHaveBeenCalled();
+
+    // 7. accept отклоняется, если на цепи партнёра связь ещё не ACTIVE (например PROPOSED = 0)
+    (multiChainClient.getLinkRow as jest.Mock).mockResolvedValueOnce({
+      id: edgeIdOf(EDGE_KEY),
+      edge_key: EDGE_KEY,
+      status: 0,
+    });
+    await expect(
+      controller.accept(fakeReq, {
+        edge_key: EDGE_KEY,
+        accepter: { chain_id: PEER_CHAIN, account: PEER_ACCOUNT },
+        decision_doc_hash: 'b'.repeat(64),
+        agreement_doc_hash: 'c'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS });
+
+    // 8. suspend из PROPOSED запрещён (совпадает с proposesusp.cpp)
+    (linkRepo.findByEdgeKey as jest.Mock).mockResolvedValueOnce({
+      ...activeLink,
+      status: IntercoopLinkStatus.PROPOSED,
+      present: true,
+    });
+    await expect(
+      controller.suspend(fakeReq, {
+        edge_key: EDGE_KEY,
+        decision_doc_hash: 'f'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_LINK_STATUS });
   });
 
   it('NFR3 микробенчмарк: локальная проверка подписи + манифеста укладывается в < 50 мс (p95)', async () => {

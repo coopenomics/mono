@@ -6,6 +6,7 @@ import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop
 import type { IIntercoopLinkBlockchainData } from '~/domain/intercoop/interfaces/intercoop-link.interface';
 import {
   INTERCOOP_LINK_REPOSITORY,
+  IntercoopLinkAbsentResult,
   type IntercoopLinkRepository,
 } from '~/domain/intercoop/repositories/intercoop-link.repository';
 import { ForkRegistryService } from '~/shared/sync/fork';
@@ -37,20 +38,34 @@ export class IntercoopLinkSyncService
     super(linkRepository, linkDeltaMapper, logger);
   }
 
-  /** `intercoop::closelink` стирает строку цепи: дельта удаления пустая, ищем запись по `link_id`. */
+  /** `intercoop::closelink` / `declink` стирает строку цепи: дельта удаления пустая, ищем по `scope` + `link_id`. */
   async processDelta(delta: IDelta): Promise<ISyncResult | null> {
     if (delta.present !== false) return super.processDelta(delta);
 
+    const coopname = String(delta.scope ?? '');
     const linkId = String(delta.primary_key ?? '');
     const blockNum = Number(delta.block_num);
-    const marked = linkId ? await this.linkRepository.markAbsentByLinkId(linkId, blockNum) : false;
-    if (!marked) {
+    if (!coopname || !linkId) {
       this.logger.error(
-        `IntercoopLink deletion delta without matching row: table=${delta.table}, link_id=${linkId}, block=${blockNum}`,
+        `IntercoopLink deletion delta missing scope/key: table=${delta.table}, scope=${coopname}, link_id=${linkId}, block=${blockNum}`,
       );
       return null;
     }
-    return { created: false, updated: true, blockchainId: linkId, blockNum: blockNum };
+
+    const outcome = await this.linkRepository.markAbsentByLinkId(coopname, linkId, blockNum);
+    if (outcome === IntercoopLinkAbsentResult.NOT_FOUND) {
+      this.logger.error(
+        `IntercoopLink deletion delta without matching row: table=${delta.table}, scope=${coopname}, link_id=${linkId}, block=${blockNum}`,
+      );
+      return null;
+    }
+    if (outcome === IntercoopLinkAbsentResult.STALE) {
+      this.logger.debug(
+        `Skipping outdated IntercoopLink deletion delta: scope=${coopname}, link_id=${linkId}, block=${blockNum}`,
+      );
+      return { created: false, updated: false, blockchainId: linkId, blockNum };
+    }
+    return { created: false, updated: true, blockchainId: linkId, blockNum };
   }
 
   async onModuleInit(): Promise<void> {

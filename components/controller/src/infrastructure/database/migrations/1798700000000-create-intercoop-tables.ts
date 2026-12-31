@@ -20,7 +20,7 @@ const UP: readonly string[] = [
     "status"                CHARACTER VARYING(32) NOT NULL DEFAULT 'proposed',
     "_created_at"           TIMESTAMPTZ NOT NULL DEFAULT now(),
     "_updated_at"           TIMESTAMPTZ NOT NULL DEFAULT now(),
-    "link_id"               BIGINT NOT NULL,
+    "link_id"               CHARACTER VARYING(24) NOT NULL,
     "coopname"              CHARACTER VARYING(13) NOT NULL,
     "edge_key"              CHARACTER VARYING(64) NOT NULL,
     "peer_chain_id"         CHARACTER VARYING(64) NOT NULL,
@@ -54,6 +54,8 @@ const UP: readonly string[] = [
     ON "intercoop_links" ("status")`,
   `CREATE INDEX IF NOT EXISTS "idx_intercoop_links_peer"
     ON "intercoop_links" ("peer_chain_id", "peer_account")`,
+  `CREATE INDEX IF NOT EXISTS "idx_intercoop_links_coop_link_id"
+    ON "intercoop_links" ("coopname", "link_id")`,
 
   // 2. intercoop_changelog (Transactional Outbox + pg_notify)
   `CREATE TABLE IF NOT EXISTS "intercoop_changelog" (

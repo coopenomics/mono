@@ -158,6 +158,17 @@ export class DiscoveryAttestationService {
     if ('failure' in precheck) return precheck.failure;
 
     const { manifest, jurisdiction, contractNames } = precheck;
+    // Подтверждаем принадлежность RPC к заявленной подсети до снятия get_code_hash,
+    // чтобы нельзя было пройти аттестацию, подсунув RPC другой (немодифицированной) цепи.
+    const rpcInfo = await this.multiChainClient.getInfo(params.peerChainId, params.peerRpcUrl);
+    if (rpcInfo.chain_id !== params.peerChainId.toLowerCase()) {
+      return {
+        ok: false,
+        reasonCode: IntercoopErrorCode.INTERCOOP_INVALID_PEER,
+        details: { expected_chain_id: params.peerChainId.toLowerCase(), actual_chain_id: rpcInfo.chain_id },
+      };
+    }
+
     const actualCodeHashes = await this.fetchContractHashes(params.peerChainId, params.peerRpcUrl, contractNames);
 
     const check = this.manifestService.verifyLevel1Contracts({
@@ -432,13 +443,19 @@ export class DiscoveryAttestationService {
     link: IntercoopLinkDomainEntity,
     descriptor: WellKnownIntercoopDescriptor,
   ): Promise<IntercoopErrorCode | null> {
+    const peerChainId = link.peer_chain_id;
+    const peerRpcUrl = link.peer_rpc_url;
+    if (!peerChainId || !peerRpcUrl) {
+      return IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE;
+    }
+
     const manifestMode = link.manifest_mode ?? IntercoopManifestMode.ANO_SIGNED;
     const manifestHash = link.manifest_hash ?? '';
     const jurisdiction = config.intercoop.jurisdiction;
 
     const level1 = await this.attestPeerLevel1({
-      peerChainId: link.peer_chain_id!,
-      peerRpcUrl: link.peer_rpc_url!,
+      peerChainId,
+      peerRpcUrl,
       manifestMode,
       manifestHash,
       protocolMin: descriptor.protocol_min,
@@ -449,26 +466,36 @@ export class DiscoveryAttestationService {
       return level1.reasonCode ?? IntercoopErrorCode.INTERCOOP_CONTRACT_HASH_NOT_ALLOWED;
     }
 
-    return this.verifyEnabledAppsLevel2(link, descriptor, manifestMode, manifestHash, jurisdiction);
+    return this.verifyEnabledAppsLevel2({
+      link,
+      peerChainId,
+      peerRpcUrl,
+      descriptor,
+      manifestMode,
+      manifestHash,
+      jurisdiction,
+    });
   }
 
-  private async verifyEnabledAppsLevel2(
-    link: IntercoopLinkDomainEntity,
-    descriptor: WellKnownIntercoopDescriptor,
-    manifestMode: IntercoopManifestMode,
-    manifestHash: string,
-    jurisdiction: string,
-  ): Promise<IntercoopErrorCode | null> {
-    for (const app of link.enabled_apps ?? []) {
-      const peerApp = descriptor.apps.find((item) => item.app === app);
+  private async verifyEnabledAppsLevel2(params: {
+    link: IntercoopLinkDomainEntity;
+    peerChainId: string;
+    peerRpcUrl: string;
+    descriptor: WellKnownIntercoopDescriptor;
+    manifestMode: IntercoopManifestMode;
+    manifestHash: string;
+    jurisdiction: string;
+  }): Promise<IntercoopErrorCode | null> {
+    for (const app of params.link.enabled_apps ?? []) {
+      const peerApp = params.descriptor.apps.find((item) => item.app === app);
       const level2 = await this.attestPeerLevel2App({
-        peerChainId: link.peer_chain_id!,
-        peerRpcUrl: link.peer_rpc_url!,
+        peerChainId: params.peerChainId,
+        peerRpcUrl: params.peerRpcUrl,
         app,
         peerDtoVersions: peerApp?.dto_versions ?? [],
-        manifestMode,
-        manifestHash,
-        jurisdiction,
+        manifestMode: params.manifestMode,
+        manifestHash: params.manifestHash,
+        jurisdiction: params.jurisdiction,
       });
       if (!level2.ok) {
         return level2.reasonCode ?? IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED;
@@ -485,6 +512,18 @@ export class DiscoveryAttestationService {
     const edgeKey = String(link.edge_key).toLowerCase();
     const previousStatus = link.status;
 
+    if (previousStatus === IntercoopLinkStatus.DEGRADED) {
+      const submitted = await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
+      if (!submitted) {
+        return {
+          edge_key: edgeKey,
+          previous_status: previousStatus,
+          next_status: previousStatus,
+          changed: false,
+        };
+      }
+    }
+
     await this.linkRepo.updateOffchainMeta(edgeKey, {
       last_attested_at: new Date(nowMs),
       unreachable_since: null,
@@ -493,7 +532,6 @@ export class DiscoveryAttestationService {
     });
 
     if (previousStatus === IntercoopLinkStatus.DEGRADED) {
-      await this.submitSetDegraded(edgeKey, false, 'RECOVERED');
       await this.notifyChairmen({
         peer: link.peer_account ?? edgeKey,
         reasonCode: 'RECOVERED',
@@ -594,7 +632,16 @@ export class DiscoveryAttestationService {
       };
     }
 
-    await this.submitSetDegraded(edgeKey, true, reasonCode);
+    const submitted = await this.submitSetDegraded(edgeKey, true, reasonCode);
+    if (!submitted) {
+      return {
+        edge_key: edgeKey,
+        previous_status: previousStatus,
+        next_status: previousStatus,
+        changed: false,
+        reason_code: reasonCode,
+      };
+    }
     if (notify) {
       await this.notifyChairmen({
         peer: link.peer_account ?? edgeKey,
@@ -612,11 +659,11 @@ export class DiscoveryAttestationService {
     };
   }
 
-  private async submitSetDegraded(edgeKey: string, degraded: boolean, reasonCode: string): Promise<void> {
+  private async submitSetDegraded(edgeKey: string, degraded: boolean, reasonCode: string): Promise<boolean> {
     const wif = await this.vault.getWif(config.coopname, wifPermissions.Active);
     if (!wif) {
       this.logger.warn(`Cannot submit intercoop::setdegraded for ${edgeKey}: missing active WIF in vault`);
-      return;
+      return false;
     }
 
     this.blockchain.initialize(config.coopname, wif);
@@ -631,6 +678,7 @@ export class DiscoveryAttestationService {
         reason_code: reasonCode,
       } satisfies IntercoopContract.Actions.SetDegraded.ISetDegraded,
     });
+    return true;
   }
 
   private async notifyChairmen(input: {

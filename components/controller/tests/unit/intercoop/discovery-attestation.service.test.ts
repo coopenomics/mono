@@ -397,4 +397,42 @@ describe('DiscoveryAttestationService (degraded ↔ active, FR14, NFR12, NFR19)'
       retryable: true,
     });
   });
+
+  it('attestPeerLevel1 отклоняет подменённый RPC с чужим chain_id до чтения get_code_hash', async () => {
+    multiChainClient.getInfo.mockResolvedValueOnce({
+      chain_id: 'f'.repeat(64),
+      head_block_num: 120,
+      last_irreversible_block_num: 100,
+      head_block_time: '2026-12-30T10:00:00.000Z',
+    });
+
+    const result = await service.attestPeerLevel1({
+      peerChainId: PEER_CHAIN,
+      peerRpcUrl: 'https://spoofed.rpc.example',
+      manifestMode: IntercoopManifestMode.ANO_SIGNED,
+      manifestHash: MANIFEST_HASH,
+      protocolMin: 1,
+      protocolMax: 1,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.reasonCode).toBe(IntercoopErrorCode.INTERCOOP_INVALID_PEER);
+    expect(multiChainClient.getCodeHash).not.toHaveBeenCalled();
+  });
+
+  it('не шлёт ложное уведомление председателю, если отсутствует active WIF для setdegraded', async () => {
+    jest.spyOn(service, 'discoverPeer').mockResolvedValue(VALID_DESCRIPTOR);
+    multiChainClient.getCodeHash.mockImplementation(async (_chain, contract) => {
+      if (contract === 'soviet') return '9'.repeat(64);
+      if (contract === 'registrator') return HASH_REG;
+      return HASH_MKT;
+    });
+    vault.getWif.mockResolvedValueOnce(null);
+
+    const result = await service.evaluateAndSyncLinkHealth(makeLink());
+    expect(result.changed).toBe(false);
+    expect(result.next_status).toBe(IntercoopLinkStatus.ACTIVE);
+    expect(blockchain.transact).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
 });

@@ -48,12 +48,30 @@ export type IntercoopAuthRequestInput = Pick<
 };
 
 const BODYLESS_HTTP_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'DELETE']);
+const PROPOSE_PATH = '/intercoop/link/propose';
+const ALLOWED_RPC_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
 
 interface ParsedAuthHeaders {
   chainId: string;
   account: string;
   timestamp: string;
+  timestampMs: number;
   signature: string;
+}
+
+function isHttpRpcUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return ALLOWED_RPC_PROTOCOLS.has(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+function isProposeRequest(method: string, pathWithQuery: string): boolean {
+  if (method.toUpperCase() !== 'POST') return false;
+  const pathname = pathWithQuery.split('?')[0].replace(/\/+$/, '');
+  return pathname === PROPOSE_PATH;
 }
 
 /**
@@ -94,22 +112,25 @@ export class IntercoopAuthGuard implements CanActivate {
     nowMs = Date.now(),
   ): Promise<AuthenticatedIntercoopPeer> {
     const parsed = this.parseAndValidateHeaders(request.headers, nowMs);
+    const method = (request.method || 'GET').toUpperCase();
     const pathWithQuery = request.originalUrl || request.url || '/';
     const rawBody = this.resolveRawBody(request);
-    const { canonical, bodyHashHex } = buildIntercoopRequestDigest({
-      method: request.method || 'GET',
+    const { canonical, digestHex } = buildIntercoopRequestDigest({
+      method,
       pathWithQuery,
       rawBody,
       timestamp: parsed.timestamp,
     });
 
-    const matchedKey = await this.verifyWithKeyRotation(
-      parsed.chainId,
-      parsed.account,
-      canonical,
-      parsed.signature,
-      request.body,
-    );
+    const matchedKey = await this.verifyWithKeyRotation({
+      chainId: parsed.chainId,
+      account: parsed.account,
+      canonicalMessage: canonical,
+      signature: parsed.signature,
+      method,
+      pathWithQuery,
+      body: request.body,
+    });
     if (!matchedKey) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
@@ -118,8 +139,20 @@ export class IntercoopAuthGuard implements CanActivate {
       );
     }
 
-    // Replay-кэш фиксируем после проверки подписи, чтобы невалидные запросы не засоряли ключи.
-    const claimed = await this.replayStore.claim(parsed.chainId, parsed.account, parsed.timestamp, bodyHashHex);
+    // Replay-кэш фиксируем после проверки подписи по полному digestHex (метод + путь + тело + ts):
+    // разные GET-маршруты в одну миллисекунду не конфликтуют, а TTL покрывает и опережение часов.
+    const futureSkewSec = Math.max(0, Math.ceil((parsed.timestampMs - nowMs) / 1000));
+    const replayTtlSec = Math.max(
+      config.intercoop.replay_ttl_sec,
+      futureSkewSec + config.intercoop.auth_window_sec + 60,
+    );
+    const claimed = await this.replayStore.claim(
+      parsed.chainId,
+      parsed.account,
+      parsed.timestamp,
+      digestHex,
+      replayTtlSec,
+    );
     if (!claimed) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_REPLAY_DETECTED,
@@ -151,8 +184,8 @@ export class IntercoopAuthGuard implements CanActivate {
     }
 
     const { chainId, account } = this.normalizePeerIdentity(rawChain, rawCoop);
-    this.assertTimestampWithinWindow(timestamp, nowMs);
-    return { chainId, account, timestamp, signature };
+    const timestampMs = this.assertTimestampWithinWindow(timestamp, nowMs);
+    return { chainId, account, timestamp, timestampMs, signature };
   }
 
   private normalizePeerIdentity(rawChain: string, rawCoop: string): { chainId: string; account: string } {
@@ -170,7 +203,7 @@ export class IntercoopAuthGuard implements CanActivate {
     }
   }
 
-  private assertTimestampWithinWindow(timestamp: string, nowMs: number): void {
+  private assertTimestampWithinWindow(timestamp: string, nowMs: number): number {
     const parsedTimestampMs = Date.parse(timestamp);
     if (!Number.isFinite(parsedTimestampMs)) {
       throw new IntercoopError(
@@ -187,79 +220,103 @@ export class IntercoopAuthGuard implements CanActivate {
         { retryable: false, params: { timestamp } },
       );
     }
+    return parsedTimestampMs;
   }
 
-  private async verifyWithKeyRotation(
-    chainId: string,
-    account: string,
-    canonicalMessage: string,
-    signature: string,
-    body: unknown,
-  ): Promise<string | null> {
-    const cachedKeys = await this.keyCache.get(chainId, account);
+  private async verifyWithKeyRotation(params: {
+    chainId: string;
+    account: string;
+    canonicalMessage: string;
+    signature: string;
+    method: string;
+    pathWithQuery: string;
+    body: unknown;
+  }): Promise<string | null> {
+    const cachedKeys = await this.keyCache.get(params.chainId, params.account);
     if (cachedKeys && cachedKeys.length > 0) {
-      const matched = verifyIntercoopMessageSignature(canonicalMessage, signature, cachedKeys);
+      const matched = verifyIntercoopMessageSignature(params.canonicalMessage, params.signature, cachedKeys);
       if (matched) return matched;
     }
 
     // Кэш пуст либо ключ сменился (ротация): выполняем ровно один принудительный
     // запрос разрешения из read-only RPC чужой цепи и обновляем кэш (TTL 5 мин).
-    const freshKeys = await this.fetchAndCachePermissionKeys(chainId, account, body);
-    return verifyIntercoopMessageSignature(canonicalMessage, signature, freshKeys);
+    const freshKeys = await this.fetchAndCachePermissionKeys(params);
+    return verifyIntercoopMessageSignature(params.canonicalMessage, params.signature, freshKeys);
   }
 
-  private async fetchAndCachePermissionKeys(
-    chainId: string,
-    account: string,
-    body: unknown,
-  ): Promise<string[]> {
-    const rpcUrl = await this.resolvePeerRpcUrl(chainId, account, body);
-    const chainAccount = await this.multiChainClient.getAccount(chainId, account, rpcUrl ?? undefined);
+  private async fetchAndCachePermissionKeys(params: {
+    chainId: string;
+    account: string;
+    method: string;
+    pathWithQuery: string;
+    body: unknown;
+  }): Promise<string[]> {
+    const rpcUrl = await this.resolvePeerRpcUrl(params);
+    const chainAccount = await this.multiChainClient.getAccount(
+      params.chainId,
+      params.account,
+      rpcUrl ?? undefined,
+    );
     if (!chainAccount) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-        `Peer account ${account} not found on chain ${chainId}`,
+        `Peer account ${params.account} not found on chain ${params.chainId}`,
         { retryable: false },
       );
     }
 
     const keys = extractIntercoopPermissionKeys(chainAccount, 'intercoop', 'active');
     if (keys.length > 0) {
-      await this.keyCache.set(chainId, account, keys);
+      await this.keyCache.set(params.chainId, params.account, keys);
     }
     return keys;
   }
 
-  private async resolvePeerRpcUrl(chainId: string, account: string, body: unknown): Promise<string | null> {
-    const registered = this.multiChainClient.getRegisteredRpcUrl(chainId);
+  private async resolvePeerRpcUrl(params: {
+    chainId: string;
+    account: string;
+    method: string;
+    pathWithQuery: string;
+    body: unknown;
+  }): Promise<string | null> {
+    const registered = this.multiChainClient.getRegisteredRpcUrl(params.chainId);
     if (registered) return registered;
 
-    const existingLink = await this.linkRepository.findByPeer(chainId, account);
+    const existingLink = await this.linkRepository.findByPeer(params.chainId, params.account);
     if (existingLink) {
       // Для уже известного ребра доверяем только сохранённому RPC. Адрес из тела
       // запроса не принимаем: иначе можно подменить RPC и подсунуть свои ключи.
       return existingLink.peer_rpc_url ?? null;
     }
 
-    // Для первичного `POST /intercoop/link/propose` от нового партнёра из другой подсети
-    // его `public_rpc_url` передаётся в теле запроса; после `get_info` мы проверяем, что
-    // RPC действительно принадлежит заявленному `chain_id`.
-    const candidateRpc =
-      body && typeof body === 'object' && typeof (body as Record<string, unknown>).public_rpc_url === 'string'
-        ? String((body as Record<string, unknown>).public_rpc_url)
+    return this.resolveBootstrapProposeRpc(params);
+  }
+
+  private async resolveBootstrapProposeRpc(params: {
+    chainId: string;
+    method: string;
+    pathWithQuery: string;
+    body: unknown;
+  }): Promise<string | null> {
+    // RPC из тела запроса допустим исключительно для первичного `POST /intercoop/link/propose`
+    // от нового партнёра из чужой подсети; на остальных маршрутах тело не может задавать RPC.
+    if (!isProposeRequest(params.method, params.pathWithQuery)) return null;
+
+    const rawRpc =
+      params.body && typeof params.body === 'object'
+        ? (params.body as Record<string, unknown>).public_rpc_url
         : null;
-    if (candidateRpc) {
-      const info = await this.multiChainClient.getInfo(chainId, candidateRpc);
-      if (info.chain_id !== chainId) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          `Peer RPC chain_id mismatch: expected ${chainId}, got ${info.chain_id}`,
-          { retryable: false },
-        );
-      }
-      return candidateRpc;
+    if (typeof rawRpc !== 'string' || !isHttpRpcUrl(rawRpc)) return null;
+
+    const info = await this.multiChainClient.getInfo(params.chainId, rawRpc);
+    if (info.chain_id !== params.chainId) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        `Peer RPC chain_id mismatch: expected ${params.chainId}, got ${info.chain_id}`,
+        { retryable: false },
+      );
     }
-    return null;
+    return rawRpc;
   }
 
   private readHeader(headers: Request['headers'], name: string): string | null {

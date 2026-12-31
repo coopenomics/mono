@@ -54,6 +54,8 @@ export class CompatibilityManifestService {
     expiresAtMs: number;
   } | null = null;
 
+  private refreshInFlight: Promise<SignedCompatibilityManifest | null> | null = null;
+
   constructor(
     @Inject(INTERCOOP_MANIFEST_CACHE_REPOSITORY)
     private readonly manifestCacheRepo: IntercoopManifestCacheRepository,
@@ -88,6 +90,13 @@ export class CompatibilityManifestService {
     }
 
     const envelope = parsed.data;
+    if (envelope.manifest.protocol_min > envelope.manifest.protocol_max) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_MANIFEST_MISMATCH,
+        'Compatibility manifest protocol_min must be <= protocol_max',
+        { retryable: false },
+      );
+    }
     const { jcs, expectedHash } = this.assertManifestDigest(envelope);
     const anoPubKey = this.resolveAnoPublicKey(options?.anoPubKey);
     const matchedKey = this.assertAnoSignature(envelope, jcs, anoPubKey);
@@ -252,7 +261,7 @@ export class CompatibilityManifestService {
     }
 
     const minVersion = cached?.version;
-    const refreshed = await this.fetchAnoManifestFromSources(minVersion, nowMs);
+    const refreshed = await this.fetchAnoManifestSingleFlight(minVersion, nowMs);
     if (refreshed) return refreshed;
 
     // Если все внешние источники временно недоступны — отдаём последнюю проверенную
@@ -474,6 +483,19 @@ export class CompatibilityManifestService {
   /** Сбрасывает in-memory кэш (для тестов и ручного обновления). */
   clearMemoryCache(): void {
     this.activeMemoryCache = null;
+    this.refreshInFlight = null;
+  }
+
+  private async fetchAnoManifestSingleFlight(
+    minVersion: number | undefined,
+    nowMs: number,
+  ): Promise<SignedCompatibilityManifest | null> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+    const pending = this.fetchAnoManifestFromSources(minVersion, nowMs).finally(() => {
+      if (this.refreshInFlight === pending) this.refreshInFlight = null;
+    });
+    this.refreshInFlight = pending;
+    return pending;
   }
 
   private async fetchAnoManifestFromSources(

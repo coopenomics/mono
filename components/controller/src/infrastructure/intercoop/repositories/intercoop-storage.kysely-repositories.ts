@@ -10,10 +10,10 @@ import type {
   IntercoopObligationDirection,
   LinkStateNeighbor,
 } from '@coopenomics/intercoop';
-import type {
-  IntercoopHoldRole,
+import {
   IntercoopHoldStatus,
-  IntercoopReconciliationStatus,
+  type IntercoopHoldRole,
+  type IntercoopReconciliationStatus,
 } from '~/domain/intercoop/enums/intercoop.enums';
 import type {
   IntercoopChangelogInsert,
@@ -301,7 +301,7 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
       .selectFrom('intercoop_holds')
       .select((eb) => eb.fn.countAll<string>().as('cnt'))
       .where('edge_key', '=', edgeKey.toLowerCase())
-      .where('status', '=', 'reserved')
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
       .where('expires_at', '>', new Date())
       .executeTakeFirst();
     return Number(row?.cnt ?? 0);
@@ -364,7 +364,7 @@ export class IntercoopHoldKyselyRepository implements IntercoopHoldRepository {
     const rows = await this.db
       .selectFrom('intercoop_holds')
       .selectAll()
-      .where('status', '=', 'reserved')
+      .where('status', '=', IntercoopHoldStatus.RESERVED)
       .where('expires_at', '<=', now)
       .orderBy('expires_at', 'asc')
       .limit(limit)

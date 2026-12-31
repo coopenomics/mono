@@ -3,6 +3,12 @@ import type { IntercoopLinkDomainEntity } from '../entities/intercoop-link.entit
 import type { IntercoopLinkStatus } from '../enums/intercoop.enums';
 import type { IIntercoopLinkOffchainMeta } from '../interfaces/intercoop-link.interface';
 
+export enum IntercoopLinkAbsentResult {
+  UPDATED = 'updated',
+  STALE = 'stale',
+  NOT_FOUND = 'not_found',
+}
+
 export const INTERCOOP_LINK_REPOSITORY = Symbol('IntercoopLinkRepository');
 
 /**
@@ -16,8 +22,8 @@ export interface IntercoopLinkRepository extends IBlockchainSyncRepository<Inter
   /** Обновляет только off-chain атрибуты ребра (URL, RPC, причина degraded, отметки аттестации). */
   updateOffchainMeta(edgeKey: string, meta: Partial<IIntercoopLinkOffchainMeta>): Promise<void>;
   /**
-   * Помечает запись удалённой из цепи (`intercoop::closelink` стирает строку):
-   * дельта удаления не содержит `edge_key`, поэтому ищем по первичному ключу цепи.
+   * Помечает запись удалённой из цепи (`intercoop::closelink` / `declink` стирает строку):
+   * дельта удаления не содержит `edge_key`, поэтому ищем по области кооператива и `link_id`.
    */
-  markAbsentByLinkId(linkId: string, blockNum: number): Promise<boolean>;
+  markAbsentByLinkId(coopname: string, linkId: string, blockNum: number): Promise<IntercoopLinkAbsentResult>;
 }
