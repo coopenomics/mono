@@ -28,9 +28,8 @@ cases:
       Запись сохраняется с origin_seq = seq и валидной origin_sig, отправляется pg_notify,
       payload с анкетными ПДн отклоняется до записи.
     test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.outbox.side.01
     level: backend
@@ -41,9 +40,8 @@ cases:
       Возвращается 410 INTERCOOP_CURSOR_EXPIRED, а GET /intercoop/snapshot выдаёт живые сущности
       с seq не ниже порога компактизации.
     test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.outbox.happy.02
     level: backend
@@ -53,9 +51,8 @@ cases:
     expect: >
       События доставляются без дублей, heartbeat отправляется раз в 15 с, закрытие сокета освобождает ресурсы.
     test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.replication.break.01
     level: backend
@@ -66,9 +63,8 @@ cases:
       Запись применяется один раз по UNIQUE (origin_chain_id, origin_coop, origin_seq), петли
       и превышение max_hops отбрасываются, last_seq сравнивается через BigInt.
     test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.replication.side.01
     level: backend
@@ -79,9 +75,8 @@ cases:
       Приложению доставляется onSync('snapshot'), курсоры сдвигаются единожды после успешного применения,
       чужой link_state и обрыв в середине снимка не портят курсоры.
     test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.replication.side.02
     level: backend
@@ -92,9 +87,8 @@ cases:
       Курсоры всех подписанных приложений продвигаются синхронно с SSE, отказ onSync не двигает курсор,
       падение одного соседа не мешает работе с остальными.
     test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
 
   - id: intercoop.router.happy.01
     level: backend
@@ -106,6 +100,5 @@ cases:
       Q32 decayApply совпадает с C++ decay.hpp, при paused/degraded маршрут перестраивается на обход,
       расчёт на графе из 60 узлов с циклами занимает < 50 мс (NFR3).
     test: components/controller/tests/unit/intercoop/graph-router.service.test.ts
+    api: components/boot/src/tests/intercoop.test.ts
     status: written
-    external: unreachable
-    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
