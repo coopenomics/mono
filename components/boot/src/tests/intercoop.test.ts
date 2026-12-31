@@ -114,10 +114,11 @@ async function approveLatestDecision(coopname: string, hash: string) {
   const decision = (decisions as any[]).find(d => d.hash === hash)
   expect(decision, `повестка совета с hash=${hash} не найдена`).toBeDefined()
 
-  const vote = await signVote(coopname, CHAIRMAN, decision.id, defaultWif)
+  const chairWif = config.private_keys[0]!
+  const vote = await signVote(coopname, CHAIRMAN, decision.id, chairWif)
   await transact(coopname, SovietContract.contractName.production, 'votefor', vote)
 
-  const protocol = await signProtocol(CHAIRMAN, decision.id, defaultWif)
+  const protocol = await signProtocol(CHAIRMAN, decision.id, chairWif)
   await transact(coopname, SovietContract.contractName.production, 'authorize', {
     coopname,
     chairman: CHAIRMAN,
