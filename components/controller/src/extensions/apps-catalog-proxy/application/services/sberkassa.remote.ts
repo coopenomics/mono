@@ -10,6 +10,7 @@ import {
   type InnerPayment,
   type InnerPaymentConfirmation,
   type InnerPaymentFilters,
+  type InnerPaymentPayerRequisites,
 } from '@coopenomics/innercoop';
 import { EXTENSION_ROW_BY_PACKAGE } from './marketplace.remote';
 
@@ -39,6 +40,30 @@ function sanitizeQuery(raw: unknown): Record<string, string> | undefined {
   return count > 0 ? clean : undefined;
 }
 
+const OPTIONAL_PAYER_FIELDS: ReadonlyArray<readonly [keyof InnerPaymentPayerRequisites, number]> = [
+  ['corr_account', 34],
+  ['inn', 16],
+  ['kpp', 16],
+  ['document_number', 32],
+  ['document_date', 32],
+];
+
+function sanitizePayer(raw: unknown): InnerPaymentPayerRequisites | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const name = trimmedString(raw.name, 160).replace(/\|/g, ' ');
+  const account = trimmedString(raw.account, 34);
+  const bankName = trimmedString(raw.bank_name, 160).replace(/\|/g, ' ');
+  const bic = trimmedString(raw.bic, 16);
+  if (!name || !account || !bankName || !bic) return undefined;
+
+  const result: InnerPaymentPayerRequisites = { name, account, bank_name: bankName, bic };
+  for (const [field, maxLen] of OPTIONAL_PAYER_FIELDS) {
+    const val = trimmedString(raw[field], maxLen);
+    if (val) result[field] = val;
+  }
+  return result;
+}
+
 /**
  * Проверить и нормализовать ссылку подтверждения от приложения каталога (13F-3):
  * имя стола (`app`) жёстко задаётся ядром по пакету, чтобы приложение не могло
@@ -54,6 +79,7 @@ function sanitizeConfirmation(packageId: string, raw: unknown): InnerPaymentConf
 
   const query = sanitizeQuery(raw.query);
   const confirmedAt = trimmedString(raw.confirmed_at, 64) || undefined;
+  const payer = sanitizePayer(raw.payer);
   return {
     app,
     label,
@@ -61,6 +87,7 @@ function sanitizeConfirmation(packageId: string, raw: unknown): InnerPaymentConf
     page,
     ...(query ? { query } : {}),
     ...(confirmedAt ? { confirmed_at: confirmedAt } : {}),
+    ...(payer ? { payer } : {}),
   };
 }
 
