@@ -169,27 +169,22 @@ export class DocumentBundleService {
     assertNoPersonalData(meta, `GET /intercoop/documents/${docHash} meta`);
 
     const formatVersion = this.resolveFormatVersion(docHash, stored, sigState.formatVersion);
-    const htmlBase64 = stored.html ? Buffer.from(stored.html, 'utf-8').toString('base64') : undefined;
+    const htmlBase64 = this.encodeHtmlBase64(stored.html);
     const pdfBase64 = this.extractPdfBase64(stored, formatVersion);
-    const sigFileBase64 =
-      sigState.sigFileBase64 ??
-      (sigState.signatures.length > 0
-        ? await this.buildDetachedSigFileBase64({
-            docHash: stored.hash,
-            meta,
-            formatVersion,
-            documentVersion: sigState.documentVersion,
-            signatures: sigState.signatures,
-          })
-        : undefined);
+    const sigFileBase64 = await this.resolveBundleSigFileBase64(
+      stored,
+      meta,
+      formatVersion,
+      sigState,
+    );
 
     const bundle: DocumentBundle = {
       format_version: formatVersion,
       doc_hash: docHash,
       meta,
-      ...(htmlBase64 ? { html_base64: htmlBase64 } : {}),
-      ...(sigFileBase64 ? { sig_file_base64: sigFileBase64 } : {}),
-      ...(pdfBase64 ? { pdf_base64: pdfBase64 } : {}),
+      ...this.optionalField('html_base64', htmlBase64),
+      ...this.optionalField('sig_file_base64', sigFileBase64),
+      ...this.optionalField('pdf_base64', pdfBase64),
       signatures: sigState.signatures,
     };
 
@@ -203,6 +198,36 @@ export class DocumentBundleService {
       );
     }
     return parsed.data;
+  }
+
+  private encodeHtmlBase64(html: string | undefined): string | undefined {
+    if (!html) return undefined;
+    return Buffer.from(html, 'utf-8').toString('base64');
+  }
+
+  private optionalField<K extends string>(key: K, value: string | undefined): Partial<Record<K, string>> {
+    return value ? ({ [key]: value } as Partial<Record<K, string>>) : {};
+  }
+
+  private async resolveBundleSigFileBase64(
+    stored: StoredDocument,
+    meta: Record<string, unknown>,
+    formatVersion: IntercoopDocumentFormatVersion,
+    sigState: {
+      sigFileBase64?: string;
+      documentVersion: string;
+      signatures: DocumentSignatureEntry[];
+    },
+  ): Promise<string | undefined> {
+    if (sigState.sigFileBase64) return sigState.sigFileBase64;
+    if (sigState.signatures.length === 0) return undefined;
+    return this.buildDetachedSigFileBase64({
+      docHash: stored.hash,
+      meta,
+      formatVersion,
+      documentVersion: sigState.documentVersion,
+      signatures: sigState.signatures,
+    });
   }
 
   /**
@@ -379,7 +404,15 @@ export class DocumentBundleService {
       signed_hash: signed_hash.toLowerCase(),
       meta: signatureMeta,
     };
-    if (!Classes.Document.validateSignature(createdSig)) {
+    if (!Classes.Document.validateSignature({
+      id: nextSignatureId,
+      signer: createdSig.signer,
+      public_key: createdSig.public_key,
+      signature: createdSig.signature,
+      signed_at: createdSig.signed_at,
+      signed_hash: createdSig.signed_hash,
+      meta: signatureMeta,
+    })) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         `Cooperative countersign verification failed for document ${docHash}`,
@@ -600,22 +633,7 @@ export class DocumentBundleService {
 
   private assertValidSigFileShape(sigFile: Partial<SigFile>, expectedDocHashLower: string): SigFile {
     const canonical = sigFile.canonical;
-    const hasCanonicalFields =
-      typeof canonical?.doc_hash === 'string' &&
-      typeof canonical?.meta_hash === 'string' &&
-      typeof canonical?.hash === 'string';
-    const hasKnownCanonicalization =
-      sigFile.canonicalization === CANONICAL_MODE_JCS ||
-      sigFile.canonicalization === CANONICAL_MODE_LEGACY;
-    const hasMetaObject = Boolean(sigFile.meta) && typeof sigFile.meta === 'object';
-    const hasSignatureList = Array.isArray(sigFile.signatures);
-    if (
-      sigFile.v !== SIG_FILE_VERSION ||
-      !hasCanonicalFields ||
-      !hasKnownCanonicalization ||
-      !hasMetaObject ||
-      !hasSignatureList
-    ) {
+    if (!canonical || !this.hasValidSigFileHeader(sigFile)) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         'Malformed JSON SigFile v2.0 structure',
@@ -630,6 +648,20 @@ export class DocumentBundleService {
       );
     }
     return sigFile as SigFile;
+  }
+
+  private hasValidSigFileHeader(sigFile: Partial<SigFile>): boolean {
+    if (sigFile.v !== SIG_FILE_VERSION) return false;
+    const canonical = sigFile.canonical;
+    if (!canonical) return false;
+    if (typeof canonical.doc_hash !== 'string') return false;
+    if (typeof canonical.meta_hash !== 'string') return false;
+    if (typeof canonical.hash !== 'string') return false;
+    if (sigFile.canonicalization !== CANONICAL_MODE_JCS && sigFile.canonicalization !== CANONICAL_MODE_LEGACY) {
+      return false;
+    }
+    if (!sigFile.meta || typeof sigFile.meta !== 'object') return false;
+    return Array.isArray(sigFile.signatures);
   }
 
   private verifyOriginalContentHash(
@@ -709,75 +741,90 @@ export class DocumentBundleService {
   ): Promise<number> {
     const version =
       sigFile.canonicalization === CANONICAL_MODE_JCS ? MODERN_DOC_VERSION : LEGACY_DOC_VERSION;
-    const { meta_hash, hash } = await Classes.Document.calculateDocumentHashes(
+    await this.assertSigFileCanonicalChain(sigFile, bundleMeta, normalizedHash, version);
+    const signatures = sigFile.signatures ?? [];
+    for (const entry of signatures) {
+      this.verifySigFileEntry(entry, sigFile.canonical.hash);
+    }
+    return signatures.length;
+  }
+
+  private async assertSigFileCanonicalChain(
+    sigFile: SigFile,
+    bundleMeta: Record<string, unknown>,
+    normalizedHash: string,
+    version: string,
+  ): Promise<void> {
+    const sigHashes = await Classes.Document.calculateDocumentHashes(
       sigFile.meta,
       sigFile.canonical.doc_hash,
       '',
       version,
     );
-    const bundleChain = await Classes.Document.calculateDocumentHashes(
+    const bundleHashes = await Classes.Document.calculateDocumentHashes(
       bundleMeta,
       sigFile.canonical.doc_hash,
       '',
       version,
     );
-    if (
-      meta_hash.toLowerCase() !== sigFile.canonical.meta_hash.toLowerCase() ||
-      hash.toLowerCase() !== sigFile.canonical.hash.toLowerCase() ||
-      bundleChain.meta_hash.toLowerCase() !== sigFile.canonical.meta_hash.toLowerCase() ||
-      bundleChain.hash.toLowerCase() !== sigFile.canonical.hash.toLowerCase() ||
-      sigFile.canonical.doc_hash.toLowerCase() !== normalizedHash
-    ) {
+    const expectedMetaHash = sigFile.canonical.meta_hash.toLowerCase();
+    const expectedHash = sigFile.canonical.hash.toLowerCase();
+    const chainMatches =
+      sigHashes.meta_hash.toLowerCase() === expectedMetaHash &&
+      sigHashes.hash.toLowerCase() === expectedHash &&
+      bundleHashes.meta_hash.toLowerCase() === expectedMetaHash &&
+      bundleHashes.hash.toLowerCase() === expectedHash &&
+      sigFile.canonical.doc_hash.toLowerCase() === normalizedHash;
+    if (!chainMatches) {
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_DOCUMENT_HASH_MISMATCH,
         'SigFile v2.0 canonical hash chain verification failed',
         { retryable: false },
       );
     }
+  }
 
-    for (const entry of sigFile.signatures ?? []) {
-      const fieldsPresent =
-        typeof entry?.public_key === 'string' &&
-        entry.public_key.length > 0 &&
-        typeof entry.signature === 'string' &&
-        entry.signature.length > 0 &&
-        typeof entry.signed_at === 'string' &&
-        entry.signed_at.length > 0 &&
-        typeof entry.signed_hash === 'string' &&
-        entry.signed_hash.length > 0;
-      if (!fieldsPresent) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          'Malformed SigFile signature entry',
-          { retryable: false },
-        );
-      }
-      const expectedSignedHash = fastSha256Hex(`${sigFile.canonical.hash}${entry.signed_at}`);
-      if (expectedSignedHash.toLowerCase() !== String(entry.signed_hash).toLowerCase()) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          'SigFile signature signed_hash mismatch',
-          { retryable: false },
-        );
-      }
-      const valid = Classes.Document.validateSignature({
-        id: 1,
-        signer: 'sigfile',
-        public_key: entry.public_key,
-        signature: entry.signature,
-        signed_at: entry.signed_at,
-        signed_hash: entry.signed_hash,
-        meta: '',
-      });
-      if (!valid) {
-        throw new IntercoopError(
-          IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
-          'SigFile cryptographic signature verification failed',
-          { retryable: false },
-        );
-      }
+  private verifySigFileEntry(
+    entry: SigFile['signatures'][number],
+    canonicalHash: string,
+  ): void {
+    if (!this.hasSigFileEntryFields(entry)) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'Malformed SigFile signature entry',
+        { retryable: false },
+      );
     }
-    return (sigFile.signatures ?? []).length;
+    const expectedSignedHash = fastSha256Hex(`${canonicalHash}${entry.signed_at}`);
+    if (expectedSignedHash.toLowerCase() !== entry.signed_hash.toLowerCase()) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'SigFile signature signed_hash mismatch',
+        { retryable: false },
+      );
+    }
+    const valid = Classes.Document.validateSignature({
+      id: 1,
+      signer: 'sigfile',
+      public_key: entry.public_key,
+      signature: entry.signature,
+      signed_at: entry.signed_at,
+      signed_hash: entry.signed_hash,
+      meta: '',
+    });
+    if (!valid) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+        'SigFile cryptographic signature verification failed',
+        { retryable: false },
+      );
+    }
+  }
+
+  private hasSigFileEntryFields(entry: Partial<SigFile['signatures'][number]> | undefined): boolean {
+    if (!entry) return false;
+    const fields = [entry.public_key, entry.signature, entry.signed_at, entry.signed_hash];
+    return fields.every((value) => typeof value === 'string' && value.length > 0);
   }
 
   private async verifySingleSignature(
@@ -866,26 +913,18 @@ export class DocumentBundleService {
       ...existingState.signatures,
       ...bundle.signatures,
     ]);
-    const documentVersion =
-      existingState.documentVersion ??
-      (await this.detectDocumentVersion(bundle.meta, docHashLower, bundle.signatures)) ??
-      this.detectVersionFromSigFile(bundle.sig_file_base64) ??
-      MODERN_DOC_VERSION;
-
-    let sigFileBase64 = bundle.sig_file_base64 ?? existingState.sigFileBase64;
-    if (
-      mergedSignatures.length > 0 &&
-      !this.sigFileCoversSignatures(sigFileBase64, mergedSignatures) &&
-      !this.isDerCmsSigFile(sigFileBase64)
-    ) {
-      sigFileBase64 = await this.buildDetachedSigFileBase64({
-        docHash: docHashLower.toUpperCase(),
-        meta: bundle.meta,
-        formatVersion: bundle.format_version,
-        documentVersion,
-        signatures: mergedSignatures,
-      });
-    }
+    const documentVersion = await this.resolvePersistedDocumentVersion(
+      bundle,
+      existingState.documentVersion,
+      docHashLower,
+    );
+    const sigFileBase64 = await this.resolvePersistedSigFile(
+      bundle,
+      existingState.sigFileBase64,
+      mergedSignatures,
+      documentVersion,
+      docHashLower,
+    );
 
     await this.appendSignatureRecord({
       intercoop_doc_hash: docHashLower,
@@ -893,9 +932,45 @@ export class DocumentBundleService {
       sig_file_base64: sigFileBase64,
       document_version: documentVersion,
       signatures: mergedSignatures,
-      ...(documentMetaKey(bundle.meta) !== documentMetaKey(storageMeta)
-        ? { bundle_meta: bundle.meta }
-        : {}),
+      ...this.optionalBundleMeta(bundle.meta, storageMeta),
+    });
+  }
+
+  private optionalBundleMeta(
+    meta: Record<string, unknown>,
+    storageMeta: Record<string, unknown>,
+  ): { bundle_meta?: Record<string, unknown> } {
+    return documentMetaKey(meta) !== documentMetaKey(storageMeta) ? { bundle_meta: meta } : {};
+  }
+
+  private async resolvePersistedDocumentVersion(
+    bundle: DocumentBundle,
+    recordedVersion: string | undefined,
+    docHashLower: string,
+  ): Promise<string> {
+    if (recordedVersion) return recordedVersion;
+    const detected = await this.detectDocumentVersion(bundle.meta, docHashLower, bundle.signatures);
+    if (detected) return detected;
+    return this.detectVersionFromSigFile(bundle.sig_file_base64) ?? MODERN_DOC_VERSION;
+  }
+
+  private async resolvePersistedSigFile(
+    bundle: DocumentBundle,
+    existingSigFile: string | undefined,
+    mergedSignatures: DocumentSignatureEntry[],
+    documentVersion: string,
+    docHashLower: string,
+  ): Promise<string | undefined> {
+    const candidate = bundle.sig_file_base64 ?? existingSigFile;
+    if (mergedSignatures.length === 0) return candidate;
+    if (this.sigFileCoversSignatures(candidate, mergedSignatures)) return candidate;
+    if (this.isDerCmsSigFile(candidate)) return candidate;
+    return this.buildDetachedSigFileBase64({
+      docHash: docHashLower.toUpperCase(),
+      meta: bundle.meta,
+      formatVersion: bundle.format_version,
+      documentVersion,
+      signatures: mergedSignatures,
     });
   }
 
@@ -945,33 +1020,43 @@ export class DocumentBundleService {
       SIGNATURES_COLLECTION,
       { intercoop_doc_hash: docHashLower },
     );
-
-    const allSigs: DocumentSignatureEntry[] = [];
-    let formatVersion: IntercoopDocumentFormatVersion | undefined;
-    let sigFileBase64: string | undefined;
-    let documentVersion: string | undefined;
-    let bundleMeta: Record<string, unknown> | undefined;
+    const state: {
+      signatures: DocumentSignatureEntry[];
+      formatVersion?: IntercoopDocumentFormatVersion;
+      sigFileBase64?: string;
+      documentVersion?: string;
+      bundleMeta?: Record<string, unknown>;
+    } = { signatures: [] };
 
     // findAll возвращает от новых к старым: берём свежие метаданные и собираем все подписи.
     for (const rec of records) {
-      if (!formatVersion && rec.format_version) formatVersion = rec.format_version;
-      if (!sigFileBase64 && rec.sig_file_base64) sigFileBase64 = rec.sig_file_base64;
-      if (!documentVersion && rec.document_version) documentVersion = rec.document_version;
-      if (!bundleMeta && rec.bundle_meta && typeof rec.bundle_meta === 'object') {
-        bundleMeta = rec.bundle_meta;
-      }
-      if (Array.isArray(rec.signatures)) {
-        allSigs.push(...rec.signatures);
-      }
+      this.applySignatureRecord(state, rec);
     }
-
     return {
-      signatures: this.deduplicateSignatures(allSigs),
-      formatVersion,
-      sigFileBase64,
-      documentVersion,
-      bundleMeta,
+      ...state,
+      signatures: this.deduplicateSignatures(state.signatures),
     };
+  }
+
+  private applySignatureRecord(
+    state: {
+      signatures: DocumentSignatureEntry[];
+      formatVersion?: IntercoopDocumentFormatVersion;
+      sigFileBase64?: string;
+      documentVersion?: string;
+      bundleMeta?: Record<string, unknown>;
+    },
+    rec: StoredSignatureRecord,
+  ): void {
+    state.formatVersion ??= rec.format_version;
+    state.sigFileBase64 ??= rec.sig_file_base64;
+    state.documentVersion ??= rec.document_version;
+    if (!state.bundleMeta && rec.bundle_meta && typeof rec.bundle_meta === 'object') {
+      state.bundleMeta = rec.bundle_meta;
+    }
+    if (Array.isArray(rec.signatures)) {
+      state.signatures.push(...rec.signatures);
+    }
   }
 
   private async loadMergedSignatureState(

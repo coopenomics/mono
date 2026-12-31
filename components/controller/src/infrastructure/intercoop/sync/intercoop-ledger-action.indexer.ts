@@ -318,27 +318,60 @@ export class IntercoopLedgerActionIndexer {
     netMinor: bigint;
     unit: string;
   } {
-    if (entries.length === 0) {
-      const zero = formatMinorUnitsToDecimal(0n, fallbackPrecision);
-      return {
-        fromSeq: 0n,
-        toSeq: 0n,
-        outboundTotal: zero,
-        inboundTotal: zero,
-        netAmount: zero,
-        netMinor: 0n,
-        unit: fallbackUnit || 'RUB',
-      };
-    }
+    if (entries.length === 0) return this.emptySummary(fallbackPrecision, fallbackUnit);
 
+    const firstParsed = parseAssetToMinorUnits(`${entries[0].amount} ${entries[0].unit}`);
+    const precision = firstParsed.unit ? firstParsed.precision : fallbackPrecision;
+    const unit = this.pickNonEmpty(firstParsed.unit, entries[0].unit, fallbackUnit);
+    const totals = this.totalsOfEntries(entries, precision);
+    const netMinor =
+      totals.outbound >= totals.inbound
+        ? totals.outbound - totals.inbound
+        : totals.inbound - totals.outbound;
+
+    return {
+      fromSeq: totals.fromSeq,
+      toSeq: totals.toSeq,
+      outboundTotal: formatMinorUnitsToDecimal(totals.outbound, precision),
+      inboundTotal: formatMinorUnitsToDecimal(totals.inbound, precision),
+      netAmount: formatMinorUnitsToDecimal(netMinor, precision),
+      netMinor,
+      unit,
+    };
+  }
+
+  private emptySummary(
+    precision: number,
+    fallbackUnit: string,
+  ): {
+    fromSeq: bigint;
+    toSeq: bigint;
+    outboundTotal: string;
+    inboundTotal: string;
+    netAmount: string;
+    netMinor: bigint;
+    unit: string;
+  } {
+    const zero = formatMinorUnitsToDecimal(0n, precision);
+    return {
+      fromSeq: 0n,
+      toSeq: 0n,
+      outboundTotal: zero,
+      inboundTotal: zero,
+      netAmount: zero,
+      netMinor: 0n,
+      unit: this.pickNonEmpty(fallbackUnit),
+    };
+  }
+
+  private totalsOfEntries(
+    entries: IntercoopLedgerEntryItem[],
+    precision: number,
+  ): { outbound: bigint; inbound: bigint; fromSeq: bigint; toSeq: bigint } {
     let outbound = 0n;
     let inbound = 0n;
     let fromSeq = BigInt(entries[0].seq);
     let toSeq = fromSeq;
-    const firstParsed = parseAssetToMinorUnits(`${entries[0].amount} ${entries[0].unit}`);
-    const precision = firstParsed.unit ? firstParsed.precision : fallbackPrecision;
-    const unit = firstParsed.unit || entries[0].unit || fallbackUnit || 'RUB';
-
     for (const entry of entries) {
       const seq = BigInt(entry.seq);
       if (seq < fromSeq) fromSeq = seq;
@@ -350,16 +383,13 @@ export class IntercoopLedgerActionIndexer {
         inbound += minor;
       }
     }
+    return { outbound, inbound, fromSeq, toSeq };
+  }
 
-    const netMinor = outbound >= inbound ? outbound - inbound : inbound - outbound;
-    return {
-      fromSeq,
-      toSeq,
-      outboundTotal: formatMinorUnitsToDecimal(outbound, precision),
-      inboundTotal: formatMinorUnitsToDecimal(inbound, precision),
-      netAmount: formatMinorUnitsToDecimal(netMinor, precision),
-      netMinor,
-      unit,
-    };
+  private pickNonEmpty(...values: Array<string | undefined>): string {
+    for (const value of values) {
+      if (value && value.trim().length > 0) return value;
+    }
+    return 'RUB';
   }
 }
