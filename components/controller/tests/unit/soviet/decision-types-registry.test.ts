@@ -30,12 +30,6 @@ const NOT_AUTOMATABLE: Record<string, string> = {
   capwthdrprog: 'возврат членских взносов по программе: шаблон протокола не описан',
   createdebt: 'заём под будущее задание: шаблон протокола не описан',
   createprj: 'повестка проекта Благороста: шаблон протокола не описан',
-  // Федерация v4.0 (Эпик 1, 99D-3): шаблоны протоколов оформляются в Эпике 7 (99D-9)
-  // и переносятся в decisionTypesRegistry пакета @coopenomics/docs-templates.
-  iclink: 'установление федеративной связи: шаблон протокола переносится в Эпике 7 (99D-9)',
-  icpause: 'временная пауза федеративной связи: шаблон протокола переносится в Эпике 7 (99D-9)',
-  icresume: 'возобновление федеративной связи: шаблон протокола переносится в Эпике 7 (99D-9)',
-  icsuspend: 'выход из федеративной связи: шаблон протокола переносится в Эпике 7 (99D-9)',
 };
 
 /** Типы повесток, которые контракты заводят на самом деле. */
@@ -109,7 +103,7 @@ describe('Реестр решений совета сверен с контра�
   });
 
   it('расширение-владелец указано именем из реестра расширений платформы', () => {
-    const allowed = new Set(['capital', 'market', 'trustee', 'edubridge']);
+    const allowed = new Set(['capital', 'market', 'trustee', 'edubridge', 'federation']);
     const wrong = Object.values(registry).filter((info) => info.extension !== null && !allowed.has(info.extension));
     expect(wrong).toEqual([]);
   });
