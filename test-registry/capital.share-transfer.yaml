@@ -91,11 +91,18 @@ cases:
     expect: Трансляция отклоняется (KIT_INSUFFICIENT_RIGHTS), остаток в Благоросте не меняется.
     test: components/api-tests/src/capital/share-transfer.test.ts
     status: written   # прогон — внешний слой на полигоне
+  - id: cap.share-transfer.side.08
+    level: backend
+    kind: side
+    scenario: Сумма не превышает личный остаток Благороста, но превышает свободный инвестиционный пул программы (global_available_invest_pool).
+    expect: Трансляция отклоняется с кодом CAPITAL_INVEST_POOL_INSUFFICIENT; остаток w.cap.blago и инвест-пул не меняются; при успешной трансляции инвест-пул уменьшается на сумму перевода (0C1-34).
+    test: components/api-tests/src/capital/share-transfer.test.ts
+    status: written   # прогон — внешний слой на полигоне
   - id: cap.share-transfer.contract.01
     level: contract
     kind: side
-    scenario: Контракт сам сверяет остаток, подпись пайщика и членство, фиксирует начисления программы до списания; пайщик, импортированный до настройки программы, транслирует без фиксации.
-    expect: Отказы с кодами CAPITAL_SHARE_*; o.cap.wthcap под хэшем заявления; заявление в реестре документов.
+    scenario: Контракт сам сверяет остаток кошелька, остаток global_available_invest_pool, подпись пайщика и членство, фиксирует начисления программы и уменьшает global_available_invest_pool до списания (0C1-34).
+    expect: Отказы с кодами CAPITAL_SHARE_* и CAPITAL_INVEST_POOL_INSUFFICIENT; o.cap.wthcap под хэшем заявления; заявление в реестре документов; global_available_invest_pool уменьшен на amount.
     status: missing   # сценарий стандарта p.cap.wthcap не заведён; путь пройден на стенде mono-ai-5
   - id: cap.share-transfer.ui.01
     level: ui
