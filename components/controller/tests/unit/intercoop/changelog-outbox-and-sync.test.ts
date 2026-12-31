@@ -471,7 +471,7 @@ describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT
       expect(headers['Content-Type']).toContain('text/event-stream');
       expect(chunks.some((c) => c.includes('id: 1') && c.includes('"o-1"'))).toBe(true);
 
-      // Живое событие пробуждает SSE через NOTIFY
+      // Живое событие пробуждает SSE через NOTIFY (даём завершиться async-цепочке drain)
       await outbox.publishLocal({
         app: 'marketplace',
         entity_type: 'offer',
@@ -480,8 +480,9 @@ describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT
         dto_version: '1.0',
         payload: { price: '200.0000' },
       });
-      await Promise.resolve();
-      await Promise.resolve();
+      for (let i = 0; i < 10; i += 1) {
+        await Promise.resolve();
+      }
       expect(chunks.some((c) => c.includes('id: 2') && c.includes('"o-2"'))).toBe(true);
 
       // Heartbeat каждые 15 секунд

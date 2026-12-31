@@ -425,7 +425,11 @@ describe('GraphRouterService — LinkState, Score(W_clear, Δ_net), failover и 
   it('микробенчмарк NFR3: расчёт маршрута на графе из 60 узлов с циклами выполняется < 50 мс (p95)', async () => {
     const nowMs = Date.parse('2026-12-30T12:00:00.000Z');
     const nodeCount = 60;
-    const nodeAccounts = Array.from({ length: nodeCount }, (_, idx) => `coopn${idx + 1}`);
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    const nodeAccounts = Array.from(
+      { length: nodeCount },
+      (_, idx) => `coop${letters[Math.floor(idx / 26)]}${letters[idx % 26]}`,
+    );
 
     // Строим граф из 60 узлов с циклами и 4 прямыми соседями локального узла
     const directLinks: IntercoopLinkDomainEntity[] = [];
