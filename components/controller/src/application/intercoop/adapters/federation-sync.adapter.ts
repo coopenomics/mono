@@ -10,7 +10,7 @@ import {
   type PublishFederationChangeInput,
   type PublishFederationChangeResult,
 } from '@coopenomics/intercoop';
-import { intercoopChangeOpSchema } from '@coopenomics/intercoop/schemas';
+import { eosioNameSchema, intercoopChangeOpSchema } from '@coopenomics/intercoop/schemas';
 import config from '~/config/config';
 import type { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import {
@@ -79,31 +79,49 @@ export class FederationSyncPortAdapter implements IFederationSyncPort {
 
   private validatePublishInput(input: PublishFederationChangeInput): void {
     if (!input || typeof input !== 'object') {
+      this.invalidPayload('publishChange input must be an object');
+    }
+    this.validatePublishIdentity(input);
+    this.validatePublishPayload(input);
+  }
+
+  private validatePublishIdentity(input: PublishFederationChangeInput): void {
+    if (!eosioNameSchema.safeParse(input.app).success) {
       throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-        'publishChange input must be an object',
+        IntercoopErrorCode.INTERCOOP_APP_INVALID,
+        `Invalid federation app name: "${String(input.app)}"`,
         { retryable: false },
       );
     }
     if (!intercoopChangeOpSchema.safeParse(input.op).success) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-        `Invalid changelog operation: "${String(input.op)}"`,
-        { retryable: false },
-      );
+      this.invalidPayload(`Invalid changelog operation: "${String(input.op)}"`);
     }
     if (!FEDERATION_DTO_VERSION_RE.test(String(input.dto_version ?? ''))) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
-        `Invalid dto_version: "${String(input.dto_version)}"`,
-        { retryable: false },
-      );
+      this.invalidPayload(`Invalid dto_version: "${String(input.dto_version)}"`);
     }
+  }
 
+  private validatePublishPayload(input: PublishFederationChangeInput): void {
+    if (!this.isPlainRecord(input.payload)) {
+      this.invalidPayload('publishChange payload must be a JSON object');
+    }
+    if (input.proof !== undefined && input.proof !== null && !this.isPlainRecord(input.proof)) {
+      this.invalidPayload('publishChange proof must be a JSON object or null');
+    }
     assertNoPersonalData(input.payload, `federation.sync.publishChange(${input.app})`);
     if (input.proof) {
       assertNoPersonalData(input.proof, `federation.sync.publishChange(${input.app}).proof`);
     }
+  }
+
+  private invalidPayload(message: string): never {
+    throw new IntercoopError(IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD, message, {
+      retryable: false,
+    });
+  }
+
+  private isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
   private loadCandidateLinks(input?: ListFederationPeersInput): Promise<IntercoopLinkDomainEntity[]> {
@@ -148,7 +166,7 @@ export class FederationSyncPortAdapter implements IFederationSyncPort {
         account: identity.account,
       },
       status: link.status,
-      enabled_apps: enabledApps,
+      enabled_apps: [...new Set(enabledApps)],
       protocol_min: link.protocol_min ?? 1,
       protocol_max: link.protocol_max ?? 1,
       ...(lagSeconds !== undefined ? { lag_seconds: lagSeconds } : {}),

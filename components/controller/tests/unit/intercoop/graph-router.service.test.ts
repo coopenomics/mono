@@ -422,6 +422,53 @@ describe('GraphRouterService — LinkState, Score(W_clear, Δ_net), failover и 
     });
   });
 
+  it('не считает ребро активным для app, если у соседа нет ни одного активного ребра с этим app', async () => {
+    const nowMs = Date.parse('2026-12-30T12:00:00.000Z');
+    const linkB = makeDirectLink({ peerChain: CHAIN_2, peerAccount: 'coopb' });
+    const graphRepo = createGraphStateRepo([
+      makeStateItem(
+        CHAIN_2,
+        'coopb',
+        [
+          {
+            peer: 'othercoop',
+            peer_chain_id: CHAIN_3,
+            status: IntercoopLinkStatus.ACTIVE,
+            apps: ['education'],
+          },
+        ],
+        '1',
+        nowMs,
+      ),
+    ]);
+    const linkRepo = {
+      findByStatuses: jest.fn().mockResolvedValue([linkB]),
+      findAllByCoopname: jest.fn().mockResolvedValue([linkB]),
+      findByPeer: jest.fn().mockResolvedValue(null),
+    } as unknown as IntercoopLinkRepository;
+    const verifier = new IntercoopPeerSignatureVerifier(
+      { getRegisteredRpcUrl: jest.fn(), getAccount: jest.fn() } as unknown as MultiChainReadClient,
+      { get: jest.fn(), set: jest.fn() } as unknown as PermissionKeyCache,
+      linkRepo,
+    );
+    const router = new GraphRouterService(
+      graphRepo,
+      linkRepo,
+      mockOutbox,
+      verifier,
+      mockHttpClient,
+      mockLogger,
+      null,
+    );
+
+    const routes = await router.findRoutes({
+      target: { chain_id: CHAIN_2, account: 'coopb' },
+      app: 'marketplace',
+      nowMs,
+    });
+    expect(routes).toEqual([]);
+  });
+
   it('микробенчмарк NFR3: расчёт маршрута на графе из 60 узлов с циклами выполняется < 50 мс (p95)', async () => {
     const nowMs = Date.parse('2026-12-30T12:00:00.000Z');
     const nodeCount = 60;

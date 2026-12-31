@@ -157,7 +157,8 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
       .selectAll()
       .where('seq', '>', sinceSeq.toString())
       .orderBy('seq', 'asc')
-      .limit(Math.max(1, Math.min(limit, 500)));
+      // Сервис запрашивает limit + 1 для определения has_more (до 500 + 1).
+      .limit(Math.max(1, Math.min(limit, 501)));
 
     if (apps && apps.length > 0) {
       query = query.where('app', 'in', apps);

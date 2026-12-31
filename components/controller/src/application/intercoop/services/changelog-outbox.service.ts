@@ -204,13 +204,14 @@ export class ChangelogOutboxService implements OnModuleInit, OnModuleDestroy {
     }
 
     const nextHop = envelope.hop_count + 1;
+    const maxHops = Math.max(1, Math.min(envelope.max_hops, config.intercoop.max_hops));
     const inserted = await this.changelogRepo.insertRelayedWithCursor(
       {
         origin_chain_id: envelope.origin_chain_id.toLowerCase(),
         origin_coop: envelope.origin_coop.toLowerCase(),
         origin_seq: String(envelope.origin_seq),
         hop_count: nextHop,
-        max_hops: envelope.max_hops,
+        max_hops: maxHops,
         app: envelope.app,
         entity_type: envelope.entity_type,
         entity_key: envelope.entity_key,
@@ -314,8 +315,13 @@ export class ChangelogOutboxService implements OnModuleInit, OnModuleDestroy {
   }): Promise<SnapshotResult> {
     const snapshot = await this.changelogRepo.findLatestSnapshot(params.apps);
     const items = snapshot.items.map((row) => this.toEnvelope(row));
+    // Снимок должен нести курсор не ниже порога компактизации: иначе после
+    // восстановления потребитель снова получит 410 Gone (например, когда все
+    // прежние записи удалены компактизацией и max(seq) таблицы меньше floor).
+    const floorSeq = await this.readCompactedFloorSeq();
+    const snapshotSeq = snapshot.seq > floorSeq ? snapshot.seq : floorSeq;
     return snapshotResponseSchema.parse({
-      seq: snapshot.seq.toString(),
+      seq: snapshotSeq.toString(),
       generated_at: new Date().toISOString(),
       items,
       ...(params.linkState ? { link_state: params.linkState } : {}),

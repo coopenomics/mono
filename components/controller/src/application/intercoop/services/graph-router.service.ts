@@ -248,7 +248,10 @@ export class GraphRouterService {
   async findRoutes(input: FindRouteInput): Promise<RankedRoute[]> {
     const nowMs = input.nowMs ?? Date.now();
     const maxHops = Math.max(1, Math.min(input.maxHops ?? config.intercoop.max_hops, 32));
-    const localId = formatNodeId(config.blockchain.id, config.coopname);
+    const localId = formatNodeId(
+      config.blockchain.id.toLowerCase(),
+      config.coopname.toLowerCase(),
+    );
     const targetId = formatNodeId(normalizeChainId(input.target.chain_id), normalizeCoopAccount(input.target.account));
 
     if (localId === targetId || input.excludedNodes?.has(targetId)) return [];
@@ -611,9 +614,12 @@ export class GraphRouterService {
       return reverseEdge.status !== IntercoopLinkStatus.ACTIVE || !reverseEdge.apps.includes(app);
     }
 
-    return (
-      peerState.neighbors.length > 0 &&
-      peerState.neighbors.every((item) => item.status !== IntercoopLinkStatus.ACTIVE)
+    // Обратного ребра в актуальном объявлении соседа нет — не пропускаем
+    // маршрут к соседу, если у него вообще нет ни одного активного ребра с
+    // аттестованным приложением app (иначе app-фильтр обходится через чужие
+    // приложения соседа).
+    return !peerState.neighbors.some(
+      (item) => item.status === IntercoopLinkStatus.ACTIVE && item.apps.includes(app),
     );
   }
 

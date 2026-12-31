@@ -90,6 +90,9 @@ const WORKER_RECONCILE_INTERVAL_MS = 30_000;
 export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
   private readonly workers = new Map<string, PeerWorkerHandle>();
   private readonly lastSyncByEdge = new Map<string, number>();
+  // Ограниченный набор «в полёте» по ключу (origin_chain_id, origin_coop, origin_seq):
+  // не даёт двум соседям в цикле одновременно доставить одно и то же событие приложению.
+  private readonly inflightOrigins = new Map<string, Promise<void>>();
   private reconcileTimer: ReturnType<typeof setInterval> | null = null;
   private shuttingDown = false;
 
@@ -182,6 +185,15 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
         return processedCount + page.recoveredCount;
       }
 
+      const nextSeq = BigInt(page.next_seq);
+      if (page.has_more && nextSeq <= sinceSeq) {
+        throw new IntercoopError(
+          IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+          `Pagination cursor did not advance for edge ${edgeKey}: since=${sinceSeq.toString()}, next_seq=${page.next_seq}`,
+          { retryable: false },
+        );
+      }
+
       processedCount += await this.applyChangesPage(link, edgeKey, subscribedApps, sinceSeq, page);
       if (!page.has_more || page.items.length === 0) {
         return processedCount;
@@ -196,18 +208,40 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
   async streamPeerOnce(link: IntercoopLinkDomainEntity, signal?: AbortSignal): Promise<void> {
     const { edgeKey, baseUrl, subscribedApps } = this.requireActiveEndpoint(link);
     const sinceSeq = await this.computeMinCursorSeq(edgeKey, subscribedApps);
-    const response = await this.openPeerStreamOrRecover(link, baseUrl, subscribedApps, sinceSeq, signal);
-    if (!response) return;
 
-    if (!response.body) {
-      throw new IntercoopError(
-        IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
-        `Empty SSE stream body from ${link.peer_account}`,
-        { retryable: true },
-      );
+    // Собственный контроллер на одно SSE-соединение + отвязка слушателя от
+    // долгоживущего signal рабочего цикла: иначе каждая переподписка копила бы
+    // слушателей на одном AbortSignal (утечка на длинной истории переподключений).
+    const streamController = new AbortController();
+    const onParentAbort = () => streamController.abort(signal?.reason);
+    if (signal?.aborted) {
+      streamController.abort(signal.reason);
+    } else if (signal) {
+      signal.addEventListener('abort', onParentAbort, { once: true });
     }
 
-    await this.readSseStreamBody(link, edgeKey, response.body, signal);
+    try {
+      const response = await this.openPeerStreamOrRecover(
+        link,
+        baseUrl,
+        subscribedApps,
+        sinceSeq,
+        streamController.signal,
+      );
+      if (!response) return;
+
+      if (!response.body) {
+        throw new IntercoopError(
+          IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
+          `Empty SSE stream body from ${link.peer_account}`,
+          { retryable: true },
+        );
+      }
+
+      await this.readSseStreamBody(link, edgeKey, response.body, streamController.signal);
+    } finally {
+      signal?.removeEventListener('abort', onParentAbort);
+    }
   }
 
   /**
@@ -235,13 +269,22 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    const partitioned = await this.partitionSnapshotItems(link, edgeKey, peerRef, snapshotSeq, snapshot.items);
+    const allowedApps = new Set(targetApps);
+    const partitioned = await this.partitionSnapshotItems(
+      link,
+      edgeKey,
+      peerRef,
+      snapshotSeq,
+      snapshot.items,
+      allowedApps,
+    );
     const appCounts = await this.dispatchRecoveredApps(
       edgeKey,
       peerRef,
       snapshot.seq,
       snapshotSeq,
       partitioned.groupedByApp,
+      targetApps,
     );
 
     await this.advanceAllAppCursors(edgeKey, targetApps, snapshotSeq);
@@ -280,24 +323,49 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
 
     const originChainId = envelope.origin_chain_id.toLowerCase();
     const originCoop = envelope.origin_coop.toLowerCase();
-    if (await this.changelogOutbox.hasOrigin(originChainId, originCoop, BigInt(envelope.origin_seq))) {
-      await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
+    const originSeq = BigInt(envelope.origin_seq);
+    const originKey = `${originChainId}:${originCoop}:${originSeq.toString()}`;
+
+    return this.withInflightOrigin(originKey, async () => {
+      if (await this.changelogOutbox.hasOrigin(originChainId, originCoop, originSeq)) {
+        await this.cursorRepo.upsert(edgeKey, envelope.app, incomingSeq);
+        this.markEdgeSynced(edgeKey);
+        return { outcome: EnvelopeProcessOutcome.DUPLICATE };
+      }
+
+      await this.deliverEnvelopeToTarget(link, envelope, originChainId);
+
+      const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
+        edgeKey,
+        app: envelope.app,
+        lastSeq: incomingSeq,
+      });
       this.markEdgeSynced(edgeKey);
-      return { outcome: EnvelopeProcessOutcome.DUPLICATE };
-    }
 
-    await this.deliverEnvelopeToTarget(link, envelope, originChainId);
-
-    const relayed = await this.changelogOutbox.appendRelayedWithCursor(envelope, {
-      edgeKey,
-      app: envelope.app,
-      lastSeq: incomingSeq,
+      return relayed
+        ? { outcome: EnvelopeProcessOutcome.APPLIED, relayed_seq: relayed.seq }
+        : { outcome: EnvelopeProcessOutcome.DUPLICATE };
     });
-    this.markEdgeSynced(edgeKey);
+  }
 
-    return relayed
-      ? { outcome: EnvelopeProcessOutcome.APPLIED, relayed_seq: relayed.seq }
-      : { outcome: EnvelopeProcessOutcome.DUPLICATE };
+  private async withInflightOrigin<T>(originKey: string, fn: () => Promise<T>): Promise<T> {
+    while (true) {
+      const pending = this.inflightOrigins.get(originKey);
+      if (!pending) {
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        this.inflightOrigins.set(originKey, gate);
+        try {
+          return await fn();
+        } finally {
+          this.inflightOrigins.delete(originKey);
+          release();
+        }
+      }
+      await pending;
+    }
   }
 
   private startMissingWorkers(activeLinks: IntercoopLinkDomainEntity[]): Set<string> {
@@ -495,28 +563,18 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     peerRef: IntercoopNodeRef,
     snapshotSeq: bigint,
     items: ChangelogEnvelope[],
+    allowedApps: ReadonlySet<string>,
   ): Promise<SnapshotPartitionResult> {
     const groupedByApp = new Map<string, ChangelogEnvelope[]>();
-    const localChainId = config.blockchain.id.toLowerCase();
-    const localCoop = config.coopname.toLowerCase();
     let systemApplied = 0;
     let systemRelayed = 0;
 
     for (const envelope of items) {
-      const effectiveMaxHops = Math.min(envelope.max_hops, config.intercoop.max_hops);
-      if (envelope.hop_count >= effectiveMaxHops) continue;
+      if (!this.isSnapshotEnvelopeEligible(envelope, allowedApps)) continue;
+      if (!(await this.verifySnapshotEnvelope(link, envelope))) continue;
 
-      this.verifyEnvelopeContent(envelope);
-      await this.verifyEnvelopeOriginSignature(link, envelope);
-
-      if (
-        envelope.origin_chain_id.toLowerCase() === localChainId &&
-        envelope.origin_coop.toLowerCase() === localCoop
-      ) {
-        continue;
-      }
-
-      if (this.isLinkStateEnvelope(envelope)) {
+      if (envelope.app === INTERCOOP_SYSTEM_APP) {
+        if (!this.isLinkStateEnvelope(envelope)) continue;
         const res = await this.applySnapshotLinkState(link, edgeKey, peerRef, snapshotSeq, envelope);
         if (res.applied) systemApplied += 1;
         if (res.relayed) systemRelayed += 1;
@@ -529,6 +587,27 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     }
 
     return { groupedByApp, systemApplied, systemRelayed };
+  }
+
+  private isSnapshotEnvelopeEligible(
+    envelope: ChangelogEnvelope,
+    allowedApps: ReadonlySet<string>,
+  ): boolean {
+    if (!allowedApps.has(envelope.app)) return false;
+    const effectiveMaxHops = Math.min(envelope.max_hops, config.intercoop.max_hops);
+    return envelope.hop_count < effectiveMaxHops;
+  }
+
+  private async verifySnapshotEnvelope(
+    link: IntercoopLinkDomainEntity,
+    envelope: ChangelogEnvelope,
+  ): Promise<boolean> {
+    this.verifyEnvelopeContent(envelope);
+    await this.verifyEnvelopeOriginSignature(link, envelope);
+    const isLocalOrigin =
+      envelope.origin_chain_id.toLowerCase() === config.blockchain.id.toLowerCase() &&
+      envelope.origin_coop.toLowerCase() === config.coopname.toLowerCase();
+    return !isLocalOrigin;
   }
 
   private async applySnapshotLinkState(
@@ -557,27 +636,59 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     snapshotSeqStr: string,
     snapshotSeq: bigint,
     groupedByApp: Map<string, ChangelogEnvelope[]>,
+    targetApps: readonly string[],
   ): Promise<{ appsRecovered: string[]; applied: number; relayed: number }> {
     const appsRecovered: string[] = [];
     let applied = 0;
     let relayed = 0;
 
-    for (const [app, appItems] of groupedByApp.entries()) {
-      if (this.hooksDispatcher) {
-        const hookResult = await this.hooksDispatcher.dispatchSync(app, {
-          kind: 'snapshot',
-          app,
-          peer: peerRef,
-          seq: snapshotSeqStr,
-          items: appItems,
-        });
-        applied += hookResult.applied_count ?? (hookResult.applied ? appItems.length : 0);
-      }
+    // Набор приложений для снимка задаётся подпиской на ребро, а не наличием
+    // живых записей: пустой снимок тоже обязан дойти до приложения, иначе оно
+    // не узнает, что все его сущности были удалены.
+    for (const app of this.collectSnapshotApps(targetApps, groupedByApp)) {
+      const appItems = groupedByApp.get(app) ?? [];
+      applied += await this.dispatchSnapshotToApp(app, appItems, peerRef, snapshotSeqStr);
       appsRecovered.push(app);
       relayed += await this.relaySnapshotAppItems(edgeKey, app, snapshotSeq, appItems);
     }
 
     return { appsRecovered, applied, relayed };
+  }
+
+  private collectSnapshotApps(
+    targetApps: readonly string[],
+    groupedByApp: Map<string, ChangelogEnvelope[]>,
+  ): string[] {
+    const apps = new Set<string>();
+    for (const app of targetApps) {
+      if (app !== INTERCOOP_SYSTEM_APP) apps.add(app);
+    }
+    for (const app of groupedByApp.keys()) {
+      if (app !== INTERCOOP_SYSTEM_APP) apps.add(app);
+    }
+    return [...apps];
+  }
+
+  private async dispatchSnapshotToApp(
+    app: string,
+    appItems: ChangelogEnvelope[],
+    peerRef: IntercoopNodeRef,
+    snapshotSeqStr: string,
+  ): Promise<number> {
+    if (!this.hooksDispatcher) return 0;
+    try {
+      const hookResult = await this.hooksDispatcher.dispatchSync(app, {
+        kind: 'snapshot',
+        app,
+        peer: peerRef,
+        seq: snapshotSeqStr,
+        items: appItems,
+      });
+      return hookResult.applied_count ?? (hookResult.applied ? appItems.length : 0);
+    } catch (error: unknown) {
+      if (!this.isUnregisteredHookAppError(error, app)) throw error;
+      return 0;
+    }
   }
 
   private async relaySnapshotAppItems(
@@ -645,7 +756,8 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     envelope: ChangelogEnvelope,
     originChainId: string,
   ): Promise<void> {
-    if (this.isLinkStateEnvelope(envelope)) {
+    if (envelope.app === INTERCOOP_SYSTEM_APP) {
+      if (!this.isLinkStateEnvelope(envelope)) return;
       const rpcUrlHint =
         originChainId === String(link.peer_chain_id ?? '').toLowerCase()
           ? (link.peer_rpc_url ?? undefined)
@@ -654,11 +766,28 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (this.hooksDispatcher) {
-      await this.hooksDispatcher.dispatchSync(envelope.app, {
-        kind: 'change',
-        envelope,
-      });
+      try {
+        await this.hooksDispatcher.dispatchSync(envelope.app, {
+          kind: 'change',
+          envelope,
+        });
+      } catch (error: unknown) {
+        if (!this.isUnregisteredHookAppError(error, envelope.app)) throw error;
+      }
     }
+  }
+
+  private isUnregisteredHookAppError(error: unknown, app: string): boolean {
+    if (
+      error instanceof IntercoopError &&
+      error.code === IntercoopErrorCode.INTERCOOP_APP_NOT_REGISTERED
+    ) {
+      this.logger.warn(
+        `Federation app "${app}" is not registered on this node; skipping onSync delivery while keeping replication`,
+      );
+      return true;
+    }
+    return false;
   }
 
   private isLinkStateEnvelope(envelope: ChangelogEnvelope): boolean {
@@ -702,13 +831,14 @@ export class PeerConsumerService implements OnModuleInit, OnModuleDestroy {
     }
 
     await this.pollPeerOnce(link);
-    handle.consecutiveErrors = 0;
-    handle.lastError = null;
     handle.lastSyncAtMs = Date.now();
 
     if (signal.aborted || this.shuttingDown) return false;
     await this.streamPeerOnce(link, signal);
+    // Сбрасываем серию ошибок только после успешного полного цикла (poll + SSE):
+    // иначе повторный отказ SSE каждый раз начинал бы backoff с 1 с.
     handle.consecutiveErrors = 0;
+    handle.lastError = null;
     return true;
   }
 

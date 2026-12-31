@@ -465,6 +465,80 @@ describe('PeerConsumerService — репликация без петель, BigI
     expect((await h.cursorRepo.find(linkB.edge_key!, 'marketplace'))?.last_seq).toBe('500');
   });
 
+  it('не доставляет приложению одно событие дважды при одновременном приходе по двум рёбрам цикла', async () => {
+    const h = createMemoryHarness(keysByNode);
+    const fromB = buildSignedEnvelope({
+      seq: '42',
+      originChainId: CHAIN_B,
+      originCoop: COOP_B,
+      originSeq: '42',
+      hopCount: 0,
+      payload: { sku: 'same-origin' },
+      wif: privB.toWif(),
+    });
+
+    const [r1, r2] = await Promise.all([
+      h.consumer.processIncomingEnvelope(linkB, fromB),
+      h.consumer.processIncomingEnvelope(linkC, { ...fromB, seq: '142' }),
+    ]);
+
+    expect([r1.outcome, r2.outcome].sort()).toEqual([
+      EnvelopeProcessOutcome.APPLIED,
+      EnvelopeProcessOutcome.DUPLICATE,
+    ]);
+    expect(h.hooksDispatcher.dispatchSync).toHaveBeenCalledTimes(1);
+    expect(h.changelogRows).toHaveLength(1);
+  });
+
+  it('ограничивает max_hops ретранслированной записи локальной настройкой и не пересылает её дальше лимита', async () => {
+    const configuredMax = config.intercoop.max_hops;
+    if (configuredMax >= 32) return;
+    const h = createMemoryHarness(keysByNode);
+    const envelope = buildSignedEnvelope({
+      seq: '50',
+      originChainId: CHAIN_B,
+      originCoop: COOP_B,
+      originSeq: '50',
+      hopCount: configuredMax - 1,
+      maxHops: 32,
+      payload: { sku: 'near-limit' },
+      wif: privB.toWif(),
+    });
+
+    const result = await h.consumer.processIncomingEnvelope(linkB, envelope);
+    expect(result.outcome).toBe(EnvelopeProcessOutcome.APPLIED);
+    expect(h.changelogRows).toHaveLength(1);
+    expect(h.changelogRows[0].hop_count).toBe(configuredMax);
+    expect(h.changelogRows[0].max_hops).toBe(configuredMax);
+  });
+
+  it('передаёт приложению пустой snapshot при 410, чтобы оно очистило удалённые сущности', async () => {
+    const h = createMemoryHarness(keysByNode);
+    (h.httpClient.requestJson as jest.Mock).mockImplementation(async (opts: { path: string }) => {
+      if (opts.path.startsWith('/intercoop/changes')) {
+        throw new IntercoopError(IntercoopErrorCode.INTERCOOP_CURSOR_EXPIRED, 'Cursor expired', {
+          httpStatus: 410,
+          retryable: false,
+        });
+      }
+      if (opts.path.startsWith('/intercoop/snapshot')) {
+        return { seq: '700', generated_at: '2026-12-30T12:01:00.000Z', items: [] };
+      }
+      throw new Error(`Unexpected path: ${opts.path}`);
+    });
+
+    await h.consumer.pollPeerOnce(linkB);
+    expect(h.hooksDispatcher.dispatchSync).toHaveBeenCalledWith('marketplace', {
+      kind: 'snapshot',
+      app: 'marketplace',
+      peer: { chain_id: CHAIN_B, account: COOP_B },
+      seq: '700',
+      items: [],
+    });
+    expect((await h.cursorRepo.find(linkB.edge_key!, 'marketplace'))?.last_seq).toBe('700');
+    expect((await h.cursorRepo.find(linkB.edge_key!, 'intercoop'))?.last_seq).toBe('700');
+  });
+
   it('потоково читает SSE-события и heartbeat, не продвигает курсор при отказе onSync и изолирует падение партнёра (NFR5)', async () => {
     const h = createMemoryHarness(keysByNode);
     const ev = buildSignedEnvelope({

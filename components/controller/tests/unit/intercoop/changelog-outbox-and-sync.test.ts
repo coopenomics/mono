@@ -379,6 +379,27 @@ describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT
     expect(snapshot.items.map((item) => `${item.entity_key}@${item.seq}`)).toEqual(['item-c@3', 'item-a@4']);
   });
 
+  it('снимок не опускает seq ниже порога компактизации — иначе после 410 восстановление зациклится', async () => {
+    const repo = createInMemoryChangelogRepo();
+    const watermarkStore = {
+      getCompactedFloorSeq: jest.fn(async () => 10n),
+      advanceCompactedFloorSeq: jest.fn(async (seq: bigint) => seq),
+    } as unknown as IntercoopChangelogWatermarkStore;
+    const outbox = new ChangelogOutboxService(repo, mockHttpClient, mockLogger, watermarkStore, null);
+
+    // Например, все записи старше горизонта удалены, а max(seq) таблицы меньше floor
+    jest.spyOn(repo, 'findLatestSnapshot').mockResolvedValueOnce({ seq: 0n, items: [] });
+
+    const snapshot = await outbox.getSnapshot({ apps: ['marketplace'] });
+    expect(snapshot.seq).toBe('10');
+    expect(snapshot.items).toEqual([]);
+
+    // Восстановившийся потребитель с курсором из снимка не получает повторный 410
+    await expect(outbox.getChanges({ sinceSeq: BigInt(snapshot.seq), apps: ['marketplace'] })).resolves.toMatchObject({
+      items: [],
+    });
+  });
+
   it('IntercoopSyncController обслуживает /changes, /changes/stream (SSE + 15 с heartbeat) и /snapshot с проверкой прав приложения', async () => {
     jest.useFakeTimers();
     try {
@@ -437,6 +458,11 @@ describe('ChangelogOutboxService, IntercoopSyncController & FEDERATION_SYNC_PORT
         code: IntercoopErrorCode.INTERCOOP_APP_NOT_ATTESTED,
         httpStatus: 403,
       });
+
+      // GET /intercoop/changes с курсором вне диапазона BIGINT -> 400, а не 500 базы
+      await expect(
+        controller.getChanges(makeReq(), '99999999999999999999999999', 'marketplace', '10'),
+      ).rejects.toMatchObject({ code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD });
 
       // GET /intercoop/changes
       const page = await controller.getChanges(makeReq(), '0', 'marketplace', '10');

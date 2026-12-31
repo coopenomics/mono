@@ -36,6 +36,7 @@ import { GraphRouterService } from '../services/graph-router.service';
 
 export const INTERCOOP_SSE_HEARTBEAT_MS = 15_000;
 const SSE_DRAIN_BATCH_SIZE = 200;
+const MAX_BIGINT_SEQ = 9_223_372_036_854_775_807n; // PostgreSQL BIGINT upper bound
 
 const SYNC_ALLOWED_LINK_STATUSES: ReadonlySet<IntercoopLinkStatus> = new Set([
   IntercoopLinkStatus.ACTIVE,
@@ -246,7 +247,15 @@ export class IntercoopSyncController {
         { retryable: false },
       );
     }
-    return BigInt(clean);
+    const parsed = BigInt(clean);
+    if (parsed > MAX_BIGINT_SEQ) {
+      throw new IntercoopError(
+        IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+        `Invalid "since" cursor: value exceeds BIGINT range`,
+        { retryable: false },
+      );
+    }
+    return parsed;
   }
 
   private parseLimit(rawLimit?: string): number | undefined {
