@@ -5,7 +5,7 @@
  * общий хэш выхода; во втором названо, что вернётся по каждой программе.
  */
 import type { Who } from '../core'
-import { COOP, docMeta, gql, signDocument, waitFor } from '../core'
+import { COOP, gql, signDocument, waitFor } from '../core'
 
 const GENERATE_APPLICATION = `mutation($d:MembershipExitApplicationGenerateDocumentInput!){
   generateMembershipExitApplication(data:$d){ full_title html hash meta binary }
@@ -17,16 +17,6 @@ export const EXIT_RETURN_PREVIEW = `query($c:String!,$u:String!){ membershipExit
   total share_contribution minimum_contribution blockers
   programs{ program_id title agreement_signed_at agreement_hash refund wallets{ wallet_name human_name balance returns policy } }
 } }`
-
-/** Поля мета заявления на выход, которые принимает вход подачи (MembershipExitApplicationSignedMetaDocumentInput). */
-const STATEMENT_META_KEYS = ['block_num', 'coopname', 'created_at', 'generator', 'lang', 'links', 'registry_id', 'skip_save', 'timezone', 'title', 'username', 'version']
-/** Поля мета заявления об аннулировании соглашений (ProgramAgreementsAnnulmentSignedMetaDocumentInput). */
-const ANNULMENT_META_KEYS = [...STATEMENT_META_KEYS, 'exit_hash', 'programs', 'total_refund']
-
-function withMeta(signed: any, keys: string[]): any {
-  const meta = docMeta(signed.meta)
-  return { ...signed, meta: Object.fromEntries(keys.filter(k => k in meta).map(k => [k, meta[k]])) }
-}
 
 export async function exitReturnPreview(token: string, username: string): Promise<any> {
   return (await gql<any>(token, EXIT_RETURN_PREVIEW, { c: COOP, u: username })).membershipExitReturnPreview
@@ -62,7 +52,7 @@ function signedPrograms(preview: any): any[] {
  */
 export async function exitDocuments(who: Who, token: string, exitHash: string, opts: { withPrograms?: boolean } = {}): Promise<ExitDocuments> {
   const g = await gql<any>(token, GENERATE_APPLICATION, { d: { coopname: COOP, username: who.account, skip_save: false } })
-  const statement = withMeta(await signDocument(who.wif, g.generateMembershipExitApplication, who.account, 1), STATEMENT_META_KEYS)
+  const statement = await signDocument(who.wif, g.generateMembershipExitApplication, who.account, 1)
 
   const preview = opts.withPrograms
     ? await waitFor(async () => {
@@ -78,6 +68,6 @@ export async function exitDocuments(who: Who, token: string, exitHash: string, o
     d: { coopname: COOP, username: who.account, skip_save: false, exit_hash: exitHash, programs, total_refund: preview.total },
     o: { lang: 'ru' },
   })
-  const annulment = withMeta(await signDocument(who.wif, a.generateProgramAgreementsAnnulment, who.account, 1), ANNULMENT_META_KEYS)
+  const annulment = await signDocument(who.wif, a.generateProgramAgreementsAnnulment, who.account, 1)
   return { statement, annulment }
 }
