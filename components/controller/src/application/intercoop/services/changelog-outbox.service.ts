@@ -190,6 +190,23 @@ export class ChangelogOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Сохраняет ретранслированную запись (`hop_count + 1`, сохраняя оригинальную `origin_sig`)
+   * без продвижения `intercoop_peer_cursors` — используется при восстановлении из `/intercoop/snapshot`,
+   * чтобы курсор двигался единожды после успешной обработки всего снимка.
+   */
+  async appendRelayed(envelope: ChangelogEnvelope): Promise<ChangelogEnvelope | null> {
+    const entry = this.prepareRelayedInsert(envelope);
+    const inserted = await this.changelogRepo.insert(entry);
+    if (!inserted) return null;
+
+    const relayed = this.toEnvelope(inserted);
+    if (relayed.hop_count < relayed.max_hops) {
+      await this.emitAfterCommitNotification(relayed.app, BigInt(relayed.seq));
+    }
+    return relayed;
+  }
+
+  /**
    * Атомарно сохраняет ретранслированную запись (`hop_count + 1`, сохраняя оригинальную
    * `origin_sig`) и продвигает курсор `intercoop_peer_cursors` внутри `inTransaction(db, ...)`.
    * После коммита публикует `NOTIFY intercoop_changelog, '<app>:<seq>'`, если запись новая.
@@ -198,34 +215,8 @@ export class ChangelogOutboxService implements OnModuleInit, OnModuleDestroy {
     envelope: ChangelogEnvelope,
     cursor: { edgeKey: string; app: string; lastSeq: bigint; syncedAt?: Date },
   ): Promise<ChangelogEnvelope | null> {
-    assertNoPersonalData(envelope.payload, `changelog.relay(${envelope.app})`);
-    if (envelope.proof) {
-      assertNoPersonalData(envelope.proof, `changelog.relay(${envelope.app}).proof`);
-    }
-
-    const nextHop = envelope.hop_count + 1;
-    const maxHops = Math.max(1, Math.min(envelope.max_hops, config.intercoop.max_hops));
-    const inserted = await this.changelogRepo.insertRelayedWithCursor(
-      {
-        origin_chain_id: envelope.origin_chain_id.toLowerCase(),
-        origin_coop: envelope.origin_coop.toLowerCase(),
-        origin_seq: String(envelope.origin_seq),
-        hop_count: nextHop,
-        max_hops: maxHops,
-        app: envelope.app,
-        entity_type: envelope.entity_type,
-        entity_key: envelope.entity_key,
-        op: envelope.op,
-        dto_version: envelope.dto_version,
-        payload: envelope.payload,
-        payload_hash: envelope.payload_hash.toLowerCase(),
-        proof: envelope.proof,
-        origin_sig: envelope.origin_sig,
-        created_at: new Date(envelope.created_at),
-      },
-      cursor,
-    );
-
+    const entry = this.prepareRelayedInsert(envelope);
+    const inserted = await this.changelogRepo.insertRelayedWithCursor(entry, cursor);
     if (!inserted) return null;
 
     const relayed = this.toEnvelope(inserted);
@@ -233,6 +224,33 @@ export class ChangelogOutboxService implements OnModuleInit, OnModuleDestroy {
       await this.emitAfterCommitNotification(relayed.app, BigInt(relayed.seq));
     }
     return relayed;
+  }
+
+  private prepareRelayedInsert(envelope: ChangelogEnvelope) {
+    assertNoPersonalData(envelope.payload, `changelog.relay(${envelope.app})`);
+    if (envelope.proof) {
+      assertNoPersonalData(envelope.proof, `changelog.relay(${envelope.app}).proof`);
+    }
+
+    const nextHop = envelope.hop_count + 1;
+    const maxHops = Math.max(1, Math.min(envelope.max_hops, config.intercoop.max_hops));
+    return {
+      origin_chain_id: envelope.origin_chain_id.toLowerCase(),
+      origin_coop: envelope.origin_coop.toLowerCase(),
+      origin_seq: String(envelope.origin_seq),
+      hop_count: nextHop,
+      max_hops: maxHops,
+      app: envelope.app,
+      entity_type: envelope.entity_type,
+      entity_key: envelope.entity_key,
+      op: envelope.op,
+      dto_version: envelope.dto_version,
+      payload: envelope.payload,
+      payload_hash: envelope.payload_hash.toLowerCase(),
+      proof: envelope.proof,
+      origin_sig: envelope.origin_sig,
+      created_at: new Date(envelope.created_at),
+    };
   }
 
   /** Проверяет, встречалась ли уже оригинальная запись `(origin_chain_id, origin_coop, origin_seq)`. */

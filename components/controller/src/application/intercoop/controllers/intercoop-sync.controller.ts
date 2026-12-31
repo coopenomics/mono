@@ -126,9 +126,7 @@ export class IntercoopSyncController {
 
     // timing: schedule — периодический SSE heartbeat каждые 15 с по контракту протокола intercoop v1
     const heartbeat = setInterval(() => {
-      if (!state.closed) {
-        res.write(`: heartbeat ${new Date().toISOString()}\n\n`);
-      }
+      this.safeSseWrite(state, `: heartbeat ${new Date().toISOString()}\n\n`);
     }, INTERCOOP_SSE_HEARTBEAT_MS);
 
     state.cleanup = () => {
@@ -204,8 +202,21 @@ export class IntercoopSyncController {
       if (state.closed) break;
       const envelopeSeq = BigInt(envelope.seq);
       if (envelopeSeq <= state.lastSentSeq) continue;
-      state.res.write(`id: ${envelope.seq}\nevent: change\ndata: ${JSON.stringify(envelope)}\n\n`);
+      if (!this.safeSseWrite(state, `id: ${envelope.seq}\nevent: change\ndata: ${JSON.stringify(envelope)}\n\n`)) {
+        break;
+      }
       state.lastSentSeq = envelopeSeq;
+    }
+  }
+
+  private safeSseWrite(state: SseStreamState, chunk: string): boolean {
+    if (state.closed) return false;
+    try {
+      state.res.write(chunk);
+      return true;
+    } catch {
+      state.cleanup();
+      return false;
     }
   }
 
@@ -219,9 +230,13 @@ export class IntercoopSyncController {
             error instanceof Error ? error.message : String(error),
             { retryable: true },
           ).toPayload();
-    state.res.write(`event: error\ndata: ${JSON.stringify(payload)}\n\n`);
+    this.safeSseWrite(state, `event: error\ndata: ${JSON.stringify(payload)}\n\n`);
     state.cleanup();
-    state.res.end();
+    try {
+      state.res.end();
+    } catch {
+      // Сокет уже закрыт
+    }
   }
 
   private requirePeer(req: IntercoopAuthenticatedRequest): AuthenticatedIntercoopPeer {

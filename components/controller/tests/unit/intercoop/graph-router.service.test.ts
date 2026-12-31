@@ -563,4 +563,57 @@ describe('GraphRouterService — LinkState, Score(W_clear, Δ_net), failover и 
     const p95 = samplesMs[Math.floor(samplesMs.length * 0.95)];
     expect(p95).toBeLessThan(50);
   });
+
+  it('refreshLocalLinkState перепубликует LinkStateAnnouncement при наличии рёбер и пропускает при пустом графе', async () => {
+    const prevEnabled = config.intercoop.enabled;
+    config.intercoop.enabled = true;
+    try {
+      const graphRepo = createGraphStateRepo();
+      const emptyLinkRepo = {
+        findAllByCoopname: jest.fn().mockResolvedValue([]),
+        findByStatuses: jest.fn().mockResolvedValue([]),
+        findByPeer: jest.fn().mockResolvedValue(null),
+      } as unknown as IntercoopLinkRepository;
+      const verifier = new IntercoopPeerSignatureVerifier(
+        { getRegisteredRpcUrl: jest.fn(), getAccount: jest.fn() } as unknown as MultiChainReadClient,
+        { get: jest.fn(), set: jest.fn() } as unknown as PermissionKeyCache,
+        emptyLinkRepo,
+      );
+      const routerEmpty = new GraphRouterService(
+        graphRepo,
+        emptyLinkRepo,
+        mockOutbox,
+        verifier,
+        mockHttpClient,
+        mockLogger,
+        null,
+      );
+
+      await expect(routerEmpty.refreshLocalLinkState()).resolves.toBeNull();
+      expect(mockOutbox.publishLocal).not.toHaveBeenCalled();
+
+      const activeLink = makeDirectLink({ peerChain: CHAIN_2, peerAccount: 'syscoop' });
+      const activeLinkRepo = {
+        findAllByCoopname: jest.fn().mockResolvedValue([activeLink]),
+        findByStatuses: jest.fn().mockResolvedValue([activeLink]),
+        findByPeer: jest.fn().mockResolvedValue(null),
+      } as unknown as IntercoopLinkRepository;
+      const routerActive = new GraphRouterService(
+        graphRepo,
+        activeLinkRepo,
+        mockOutbox,
+        verifier,
+        mockHttpClient,
+        mockLogger,
+        null,
+      );
+
+      const refreshed = await routerActive.refreshLocalLinkState();
+      expect(refreshed).not.toBeNull();
+      expect(refreshed?.neighbors).toHaveLength(1);
+      expect(mockOutbox.publishLocal).toHaveBeenCalledTimes(1);
+    } finally {
+      config.intercoop.enabled = prevEnabled;
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Cron } from '@nestjs/schedule';
 import {
@@ -97,7 +97,7 @@ interface BfsState {
  * (`FR15`, `FR19`, `FR20`, `NFR3 < 50 мс`, `NFR16`).
  */
 @Injectable()
-export class GraphRouterService {
+export class GraphRouterService implements OnModuleInit {
   private lastLocalSeq = 0n;
 
   constructor(
@@ -114,6 +114,22 @@ export class GraphRouterService {
     private readonly hooksDispatcher: IIntercoopHooksDispatcher | null = null,
   ) {
     this.logger.setContext(GraphRouterService.name);
+  }
+
+  /** При старте узла публикует начальное объявление топологии, если локальной свежей записи нет. */
+  async onModuleInit(): Promise<void> {
+    if (!config.intercoop.enabled) return;
+    try {
+      const localChainId = config.blockchain.id.toLowerCase();
+      const localCoop = config.coopname.toLowerCase();
+      const stored = await this.graphStateRepo.findNode(localChainId, localCoop);
+      if (stored && stored.expires_at.getTime() > Date.now()) return;
+      await this.refreshLocalLinkState();
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Initial LinkStateAnnouncement refresh skipped: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /**
@@ -196,7 +212,7 @@ export class GraphRouterService {
    */
   async applyAnnouncement(
     rawAnnouncement: unknown,
-    options?: { rpcUrlHint?: string; nowMs?: number },
+    options?: { rpcUrlHint?: string; nowMs?: number; requireCryptographicCheck?: boolean },
   ): Promise<boolean> {
     const nowMs = options?.nowMs ?? Date.now();
     const { announcement, nodeChainId, nodeAccount, announcedMs } = this.parseAnnouncement(rawAnnouncement, nowMs);
@@ -227,6 +243,7 @@ export class GraphRouterService {
       canonicalMessage: canonical,
       signature: announcement.sig,
       rpcUrlHint: options?.rpcUrlHint,
+      requireCryptographicCheck: options?.requireCryptographicCheck,
     });
 
     return this.graphStateRepo.upsertIfNewer({
@@ -309,6 +326,25 @@ export class GraphRouterService {
 
     if (event.edge_key && event.status && event.previous_status && event.status !== event.previous_status) {
       await this.notifyAppsAboutLinkStateChange(event);
+    }
+  }
+
+  /**
+   * Периодическое обновление локального `LinkStateAnnouncement` (раз в 6 ч при TTL 24 ч):
+   * не даёт записям в `intercoop_graph_state` соседей протухать в периоды без изменений рёбер.
+   */
+  @Cron('0 */6 * * *')
+  async refreshLocalLinkState(): Promise<LinkStateAnnouncement | null> {
+    if (!config.intercoop.enabled) return null;
+    try {
+      const links = await this.linkRepo.findAllByCoopname(config.coopname);
+      if (this.collectAnnouncedNeighbors(links).length === 0) return null;
+      return await this.publishLocalLinkState();
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Scheduled LinkStateAnnouncement refresh failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
     }
   }
 

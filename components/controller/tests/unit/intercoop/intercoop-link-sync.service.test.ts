@@ -1,3 +1,5 @@
+import { IntercoopLinkStatus } from '@coopenomics/intercoop';
+import { INTERCOOP_LINK_CHANGED_EVENT } from '~/domain/intercoop/events/intercoop.events';
 import { IntercoopLinkSyncService } from '~/infrastructure/intercoop/sync/intercoop-link-sync.service';
 import {
   IntercoopLinkAbsentResult,
@@ -111,5 +113,47 @@ describe('IntercoopLinkSyncService', () => {
 
     expect(result).toBeNull();
     expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('link_id=999'));
+  });
+
+  it('дельта удаления передаёт в INTERCOOP_LINK_CHANGED_EVENT edge_key, previous_status и CLOSED', async () => {
+    const emit = jest.fn();
+    const linkRepo = {
+      findAllByCoopname: jest.fn().mockResolvedValue([
+        {
+          link_id: '77',
+          edge_key: EDGE_KEY,
+          status: IntercoopLinkStatus.SUSPENDED,
+          enabled_apps: ['marketplace'],
+        },
+      ]),
+      markAbsentByLinkId: jest.fn().mockResolvedValue(IntercoopLinkAbsentResult.UPDATED),
+    } as unknown as IntercoopLinkRepository;
+    const service = new IntercoopLinkSyncService(
+      linkRepo,
+      {} as never,
+      logger,
+      { emit } as never,
+      {} as never,
+    );
+
+    await service.processDelta({
+      block_num: 90,
+      present: false,
+      scope: 'voskhod',
+      table: 'links',
+      primary_key: '77',
+      value: {},
+    } as IDelta);
+
+    expect(emit).toHaveBeenCalledWith(
+      INTERCOOP_LINK_CHANGED_EVENT,
+      expect.objectContaining({
+        coopname: 'voskhod',
+        edge_key: EDGE_KEY,
+        previous_status: IntercoopLinkStatus.SUSPENDED,
+        status: IntercoopLinkStatus.CLOSED,
+        enabled_apps: ['marketplace'],
+      }),
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AbstractEntitySyncService, type ISyncResult } from '@coopenomics/extension-kit/sync';
+import { IntercoopLinkStatus } from '@coopenomics/intercoop';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { IntercoopLinkDomainEntity } from '~/domain/intercoop/entities/intercoop-link.entity';
 import {
@@ -51,12 +52,21 @@ export class IntercoopLinkSyncService
   }
 
   private async handlePresentDelta(delta: IDelta): Promise<ISyncResult | null> {
+    const rawEdgeKey = (delta.value as Record<string, unknown> | undefined)?.edge_key;
+    const initialEdgeKey = typeof rawEdgeKey === 'string' ? rawEdgeKey.toLowerCase() : undefined;
+    const previous = initialEdgeKey ? await this.safeFindByEdgeKey(initialEdgeKey) : null;
+
     const result = await super.processDelta(delta);
     const coopname = String(delta.scope ?? '');
     if (result && (result.created || result.updated) && coopname) {
+      const edgeKey = (result.blockchainId ? String(result.blockchainId) : initialEdgeKey)?.toLowerCase();
+      const current = edgeKey ? await this.safeFindByEdgeKey(edgeKey) : null;
       this.emitLinkChanged({
         coopname,
-        edge_key: result.blockchainId ? String(result.blockchainId).toLowerCase() : undefined,
+        edge_key: edgeKey,
+        previous_status: previous?.status,
+        status: current?.status,
+        enabled_apps: current?.enabled_apps,
         changed_at: new Date().toISOString(),
       });
     }
@@ -74,6 +84,7 @@ export class IntercoopLinkSyncService
       return null;
     }
 
+    const existing = await this.safeFindByLinkId(coopname, linkId);
     const outcome = await this.linkRepository.markAbsentByLinkId(coopname, linkId, blockNum);
     if (outcome === IntercoopLinkAbsentResult.NOT_FOUND) {
       this.logger.error(
@@ -89,9 +100,27 @@ export class IntercoopLinkSyncService
     }
     this.emitLinkChanged({
       coopname,
+      edge_key: existing?.edge_key?.toLowerCase(),
+      previous_status: existing?.status,
+      status: IntercoopLinkStatus.CLOSED,
+      enabled_apps: existing?.enabled_apps,
       changed_at: new Date().toISOString(),
     });
     return { created: false, updated: true, blockchainId: linkId, blockNum };
+  }
+
+  private async safeFindByEdgeKey(edgeKey: string): Promise<IntercoopLinkDomainEntity | null> {
+    if (typeof this.linkRepository.findByEdgeKey !== 'function') return null;
+    return this.linkRepository.findByEdgeKey(edgeKey);
+  }
+
+  private async safeFindByLinkId(
+    coopname: string,
+    linkId: string,
+  ): Promise<IntercoopLinkDomainEntity | null> {
+    if (typeof this.linkRepository.findAllByCoopname !== 'function') return null;
+    const links = await this.linkRepository.findAllByCoopname(coopname);
+    return links.find((item) => item.link_id === linkId) ?? null;
   }
 
   private emitLinkChanged(payload: IntercoopLinkChangedEvent): void {

@@ -178,17 +178,23 @@ export class IntercoopChangelogKyselyRepository implements IntercoopChangelogRep
         .select((eb) => eb.fn.max<string>('seq').as('max_seq'))
         .executeTakeFirst();
       const seq = maxRow?.max_seq != null ? BigInt(maxRow.max_seq) : 0n;
+      if (seq === 0n) {
+        return { seq: 0n, items: [] };
+      }
 
       const appFilter =
         apps && apps.length > 0
-          ? sql`WHERE app IN (${sql.join(apps.map((app) => sql`${app}`))})`
+          ? sql`AND app IN (${sql.join(apps.map((app) => sql`${app}`))})`
           : sql``;
 
+      // Верхняя граница `seq <= max_seq` согласует выборку со значением `snapshot.seq`
+      // внутри READ COMMITTED: записи старше `max_seq` клиент дочитает через `/changes?since=seq`.
       const rowsResult = await sql<Record<string, unknown>>`
         SELECT *
         FROM (
           SELECT DISTINCT ON (app, entity_type, entity_key) *
           FROM intercoop_changelog
+          WHERE seq <= ${seq.toString()}
           ${appFilter}
           ORDER BY app, entity_type, entity_key, seq DESC
         ) latest

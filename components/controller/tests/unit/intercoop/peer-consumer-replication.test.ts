@@ -578,6 +578,8 @@ describe('PeerConsumerService — репликация без петель, BigI
     await h.consumer.streamPeerOnce(linkB);
     expect(h.changelogRows).toHaveLength(1);
     expect((await h.cursorRepo.find(linkB.edge_key!, 'marketplace'))?.last_seq).toBe('1');
+    // Курсоры остальных подписанных приложений тоже синхронно продвигаются в SSE-потоке
+    expect((await h.cursorRepo.find(linkB.edge_key!, 'intercoop'))?.last_seq).toBe('1');
 
     // Экспоненциальный backoff растёт от 1 с до 60 с
     expect(h.consumer.computeBackoffMs(1)).toBe(1_000);
@@ -598,5 +600,86 @@ describe('PeerConsumerService — репликация без петель, BigI
       code: IntercoopErrorCode.INTERCOOP_PEER_UNREACHABLE,
     });
     await expect(h.consumer.pollPeerOnce(linkB)).resolves.toBe(0);
+  });
+
+  it('отклоняет поддельный snapshot.link_state чужого узла и не двигает курсоры при сбое в середине снимка', async () => {
+    const h = createMemoryHarness(keysByNode);
+    const foreignLinkState: LinkStateAnnouncement = signLinkStateAnnouncement(
+      {
+        coop: COOP_C,
+        chain_id: CHAIN_C,
+        neighbors: [],
+        seq: '1',
+        timestamp: '2026-12-30T12:00:00.000Z',
+      },
+      privC.toWif(),
+    );
+
+    // 1. Сосед B пытается подсунуть link_state от имени чужого узла C
+    (h.httpClient.requestJson as jest.Mock).mockResolvedValueOnce({
+      seq: '900',
+      generated_at: '2026-12-30T12:01:00.000Z',
+      items: [],
+      link_state: foreignLinkState,
+    });
+    await expect(h.consumer.recoverFromSnapshot(linkB)).rejects.toMatchObject({
+      code: IntercoopErrorCode.INTERCOOP_INVALID_PAYLOAD,
+    });
+    expect(await h.cursorRepo.find(linkB.edge_key!, 'marketplace')).toBeNull();
+    expect(await h.cursorRepo.find(linkB.edge_key!, 'intercoop')).toBeNull();
+
+    // 2. Сбой доставки снимка приложению оставляет курсоры всех приложений на прежнем уровне
+    const validLinkState = signLinkStateAnnouncement(
+      {
+        coop: COOP_B,
+        chain_id: CHAIN_B,
+        neighbors: [],
+        seq: '2',
+        timestamp: '2026-12-30T12:00:00.000Z',
+      },
+      privB.toWif(),
+    );
+    const sysEnv = buildSignedEnvelope({
+      seq: '899',
+      originChainId: CHAIN_B,
+      originCoop: COOP_B,
+      originSeq: '899',
+      hopCount: 0,
+      app: 'intercoop',
+      entityType: 'link_state',
+      entityKey: `${CHAIN_B}:${COOP_B}`,
+      payload: validLinkState as unknown as Record<string, unknown>,
+      wif: privB.toWif(),
+    });
+    const appEnv = buildSignedEnvelope({
+      seq: '900',
+      originChainId: CHAIN_B,
+      originCoop: COOP_B,
+      originSeq: '900',
+      hopCount: 0,
+      app: 'marketplace',
+      entityKey: 'offer-snap',
+      payload: { sku: 'snap-1' },
+      wif: privB.toWif(),
+    });
+
+    (h.httpClient.requestJson as jest.Mock).mockResolvedValueOnce({
+      seq: '900',
+      generated_at: '2026-12-30T12:01:00.000Z',
+      items: [sysEnv, appEnv],
+      link_state: validLinkState,
+    });
+    (h.hooksDispatcher.dispatchSync as jest.Mock).mockRejectedValueOnce(
+      new IntercoopError(IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT, 'Container restarting', {
+        retryable: true,
+      }),
+    );
+
+    await expect(h.consumer.recoverFromSnapshot(linkB)).rejects.toMatchObject({
+      code: IntercoopErrorCode.INTERCOOP_HOOK_TIMEOUT,
+    });
+    // Ни системный, ни прикладной курсор не сдвинулись до 900 после сбоя
+    expect(await h.cursorRepo.find(linkB.edge_key!, 'intercoop')).toBeNull();
+    expect(await h.cursorRepo.find(linkB.edge_key!, 'marketplace')).toBeNull();
   });
 });

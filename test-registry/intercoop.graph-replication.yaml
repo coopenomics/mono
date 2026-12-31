@@ -1,0 +1,111 @@
+feature: intercoop.graph-replication
+title: Граф федерации, равная репликация (Outbox/SSE) и математический маршрутизатор
+
+# Эпик 4 (99D-6): transactional outbox intercoop_changelog с pg_notify и
+# компактизацией 30 дней, эндпоинты /intercoop/{changes,changes/stream,snapshot},
+# потребитель логов PeerConsumerService (SSE + поллинг + backoff + 410 Gone),
+# карта графа LinkStateAnnouncement и маршрутизатор GraphRouterService (BFS +
+# Score(W_clear, Δ_net) < 50 мс), адаптер FEDERATION_SYNC_PORT.
+
+sources:
+  backend:
+    - components/controller/src/application/intercoop/services/changelog-outbox.service.ts
+    - components/controller/src/application/intercoop/services/peer-consumer.service.ts
+    - components/controller/src/application/intercoop/services/graph-router.service.ts
+    - components/controller/src/application/intercoop/controllers/intercoop-sync.controller.ts
+    - components/controller/src/application/intercoop/adapters/federation-sync.adapter.ts
+    - components/controller/src/infrastructure/intercoop/crypto/intercoop-peer-signature.verifier.ts
+    - components/controller/src/infrastructure/intercoop/math/intercoop-clearing-math.util.ts
+
+cases:
+  - id: intercoop.outbox.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Публикация локального изменения в intercoop_changelog внутри inTransaction с подписью origin_sig
+      и публикацией NOTIFY intercoop_changelog после коммита.
+    expect: >
+      Запись сохраняется с origin_seq = seq и валидной origin_sig, отправляется pg_notify,
+      payload с анкетными ПДн отклоняется до записи.
+    test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.outbox.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Компактизация записей старше 30 дней и запрос GET /intercoop/changes с устаревшим курсором.
+    expect: >
+      Возвращается 410 INTERCOOP_CURSOR_EXPIRED, а GET /intercoop/snapshot выдаёт живые сущности
+      с seq не ниже порога компактизации.
+    test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.outbox.happy.02
+    level: backend
+    kind: happy
+    scenario: >
+      Потоковая доставка SSE /intercoop/changes/stream с живым NOTIFY и heartbeat каждые 15 с.
+    expect: >
+      События доставляются без дублей, heartbeat отправляется раз в 15 с, закрытие сокета освобождает ресурсы.
+    test: components/controller/tests/unit/intercoop/changelog-outbox-and-sync.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.replication.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Цикл в графе A-B-C-A и одновременная доставка одного origin по двум рёбрам.
+    expect: >
+      Запись применяется один раз по UNIQUE (origin_chain_id, origin_coop, origin_seq), петли
+      и превышение max_hops отбрасываются, last_seq сравнивается через BigInt.
+    test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.replication.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Восстановление после 410 Gone через /intercoop/snapshot (включая пустой снимок и защиту от подмены link_state).
+    expect: >
+      Приложению доставляется onSync('snapshot'), курсоры сдвигаются единожды после успешного применения,
+      чужой link_state и обрыв в середине снимка не портят курсоры.
+    test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.replication.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Потоковое чтение SSE для нескольких подписанных приложений и недоступность одного из соседей (NFR5).
+    expect: >
+      Курсоры всех подписанных приложений продвигаются синхронно с SSE, отказ onSync не двигает курсор,
+      падение одного соседа не мешает работе с остальными.
+    test: components/controller/tests/unit/intercoop/peer-consumer-replication.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.router.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Выбор маршрута по минимальному числу переходов и формуле Score(e, A) = W_clear(e, t) + α·Δ_net(e, A)
+      с перестройкой при paused/degraded и периодическим обновлением LinkStateAnnouncement.
+    expect: >
+      Q32 decayApply совпадает с C++ decay.hpp, при paused/degraded маршрут перестраивается на обход,
+      расчёт на графе из 60 узлов с циклами занимает < 50 мс (NFR3).
+    test: components/controller/tests/unit/intercoop/graph-router.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
