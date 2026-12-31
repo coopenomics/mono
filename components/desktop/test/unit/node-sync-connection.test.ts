@@ -239,8 +239,8 @@ describe('различение сбоя связи и недоступности
   it('экран по состоянию узла: догон, обслуживание, сбой связи и служебные страницы', () => {
     expect(nodeSyncScreen(null, null, '/voskhod/user/wallet')).toBeNull();
     expect(nodeSyncScreen(synced as never, null, '/voskhod/user/wallet')).toBeNull();
-    expect(nodeSyncScreen({ status: 'LAGGING' }, null, '/voskhod/user/wallet')).toBe('sync');
-    expect(nodeSyncScreen({ status: 'DISCONNECTED' }, null, '/voskhod/user/wallet')).toBe('maintenance');
+    expect(nodeSyncScreen({ status: 'LAGGING' } as never, null, '/voskhod/user/wallet')).toBe('sync');
+    expect(nodeSyncScreen({ status: 'DISCONNECTED' } as never, null, '/voskhod/user/wallet')).toBe('maintenance');
     expect(nodeSyncScreen(synced as never, 'offline', '/voskhod/user/wallet')).toBe('offline');
     expect(nodeSyncScreen(synced as never, 'server-unavailable', '/voskhod/user/wallet')).toBe('maintenance');
     expect(nodeSyncScreen(synced as never, 'offline', '/voskhod/install')).toBeNull();
