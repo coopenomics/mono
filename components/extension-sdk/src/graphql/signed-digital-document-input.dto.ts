@@ -10,6 +10,7 @@ import { Field, InputType } from '@nestjs/graphql';
 import { ArrayMinSize, IsArray, IsNumber, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { GraphQLJSON } from 'graphql-type-json';
+import { serializeDocumentMeta } from '@coopenomics/signing';
 
 /** Одна подпись под документом. */
 @InputType('SignatureInfoInput')
@@ -86,14 +87,14 @@ export class SignedDigitalDocumentInputDTO {
     Object.assign(this, data);
   }
 
-  /** Документ в форме цепи: метаданные — строкой JSON. */
+  /** Документ в форме цепи: метаданные — строкой, по которой подписан meta_hash. */
   toDocument(): ChainDocumentFields {
     return {
       version: this.version,
       hash: this.hash,
       doc_hash: this.doc_hash,
       meta_hash: this.meta_hash,
-      meta: JSON.stringify(this.meta),
+      meta: serializeDocumentMeta(this.meta, this.version),
       signatures: this.signatures,
     };
   }

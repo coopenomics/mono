@@ -11,7 +11,7 @@ import { fakeDocument, signedDocument } from '../tests/shared/fakeDocument'
  * `EOSIO_PRV_KEY`, поэтому подпись берётся из той же фикстуры `signedDocument`
  * для нужного хэша: контракт сверяет `signed_hash` с `hash` и `signed_at`.
  */
-export function setDocumentSignatures(usernames: string[], hash: string = fakeDocument.hash) {
+export function setDocumentSignatures(usernames: string[], hash: string = fakeDocument.doc_hash) {
   const base = signedDocument(hash)
   const [signature] = base.signatures
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../domain/document_core.hpp"
+#include "../domain/document_meta.hpp"
 #include "utils.hpp"
 
 namespace Document {
@@ -10,8 +11,11 @@ namespace Document {
    * @param expected_registry_id Ожидаемый идентификатор шаблона
    */
   inline void validate_registry_id(document2 document, uint64_t expected_registry_id) {
-    uint64_t registry_id = extract_registry_id_from_meta(document.meta);
-    eosio::check(registry_id == expected_registry_id, "Передан неверный шаблон документа");
+    uint64_t registry_id = 0;
+    eosio::check(DocumentMeta::get_uint64(document.meta, "registry_id", registry_id),
+                 "DOCUMENT_REGISTRY_ID_MISSING: В метаданных документа не указан registry_id");
+    eosio::check(registry_id == expected_registry_id,
+                 "DOCUMENT_REGISTRY_MISMATCH: Передан неверный шаблон документа");
   }
 
   /*!

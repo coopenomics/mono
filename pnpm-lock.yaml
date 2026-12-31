@@ -102,6 +102,9 @@ importers:
       '@coopenomics/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@coopenomics/signing':
+        specifier: workspace:*
+        version: link:../signing
       cooptypes:
         specifier: workspace:*
         version: link:../cooptypes
@@ -1366,6 +1369,9 @@ importers:
       '@coopenomics/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@coopenomics/signing':
+        specifier: workspace:*
+        version: link:../signing
       '@graphql-tools/utils':
         specifier: ^10.5.5
         version: 10.11.0(graphql@16.13.2)

@@ -8,6 +8,35 @@ import { Crypto } from './crypto'
 export const CURRENT_DOCUMENT_VERSION = '1.1.0'
 
 /**
+ * Строка метаданных, по которой считает хэш подпись документа.
+ *
+ * Версия 1.1.0 хэширует детерминированную канонизацию JCS (RFC 8785), версии
+ * до неё — результат JSON.stringify. В цепь должен уходить ровно тот же текст:
+ * контракт сверяет `sha256(document.meta) == meta_hash`. Строка из GraphQL
+ * (клиент прислал meta строкой) разбирается в объект и сериализуется заново.
+ */
+export function serializeDocumentMeta(meta: any, version?: string): string {
+  let value = meta
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value)
+      if (parsed !== null && typeof parsed === 'object')
+        value = parsed
+    }
+    catch {
+      // не JSON — оставляем как есть, ниже вернёт строку или откажет JCS
+    }
+  }
+  if (version === '1.1.0') {
+    const canonical = canonicalize(value)
+    if (canonical === undefined)
+      throw new Error(lt('sdkClient.error.metaNotSerializable'))
+    return canonical
+  }
+  return JSON.stringify(value)
+}
+
+/**
  * Класс для управления и подписания документов с использованием WIF-ключа.
  *
  * @example
@@ -70,7 +99,7 @@ export class Document {
   ): Promise<{ meta_hash: string, hash: string, signed_hash: string }> {
     if (version === '1.0.0' || !version) {
       // Legacy: недетерминированная канонизация — JSON.stringify(meta) зависит от порядка ключей.
-      const meta_hash = await Crypto.sha256(JSON.stringify(meta))
+      const meta_hash = await Crypto.sha256(serializeDocumentMeta(meta, '1.0.0'))
       const hash = await Crypto.sha256(meta_hash + documentHash)
       const signed_hash = await Crypto.sha256(hash + signed_at)
       return { meta_hash, hash, signed_hash }
@@ -80,10 +109,7 @@ export class Document {
       // Детерминированная канонизация meta через JCS (RFC 8785) — порядок ключей не влияет на meta_hash.
       // Та же либа `canonicalize`, что в верификаторе документов → meta_hash совпадает байт-в-байт.
       // Остальная цепочка (hash, signed_hash) и регистры — идентичны 1.0.0; меняется только источник meta_hash.
-      const canonicalMeta = canonicalize(meta)
-      if (canonicalMeta === undefined)
-        throw new Error(lt('sdkClient.error.metaNotSerializable'))
-      const meta_hash = await Crypto.sha256(canonicalMeta)
+      const meta_hash = await Crypto.sha256(serializeDocumentMeta(meta, '1.1.0'))
       const hash = await Crypto.sha256(meta_hash + documentHash)
       const signed_hash = await Crypto.sha256(hash + signed_at)
       return { meta_hash, hash, signed_hash }
@@ -268,8 +294,8 @@ export class Document {
    * @returns Документ в формате для отправки в блокчейн
    */
   public static finalize(document: ISignedDocument): ISignedChainDocument {
-    // Преобразуем meta документа в строку JSON
-    const stringifiedMeta = JSON.stringify(document.meta)
+    // В цепь уходит ровно та строка meta, по которой подписан meta_hash.
+    const stringifiedMeta = serializeDocumentMeta(document.meta, document.version)
 
     // Преобразуем meta в каждой подписи
     const finalizedSignatures = document.signatures.map(sig => ({

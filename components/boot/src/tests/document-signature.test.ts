@@ -7,6 +7,7 @@ import config from '../configs'
 import { generateRandomUsername } from '../utils/randomUsername'
 import { generateRandomSHA256 } from '../utils/randomHash'
 import { computeSignedHash } from '../utils/signedHash'
+import { buildDocumentHashes } from '../utils/documentMeta'
 
 /**
  * Подпись пайщика под документом сделана ключом его аккаунта.
@@ -31,7 +32,9 @@ beforeAll(async () => {
 }, 500_000)
 
 function signedStatement(signer: string, key: PrivateKey, mode: 'modern' | 'legacy' | 'foreign' = 'modern') {
-  const hash = generateRandomSHA256()
+  const meta = '{}'
+  const docHash = generateRandomSHA256()
+  const { hash, meta_hash } = buildDocumentHashes(meta, docHash, '1.0.0')
   const signed_at = new Date().toISOString().slice(0, 19)
   const signed_hash = mode === 'modern'
     ? computeSignedHash(hash, signed_at)
@@ -40,10 +43,10 @@ function signedStatement(signer: string, key: PrivateKey, mode: 'modern' | 'lega
       : hash
   return {
     hash,
-    doc_hash: hash,
-    meta_hash: hash,
+    doc_hash: docHash,
+    meta_hash,
     version: '1.0.0',
-    meta: '{}',
+    meta,
     signatures: [
       {
         id: 1,
@@ -111,6 +114,18 @@ describe('подпись под документом принадлежит ак
     await createAccount(username, OWN_KEY)
 
     await expect(regUser(username, signedStatement(username, OWN_KEY))).resolves.toBeTruthy()
+  }, 120_000)
+
+  it('подмена meta при сохранённой подписи отклоняется', async () => {
+    const username = generateRandomUsername()
+    await createAccount(username, OWN_KEY)
+
+    const valid = signedStatement(username, OWN_KEY)
+    const tampered = {
+      ...valid,
+      meta: JSON.stringify({ convert_amount: '999999.0000 RUB' }),
+    }
+    await expect(regUser(username, tampered)).rejects.toThrow(/DOCUMENT_META_HASH_MISMATCH/)
   }, 120_000)
 
   it('легаси-подпись (signed_hash == hash без signed_at) отклоняется', async () => {

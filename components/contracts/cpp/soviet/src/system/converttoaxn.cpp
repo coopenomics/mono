@@ -1,8 +1,9 @@
 void soviet::converttoaxn(eosio::name coopname, eosio::asset amount, document2 statement, checksum256 process_hash) {
   require_auth(network_lead());
 
-  // Проверяем заявление
+  // Проверяем заявление и подпись владельца паевого взноса
   verify_document_or_fail(statement, {coopname});
+  verify_signer_keys_or_fail(statement, coopname);
   Document::validate_registry_id(statement, 51);
 
   // Проверяем, что сумма положительная
@@ -10,6 +11,22 @@ void soviet::converttoaxn(eosio::name coopname, eosio::asset amount, document2 s
 
   // Проверяем символ - должен быть _root_govern_symbol (RUB)
   eosio::check(amount.symbol == _root_govern_symbol, "Неверный символ токена. Ожидается RUB");
+
+  // Сумма конвертации должна совпадать с суммой в подписанном заявлении
+  std::string statement_amount_raw;
+  eosio::check(
+    DocumentMeta::get_string(statement.meta, "convert_amount", statement_amount_raw),
+    "SOVIET_CONVERT_STATEMENT_AMOUNT_MISSING: В подписанном заявлении не указана сумма конвертации"
+  );
+  int64_t statement_amount = 0;
+  eosio::check(
+    DocumentMeta::parse_amount_units(statement_amount_raw, _root_govern_symbol.precision(), statement_amount),
+    "SOVIET_CONVERT_STATEMENT_AMOUNT_INVALID: Не удалось разобрать сумму конвертации из подписанного заявления"
+  );
+  eosio::check(
+    statement_amount == amount.amount,
+    "SOVIET_CONVERT_AMOUNT_MISMATCH: Сумма конвертации расходится с суммой в подписанном заявлении"
+  );
 
   // Конвертируем по курсу 10:1 (10 RUB = 1 AXON)
   int64_t axon_amount = amount.amount / 10;

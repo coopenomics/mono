@@ -6,7 +6,7 @@ import { BaseBanner, BaseButton } from '@coopenomics/ui-kit';
 import { useConnectionAgreementStore, CONNECTION_STEP } from 'src/entities/ConnectionAgreement'
 import { useAddCooperative } from 'src/features/Union/AddCooperative/model'
 import { selectProviderTariff } from 'src/features/Provider/api'
-import { Zeus } from '@coopenomics/sdk'
+import { Classes, Zeus } from '@coopenomics/sdk'
 import { useSessionStore } from 'src/entities/Session'
 import { FailAlert } from 'src/shared/api'
 import StepFrame from '../ui/StepFrame.vue'
@@ -76,10 +76,7 @@ const handleSign = async () => {
         org_minimum: connectionAgreement.formData.org_minimum,
       },
       username: session.username,
-      document: {
-        ...connectionAgreement.signedDocument,
-        meta: JSON.stringify(connectionAgreement.signedDocument.meta),
-      },
+      document: Classes.Document.finalize(connectionAgreement.signedDocument as any),
     }
 
     await addCooperative(registerData)

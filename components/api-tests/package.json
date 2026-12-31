@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@coopenomics/docs-templates": "1.6.22",
+    "@coopenomics/signing": "workspace:*",
     "@coopenomics/sdk": "workspace:*",
     "cooptypes": "workspace:*"
   },

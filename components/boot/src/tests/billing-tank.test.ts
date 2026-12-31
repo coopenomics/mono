@@ -255,6 +255,16 @@ describe('бак AXON: пробный период → оплата плана �
         { i: { coopname: OPERATOR, username: COOP, amount: '24000 RUB', document } },
       ),
     ).rejects.toThrow()
+    // Подмена суммы в meta при сохранённой подписи — отказ до цепи.
+    const documentMeta = typeof document.meta === 'string' ? JSON.parse(document.meta) : document.meta
+    const tampered = { ...document, meta: { ...documentMeta, convert_amount: '999999 RUB' } }
+    await expect(
+      gqlAs(
+        token,
+        'mutation($i:BillingConvertInput!){ billingConvert(input:$i){ transactionId } }',
+        { i: { coopname: OPERATOR, username: COOP, amount: '999999 RUB', document: tampered } },
+      ),
+    ).rejects.toThrow()
     const res: any = await gqlAs(
       token,
       'mutation($i:BillingConvertInput!){ billingConvert(input:$i){ transactionId } }',

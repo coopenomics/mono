@@ -26,6 +26,7 @@ import { freshMember } from '../core/participants'
 import { CHAIRMAN } from '../core/roles'
 import { authorizeDecisionOnChain, decisionByHash, voteOnDecision } from '../core/council'
 import { apiDoc, chainDoc, computeSignedHash, signDocument, toChainDoc } from '../core/documents'
+import { serializeDocumentMeta } from '@coopenomics/signing'
 import { waitFor } from '../core/wait'
 import { COOP_SIGNER, amount, rub } from '../core/wallet'
 import { randomHash } from '../core/chain'
@@ -144,7 +145,7 @@ export function approveWithChairmanSignature(requestDocument: any): any {
     hash: requestDocument.hash,
     doc_hash: requestDocument.doc_hash,
     meta_hash: requestDocument.meta_hash,
-    meta: typeof requestDocument.meta === 'string' ? requestDocument.meta : JSON.stringify(requestDocument.meta ?? {}),
+    meta: serializeDocumentMeta(requestDocument.meta, requestDocument.version),
     signatures,
   }
 }

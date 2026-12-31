@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { PrivateKey } from '@wharfkit/antelope'
 import { describe, expect, it } from 'vitest'
 import { CURRENT_DOCUMENT_VERSION, Document, Vote } from './index'
@@ -53,6 +54,13 @@ describe('@coopenomics/signing: подпись документа', () => {
     const parsed = Document.parse(chain)
     expect(parsed.meta).toEqual(generated.meta)
     expect(Document.validateDocument(parsed)).toBe(true)
+  })
+
+  it('[platform.signing.document.side.04] finalize отдаёт meta, sha256 которого равен meta_hash', async () => {
+    const signed = await new Document(key()).signDocument({ ...generated, meta: { z: 1, a: { y: 2, b: 3 } } }, 'ant')
+    const chain = Document.finalize(signed)
+    expect(createHash('sha256').update(chain.meta).digest('hex')).toBe(signed.meta_hash)
+    expect(JSON.parse(chain.meta)).toEqual({ z: 1, a: { y: 2, b: 3 } })
   })
 
   it('[platform.signing.document.break.03] подпись без ключа — отказ', async () => {

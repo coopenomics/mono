@@ -23,6 +23,7 @@
  *
  * Идемпотентно: если УХД уже active — фаза no-op.
  */
+import { serializeSignedMeta } from '../../../utils/documentMeta'
 import { Client, Mutations } from '@coopenomics/sdk'
 import { loginChairman } from '../../lib/chairman-login'
 import { CapitalContract } from 'cooptypes'
@@ -152,9 +153,7 @@ export async function phase04b(): Promise<void> {
   // controller'ский resolver ждёт meta как string в SignedDigitalDocumentInput.
   const approvedDocumentForApi = {
     ...signedTwice,
-    meta: typeof signedTwice.meta === 'string'
-      ? signedTwice.meta
-      : JSON.stringify(signedTwice.meta ?? {}),
+    meta: serializeSignedMeta(signedTwice.meta, signedTwice.version),
   }
 
   log(`chairmanConfirmApprove (approval_hash=${row.contributor_hash.slice(0, 10)}..., signatures=${approvedDocumentForApi.signatures.length})`)

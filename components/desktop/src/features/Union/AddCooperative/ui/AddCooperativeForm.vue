@@ -33,6 +33,7 @@ import { Loader } from 'src/shared/ui';
 import { notEmpty, isDomain } from 'src/shared/lib/utils';
 import { useSessionStore } from 'src/entities/Session';
 import { RegistratorContract } from 'cooptypes';
+import { Classes } from '@coopenomics/sdk';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import type { IDocument } from 'src/shared/lib/types/document';
 import { env } from 'src/shared/config';
@@ -116,7 +117,7 @@ const clear = () => {
 const addNow = async () => {
   try {
     isSubmitting.value = true
-    data.value.document = {...document.value, meta: JSON.stringify(document.value.meta)}
+    data.value.document = Classes.Document.finalize(document.value as any) as any
     await addCooperative(data.value)
     SuccessAlert(t('union.addCooperativeForm.submitSuccess'))
 
