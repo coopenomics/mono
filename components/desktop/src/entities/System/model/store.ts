@@ -3,6 +3,11 @@ import { ref, Ref, triggerRef, computed, ComputedRef } from 'vue';
 import { api } from '../api';
 import type { INodeSyncState, ISystemInfo } from '../types';
 import { Zeus } from '@coopenomics/sdk';
+import {
+  diagnoseNodeSyncFailure,
+  probeSiteReachable,
+  type ConnectionFailure,
+} from './nodeSyncFailure';
 
 const namespace = 'systemStore';
 
@@ -24,8 +29,10 @@ interface ISystemStore {
   info: Ref<ISystemInfo>;
   backendAvailable: Ref<boolean>;
   syncState: Ref<INodeSyncState | null>;
+  connectionFailure: Ref<ConnectionFailure | null>;
   loadSystemInfo: () => Promise<void>;
   loadNodeSyncState: () => Promise<void>;
+  applyServerNodeSyncState: (state: INodeSyncState) => void;
   startSystemMonitoring: () => void;
   stopSystemMonitoring: () => void;
   cooperativeDisplayName: ComputedRef<string>;
@@ -43,9 +50,15 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
   // null — состояние узла ещё не известно. Заглушку по нему не показываем:
   // иначе рабочий стол моргал бы ей на каждой холодной загрузке.
   const syncState = ref<INodeSyncState | null>(null);
+  // Локальный сбой связи: у пайщика пропал интернет или недоступен бэкенд.
+  // Он не подменяет серверное состояние узла — экран выбирает nodeSyncScreen.
+  const connectionFailure = ref<ConnectionFailure | null>(null);
 
   let monitoringTimeout: ReturnType<typeof setTimeout> | null = null;
   let syncTimeout: ReturnType<typeof setTimeout> | null = null;
+  let onlineHandler: (() => void) | null = null;
+  let offlineHandler: (() => void) | null = null;
+  let syncRequestSeq = 0;
   let currentInterval = BASE_INTERVAL_MS; // Текущий интервал (для backoff)
   let consecutiveErrors = 0; // Счетчик последовательных ошибок
 
@@ -119,29 +132,37 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
 
   /**
    * Дочитка состояния узла. Основной канал — подписка; запрос нужен на первую
-   * отрисовку и как страховка, когда сокет оборван. Недоступный узел — это и
-   * есть «связи нет», поэтому ошибка запроса не глотается, а становится
-   * состоянием.
+   * отрисовку и как страховка, когда сокет оборван. Сбой запроса не выдумывает
+   * состояние узла: диагностика отличает потерю связи у пайщика от
+   * недоступности нашего бэкенда, и экран выбирается по её результату.
    */
   const loadNodeSyncState = async () => {
+    const seq = ++syncRequestSeq;
     try {
-      syncState.value = await api.loadNodeSyncState();
+      const state = await api.loadNodeSyncState();
+      if (seq !== syncRequestSeq) return;
+      syncState.value = state;
+      connectionFailure.value = null;
     } catch (error) {
-      // Прерванный запрос — не ответ узла. Так рвётся таймер SDK, когда вкладка
-      // вернулась из фона: браузер отложил будильники и разом их спустил. Узел
-      // при этом здоров, и закрывать стол «Техническим обслуживанием» нельзя —
-      // оставляем прежнее состояние, следующий опрос ответит по существу.
-      if ((error as { name?: string } | null)?.name === 'AbortError') {
+      const outcome = await diagnoseNodeSyncFailure(error, {
+        browserOnline: typeof navigator === 'undefined' || navigator.onLine !== false,
+        probeSite: () => probeSiteReachable(),
+      });
+      if (seq !== syncRequestSeq) return;
+      if (outcome === 'ignore') {
         console.warn('Опрос состояния узла прерван (таймер), состояние не меняем');
         return;
       }
       console.warn('Не удалось получить состояние синхронизации узла:', error);
-      syncState.value = {
-        ...(syncState.value ?? {}),
-        status: Zeus.NodeSyncStatus.DISCONNECTED,
-        outage: Zeus.NodeSyncOutage.NODE,
-      } as INodeSyncState;
+      connectionFailure.value = outcome;
     }
+  };
+
+  /** Состояние из подписки — живой ответ сервера, сбой связи этим снимается. */
+  const applyServerNodeSyncState = (state: INodeSyncState) => {
+    syncRequestSeq += 1;
+    syncState.value = state;
+    connectionFailure.value = null;
   };
 
   const scheduleNextCheck = () => {
@@ -180,7 +201,9 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
 
     stopSyncMonitoring();
 
-    const blocked = syncState.value !== null && syncState.value.status !== Zeus.NodeSyncStatus.SYNCED;
+    const blocked =
+      connectionFailure.value !== null ||
+      (syncState.value !== null && syncState.value.status !== Zeus.NodeSyncStatus.SYNCED);
     // timing: schedule — состояние синхронизации узла: когда сокет оборван, другого способа заметить возврат узла нет
     syncTimeout = setTimeout(async () => {
       await loadNodeSyncState();
@@ -217,6 +240,23 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
     consecutiveErrors = 0;
     currentInterval = BASE_INTERVAL_MS;
 
+    if (typeof window !== 'undefined') {
+      if (!onlineHandler) {
+        onlineHandler = () => {
+          void loadNodeSyncState().then(() => scheduleNextSyncCheck());
+        };
+        window.addEventListener('online', onlineHandler);
+      }
+      if (!offlineHandler) {
+        offlineHandler = () => {
+          syncRequestSeq += 1;
+          connectionFailure.value = 'offline';
+          scheduleNextSyncCheck();
+        };
+        window.addEventListener('offline', offlineHandler);
+      }
+    }
+
     // Используем setTimeout вместо setInterval для гибкого управления интервалом
     scheduleNextCheck();
     scheduleNextSyncCheck();
@@ -225,6 +265,12 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
   const stopSystemMonitoring = () => {
     stopInfoMonitoring();
     stopSyncMonitoring();
+    if (typeof window !== 'undefined') {
+      if (onlineHandler) window.removeEventListener('online', onlineHandler);
+      if (offlineHandler) window.removeEventListener('offline', offlineHandler);
+    }
+    onlineHandler = null;
+    offlineHandler = null;
   };
 
   // Человеко-читаемое название кооператива
@@ -252,8 +298,10 @@ export const useSystemStore = defineStore(namespace, (): ISystemStore => {
     info,
     backendAvailable,
     syncState,
+    connectionFailure,
     loadSystemInfo,
     loadNodeSyncState,
+    applyServerNodeSyncState,
     startSystemMonitoring,
     stopSystemMonitoring,
     cooperativeDisplayName,

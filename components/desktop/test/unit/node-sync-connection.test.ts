@@ -1,0 +1,249 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+
+const m = vi.hoisted(() => ({
+  loadNodeSyncState: vi.fn(),
+  loadSystemInfo: vi.fn(),
+}));
+
+vi.mock('src/entities/System/api', () => ({
+  api: {
+    loadNodeSyncState: m.loadNodeSyncState,
+    loadSystemInfo: m.loadSystemInfo,
+  },
+}));
+
+vi.mock('@coopenomics/sdk', () => ({
+  Zeus: {
+    NodeSyncStatus: {
+      SYNCED: 'SYNCED',
+      LAGGING: 'LAGGING',
+      DISCONNECTED: 'DISCONNECTED',
+    },
+    NodeSyncOutage: {
+      CHAIN: 'CHAIN',
+      READER: 'READER',
+      NODE: 'NODE',
+    },
+  },
+}));
+
+const {
+  classifyNodeSyncError,
+  diagnoseNodeSyncFailure,
+  probeSiteReachable,
+} = await import('src/entities/System/model/nodeSyncFailure');
+const { nodeSyncScreen } = await import('src/entities/System/model/nodeSyncPresentation');
+const { useSystemStore } = await import('src/entities/System/model/store');
+
+const synced = {
+  status: 'SYNCED',
+  outage: null,
+  current_block_num: 100,
+  head_block_num: 100,
+  lag_blocks: 0,
+  catch_up_blocks_per_second: null,
+  estimated_seconds_remaining: null,
+  cursor_updated_at: '2026-12-31T10:00:00.000Z',
+};
+
+describe('различение сбоя связи и недоступности узла', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    m.loadNodeSyncState.mockReset();
+    m.loadSystemInfo.mockReset();
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('fetch', vi.fn());
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('классифицирует ошибку ответа сервера, сетевой сбой и AbortError', () => {
+    expect(classifyNodeSyncError(Object.assign(new Error('502'), { name: 'GraphQLResponseError', status: 502 }))).toBe('server');
+    expect(classifyNodeSyncError(Object.assign(new Error('boom'), { status: 503 }))).toBe('server');
+    expect(classifyNodeSyncError(Object.assign(new Error('aborted'), { name: 'AbortError' }))).toBe('aborted');
+    expect(classifyNodeSyncError(new TypeError('Load failed'))).toBe('network');
+  });
+
+  it('прерванный запрос не переводит стол в аварийный экран и не зовёт пробу', async () => {
+    const probe = vi.fn();
+    const outcome = await diagnoseNodeSyncFailure(
+      Object.assign(new Error('aborted'), { name: 'AbortError' }),
+      { browserOnline: true, probeSite: probe },
+    );
+    expect(outcome).toBe('ignore');
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('ошибка от сервера — наша сторона, без пробы связи', async () => {
+    const probe = vi.fn();
+    const outcome = await diagnoseNodeSyncFailure(
+      Object.assign(new Error('502'), { name: 'GraphQLResponseError', status: 502 }),
+      { browserOnline: true, probeSite: probe },
+    );
+    expect(outcome).toBe('server-unavailable');
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('браузер офлайн — проверка интернета, без пробы связи', async () => {
+    const probe = vi.fn();
+    const outcome = await diagnoseNodeSyncFailure(new TypeError('Load failed'), {
+      browserOnline: false,
+      probeSite: probe,
+    });
+    expect(outcome).toBe('offline');
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('сеть не ответила, а сайт отвечает — недоступен бэкенд, это техобслуживание', async () => {
+    const outcome = await diagnoseNodeSyncFailure(new TypeError('Load failed'), {
+      browserOnline: true,
+      probeSite: async () => true,
+    });
+    expect(outcome).toBe('server-unavailable');
+  });
+
+  it('сеть не ответила, и сайт тоже не отвечает — проверка интернета', async () => {
+    const outcome = await diagnoseNodeSyncFailure(new TypeError('Load failed'), {
+      browserOnline: true,
+      probeSite: async () => false,
+    });
+    expect(outcome).toBe('offline');
+  });
+
+  it('проба /version отличает ответ сайта от обрыва и соблюдает предел ожидания', async () => {
+    const responded = vi.fn().mockResolvedValue({ ok: true });
+    await expect(probeSiteReachable({ fetchImpl: responded as unknown as typeof fetch })).resolves.toBe(true);
+    expect(responded).toHaveBeenCalledWith(
+      '/version',
+      expect.objectContaining({ cache: 'no-store', method: 'GET' }),
+    );
+
+    const rejected = vi.fn().mockRejectedValue(new TypeError('Load failed'));
+    await expect(probeSiteReachable({ fetchImpl: rejected as unknown as typeof fetch })).resolves.toBe(false);
+
+    vi.useFakeTimers();
+    const hanging = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+      });
+    });
+    const pending = probeSiteReachable({ fetchImpl: hanging as unknown as typeof fetch, timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(pending).resolves.toBe(false);
+  });
+
+  it('ошибка запроса не выдумывает DISCONNECTED узла: экран выбирается по диагностике', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    m.loadNodeSyncState.mockRejectedValueOnce(new TypeError('Load failed'));
+    const store = useSystemStore();
+
+    await store.loadNodeSyncState();
+
+    expect(store.syncState).toBeNull();
+    expect(store.connectionFailure).toBe('offline');
+    expect(nodeSyncScreen(store.syncState, store.connectionFailure, '/voskhod/user/wallet')).toBe('offline');
+  });
+
+  it('сайт отвечает, запрос к узлу не дошёл — показываем техобслуживание', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    m.loadNodeSyncState.mockRejectedValueOnce(new TypeError('NetworkError when attempting to fetch resource.'));
+    const store = useSystemStore();
+
+    await store.loadNodeSyncState();
+
+    expect(fetchMock).toHaveBeenCalledWith('/version', expect.objectContaining({ cache: 'no-store' }));
+    expect(store.connectionFailure).toBe('server-unavailable');
+    expect(nodeSyncScreen(store.syncState, store.connectionFailure, '/voskhod/user/wallet')).toBe('maintenance');
+  });
+
+  it('ответ сервера DISCONNECTED остаётся серверной причиной, а не сбоем интернета', async () => {
+    m.loadNodeSyncState.mockResolvedValueOnce({
+      status: 'DISCONNECTED',
+      outage: 'CHAIN',
+      current_block_num: null,
+      head_block_num: null,
+      lag_blocks: null,
+    });
+    const store = useSystemStore();
+
+    await store.loadNodeSyncState();
+
+    expect(store.connectionFailure).toBeNull();
+    expect(store.syncState?.status).toBe('DISCONNECTED');
+    expect(nodeSyncScreen(store.syncState, store.connectionFailure, '/voskhod/user/wallet')).toBe('maintenance');
+  });
+
+  it('успешный ответ и подписка снимают сбой связи', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    m.loadNodeSyncState.mockRejectedValueOnce(new TypeError('offline'));
+    const store = useSystemStore();
+    await store.loadNodeSyncState();
+    expect(store.connectionFailure).toBe('offline');
+
+    m.loadNodeSyncState.mockResolvedValueOnce(synced);
+    await store.loadNodeSyncState();
+    expect(store.connectionFailure).toBeNull();
+    expect(store.syncState?.status).toBe('SYNCED');
+
+    vi.stubGlobal('navigator', { onLine: false });
+    m.loadNodeSyncState.mockRejectedValueOnce(new TypeError('offline'));
+    await store.loadNodeSyncState();
+    expect(store.connectionFailure).toBe('offline');
+
+    store.applyServerNodeSyncState(synced as never);
+    expect(store.connectionFailure).toBeNull();
+    expect(store.syncState?.status).toBe('SYNCED');
+  });
+
+  it('события браузера offline/online сразу переключают сбой связи и перечитывают узел', async () => {
+    vi.useFakeTimers();
+    const listeners = new Map<string, Set<() => void>>();
+    const fakeWindow = {
+      addEventListener: (name: string, handler: () => void) => {
+        const set = listeners.get(name) ?? new Set();
+        set.add(handler);
+        listeners.set(name, set);
+      },
+      removeEventListener: (name: string, handler: () => void) => {
+        listeners.get(name)?.delete(handler);
+      },
+    };
+    vi.stubGlobal('window', fakeWindow);
+    m.loadNodeSyncState.mockResolvedValue(synced);
+    const store = useSystemStore();
+
+    store.startSystemMonitoring();
+    expect(listeners.get('offline')?.size).toBe(1);
+
+    for (const handler of listeners.get('offline') ?? []) handler();
+    expect(store.connectionFailure).toBe('offline');
+
+    for (const handler of listeners.get('online') ?? []) handler();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.loadNodeSyncState).toHaveBeenCalledTimes(1);
+    expect(store.connectionFailure).toBeNull();
+    expect(store.syncState?.status).toBe('SYNCED');
+
+    store.stopSystemMonitoring();
+    expect(listeners.get('online')?.size).toBe(0);
+    expect(listeners.get('offline')?.size).toBe(0);
+  });
+
+  it('экран по состоянию узла: догон, обслуживание, сбой связи и служебные страницы', () => {
+    expect(nodeSyncScreen(null, null, '/voskhod/user/wallet')).toBeNull();
+    expect(nodeSyncScreen(synced as never, null, '/voskhod/user/wallet')).toBeNull();
+    expect(nodeSyncScreen({ status: 'LAGGING' }, null, '/voskhod/user/wallet')).toBe('sync');
+    expect(nodeSyncScreen({ status: 'DISCONNECTED' }, null, '/voskhod/user/wallet')).toBe('maintenance');
+    expect(nodeSyncScreen(synced as never, 'offline', '/voskhod/user/wallet')).toBe('offline');
+    expect(nodeSyncScreen(synced as never, 'server-unavailable', '/voskhod/user/wallet')).toBe('maintenance');
+    expect(nodeSyncScreen(synced as never, 'offline', '/voskhod/install')).toBeNull();
+    expect(nodeSyncScreen(synced as never, 'offline', '/voskhod/_dev/ui')).toBeNull();
+  });
+});

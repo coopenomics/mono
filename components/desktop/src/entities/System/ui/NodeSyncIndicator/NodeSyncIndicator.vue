@@ -15,8 +15,10 @@ import { useLiveBlockNumber } from '../../model/useLiveBlockNumber';
 const systemStore = useSystemStore();
 
 const state = computed(() => systemStore.syncState);
+const failure = computed(() => systemStore.connectionFailure);
 
 const tone = computed(() => {
+  if (failure.value) return 'offline';
   switch (state.value?.status) {
     case Zeus.NodeSyncStatus.SYNCED:
       return 'ok';
@@ -36,8 +38,10 @@ const tone = computed(() => {
  * по темпу цепи — см. `useLiveBlockNumber`.
  */
 const liveBlock = useLiveBlockNumber(() =>
-  // Пока узел молчит, досчитывать нечего: позиция чтения стоит на месте.
-  state.value?.status === Zeus.NodeSyncStatus.DISCONNECTED ? undefined : state.value?.current_block_num,
+  // Пока связи нет или узел молчит, досчитывать нечего: позиция чтения стоит на месте.
+  failure.value || state.value?.status === Zeus.NodeSyncStatus.DISCONNECTED
+    ? undefined
+    : state.value?.current_block_num,
 );
 
 const blockLabel = computed(() =>
@@ -45,6 +49,12 @@ const blockLabel = computed(() =>
 );
 
 const hint = computed(() => {
+  if (failure.value === 'offline') {
+    return t('system.nodeSyncIndicator.offlineStatus');
+  }
+  if (failure.value === 'server-unavailable') {
+    return t('system.nodeSyncIndicator.disconnectedStatus');
+  }
   switch (state.value?.status) {
     case Zeus.NodeSyncStatus.SYNCED:
       return t('system.nodeSyncIndicator.syncedStatus', { blockSuffix: blockLabel.value });
