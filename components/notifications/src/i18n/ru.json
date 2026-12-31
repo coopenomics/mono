@@ -1422,5 +1422,21 @@
       "body": "Вам назначена роль «{{payload.rolesLabel}}» в {{payload.entityKindLocative}} «{{payload.projectTitle}}»",
       "subject": "Назначена роль: «{{payload.projectTitle}}»"
     }
+  },
+  "intercoopLinkStatus": {
+    "description": "Уведомление председателю об изменении состояния федеративной связи кооператива",
+    "email": {
+      "body": "Уважаемый председатель!<br><br>{% if payload.recovered %}Федеративная связь восстановлена (active).{% else %}Федеративная связь переведена в degraded.{% endif %}<br><strong>Партнёр:</strong> {{payload.peer}}<br><strong>Код причины:</strong> {{payload.reasonCode}}<br><strong>Время:</strong> {{payload.time}}<br><br>Подробности на странице «Федерация»: <a href=\"{{payload.url}}\">{{payload.url}}</a>",
+      "subject": "{% if payload.recovered %}Федеративная связь восстановлена{% else %}Федеративная связь переведена в degraded{% endif %}"
+    },
+    "inApp": {
+      "body": "{% if payload.recovered %}Федеративная связь восстановлена (active){% else %}Федеративная связь переведена в degraded{% endif %}. Партнёр: {{payload.peer}}. Откройте раздел «Федерация».",
+      "subject": "Состояние федеративной связи изменилось"
+    },
+    "name": "Состояние федеративной связи",
+    "push": {
+      "body": "{% if payload.recovered %}Федеративная связь восстановлена (active){% else %}Федеративная связь переведена в degraded{% endif %}: {{payload.peer}} ({{payload.reasonCode}})",
+      "subject": "Состояние федеративной связи изменилось"
+    }
   }
 }

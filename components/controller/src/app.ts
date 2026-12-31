@@ -41,6 +41,15 @@ for (const prefix of Object.keys(LEGACY_PUBLIC_PREFIXES)) {
 app.use(
   express.json({
     limit: '160mb',
+    verify: (req, _res, buf) => {
+      // Сохраняем исходные байты тела только для маршрутов межузлового протокола
+      // Федерации v4.0: IntercoopAuthGuard сверяет sha256(rawBody) по подписи
+      // без лишнего копирования 160 МБ GraphQL-загрузок.
+      const url = (req as express.Request).originalUrl || req.url || '';
+      if (url.startsWith('/intercoop')) {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      }
+    },
   })
 );
 

@@ -103,6 +103,7 @@ import { OrganizationLookupModule } from './application/organization-lookup/orga
 import { AddressLookupRegistryModule } from './application/address-lookup/address-lookup.registry';
 import { AddressLookupModule } from './application/address-lookup/address-lookup.module';
 import { SignedDocumentsModule } from './application/signed-documents/signed-documents.module';
+import { IntercoopModule } from './application/intercoop/intercoop.module';
 import { MutationLoggingInterceptor } from './application/common/interceptors/mutation-logging.interceptor';
 
 @Module({
@@ -230,6 +231,7 @@ import { MutationLoggingInterceptor } from './application/common/interceptors/mu
     OrganizationLookupModule,
     AddressLookupModule,
     SignedDocumentsModule,
+    IntercoopModule,
   ],
   providers: [
     {

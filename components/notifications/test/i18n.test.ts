@@ -72,6 +72,7 @@ const FROZEN_IDS = [
   'sobranie-nachalos',
   'sobranie-zaversheno',
   'sobytie-bezopasnosti-akkaunta',
+  'sostoyanie-federativnoy-svyazi',
   'sovet-avtorizoval-proekt-spisaniya-skoroporta',
   'sovet-otklonil-proekt-spisaniya-skoroporta',
   'sovet-prinyal-zayavlenie-o-vznose-rid',

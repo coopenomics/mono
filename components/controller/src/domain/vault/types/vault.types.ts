@@ -10,4 +10,8 @@ export enum wifPermissions {
    * разрешении `<coop>@catalog` цепи подсети, каталог сверяет по ней подпись.
    */
   'Catalog' = 'catalog',
+  /**
+   * Ключ межузловой аутентификации Федерации v4.0 (`<coop>@intercoop`, fallback `active`).
+   */
+  'Intercoop' = 'intercoop',
 }

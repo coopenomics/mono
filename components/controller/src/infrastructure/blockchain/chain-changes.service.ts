@@ -6,6 +6,7 @@ import {
   BranchContract,
   DraftContract,
   GatewayContract,
+  IntercoopContract,
   Ledger2Contract,
   MeetContract,
   RegistratorContract,
@@ -109,6 +110,8 @@ const CORE_TABLES: InnerChainChangesTable[] = [
   // Шаблоны документов: редакции платформы (реестр draft) и утверждения совета.
   { code: DraftContract.contractName.production, table: DraftContract.Tables.Drafts.tableName },
   { code: DraftContract.contractName.production, table: DraftContract.Tables.Approvals.tableName },
+  // Федерация v4.0: рёбра связей и он-чейн агрегаты клиринга — совету.
+  { code: IntercoopContract.contractName.production, table: IntercoopContract.Tables.Links.tableName, staff_only: true },
 ];
 
 /**
@@ -173,6 +176,9 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   // Сведения о кооперативе: настройки и статус системы видит каждый пайщик.
   { code: 'core', table: 'settings' },
   { code: 'core', table: 'system_status' },
+  // Федерация v4.0: off-chain обновления проекции связей и сверок — совету.
+  { code: 'core', table: 'intercoop_links', staff_only: true },
+  { code: 'core', table: 'intercoop_reconciliations', staff_only: true },
 ];
 
 /** Роли совета: персонал любого расширения. */

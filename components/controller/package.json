@@ -52,6 +52,7 @@
     "init": "ts-node scripts/init.ts",
     "init:cooperative": "ts-node -r tsconfig-paths/register src/scripts/init-cooperative.ts",
     "permission-history:backfill": "ts-node -r tsconfig-paths/register src/scripts/backfill-permission-history.ts",
+    "intercoop:sign-manifest": "ts-node -r tsconfig-paths/register scripts/sign-intercoop-manifest.ts",
     "typecheck": "tsc --noEmit",
     "docs": "spectaql spectaql-config.yml",
     "generate-client": "node ./scripts/generate-client.cjs",

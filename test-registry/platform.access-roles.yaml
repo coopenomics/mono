@@ -14,7 +14,8 @@ title: Платформа — назначаемые роли приложени
 # innercoop-bridge.module.ts — общий мост портов, в источниках фичи он ради
 # привязки порта назначений ролей. Правки моста, не задевающие роли, случаев
 # здесь не добавляют: 23.10.2026 (487-34) в мост добавлен порт подписок на
-# приложения каталога PROVIDER_APPS_PORT — его ведёт apps.catalog-access.
+# приложения каталога PROVIDER_APPS_PORT — его ведёт apps.catalog-access;
+# 30.12.2026 (99D-5) добавлен порт INTERCOOP_APPS_CATALOG_PORT — его ведёт intercoop.membership-attestation.
 
 # 17.11.2026: резолвер стола бухгалтера (registries.resolver.ts) получил запрос
 # reportsProcessContent — содержание процесса под тем же правом Registry:read,

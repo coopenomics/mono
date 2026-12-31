@@ -646,6 +646,145 @@ export interface GeneratedReports {
   year: number;
 }
 
+export interface IntercoopChangelog {
+  app: string;
+  created_at: Generated<Timestamp>;
+  dto_version: string;
+  entity_key: string;
+  entity_type: string;
+  hop_count: Generated<number>;
+  max_hops: Generated<number>;
+  op: string;
+  origin_chain_id: string;
+  origin_coop: string;
+  origin_seq: Int8;
+  origin_sig: string;
+  payload: Json;
+  payload_hash: string;
+  proof: Json | null;
+  seq: Generated<Int8>;
+}
+
+export interface IntercoopGraphState {
+  announced_at: Timestamp;
+  expires_at: Timestamp;
+  neighbors: Generated<Json>;
+  node_account: string;
+  node_chain_id: string;
+  seq: Generated<Int8>;
+  signature: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface IntercoopHolds {
+  amounts_by_edge: Generated<Json>;
+  app: string;
+  created_at: Generated<Timestamp>;
+  edge_key: string | null;
+  expires_at: Timestamp;
+  fx_quotes: Generated<Json>;
+  hold_id: string;
+  proof_json: Json | null;
+  qty: string;
+  resource_key: string;
+  role: string;
+  route_length: number;
+  route_nodes: Json;
+  status: string;
+  ticket_json: Json | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface IntercoopLedgerEntries {
+  amount: string;
+  app: string;
+  block_num: number | null;
+  created_at: Generated<Timestamp>;
+  direction: string;
+  doc_hash: string;
+  edge_key: string;
+  ledger_chain_hash: string;
+  op_ref: string;
+  reconcile_period_id: string | null;
+  seq: Int8;
+  trx_id: string | null;
+  unit: string;
+}
+
+export interface IntercoopLinks {
+  _created_at: Generated<Timestamp>;
+  _id: Generated<string>;
+  _updated_at: Generated<Timestamp>;
+  block_num: number | null;
+  blockchain_status: Generated<number>;
+  coopname: string;
+  decay_updated_at: Timestamp | null;
+  decayed_clearing_vol: Generated<Int8>;
+  degraded_reason: string | null;
+  edge_key: string;
+  enabled_apps: Generated<Json>;
+  endpoint_url: string | null;
+  inbound_balance: Generated<string>;
+  last_attested_at: Timestamp | null;
+  last_reconcile_at: Timestamp | null;
+  last_reconcile_hash: Generated<string>;
+  ledger_chain_hash: Generated<string>;
+  ledger_seq: Generated<Int8>;
+  link_id: string;
+  manifest_hash: string;
+  manifest_mode: Generated<string>;
+  open_balance_limit: Generated<string>;
+  outbound_balance: Generated<string>;
+  peer_account: string;
+  peer_chain_id: string;
+  peer_org_meta: Json | null;
+  peer_rpc_url: string | null;
+  present: Generated<boolean>;
+  protocol_max: Generated<number>;
+  protocol_min: Generated<number>;
+  status: Generated<string>;
+  unreachable_since: Timestamp | null;
+}
+
+export interface IntercoopManifestCache {
+  expires_at: Timestamp;
+  fetched_at: Generated<Timestamp>;
+  manifest_hash: string;
+  mode: string;
+  payload_json: Json;
+  signature: string | null;
+  signer_public_key: string | null;
+  source_url: string | null;
+  version: number;
+}
+
+export interface IntercoopPeerCursors {
+  app: string;
+  edge_key: string;
+  last_seq: Generated<Int8>;
+  last_sync_at: Timestamp | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface IntercoopReconciliations {
+  created_at: Generated<Timestamp>;
+  edge_key: string;
+  expected_ledger_hash: string;
+  from_seq: Generated<Int8>;
+  id: Generated<string>;
+  inbound_total: Generated<string>;
+  net_amount: Generated<string>;
+  outbound_total: Generated<string>;
+  period_id: string;
+  reconcile_act_hash: string | null;
+  settled_at: Timestamp | null;
+  settlement_reference: string | null;
+  status: string;
+  to_seq: Generated<Int8>;
+  unit: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface InvalidatedEntities {
   created_at: Generated<Timestamp>;
   data: Json;
@@ -1263,6 +1402,14 @@ export interface DB {
   factory_documents: FactoryDocuments;
   factory_records: FactoryRecords;
   generated_reports: GeneratedReports;
+  intercoop_changelog: IntercoopChangelog;
+  intercoop_graph_state: IntercoopGraphState;
+  intercoop_holds: IntercoopHolds;
+  intercoop_ledger_entries: IntercoopLedgerEntries;
+  intercoop_links: IntercoopLinks;
+  intercoop_manifest_cache: IntercoopManifestCache;
+  intercoop_peer_cursors: IntercoopPeerCursors;
+  intercoop_reconciliations: IntercoopReconciliations;
   invalidated_entities: InvalidatedEntities;
   invalidated_entity_versions: InvalidatedEntityVersions;
   ipn: Ipn;
