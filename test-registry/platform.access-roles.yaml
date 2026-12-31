@@ -35,6 +35,9 @@ title: Платформа — назначаемые роли приложени
 # Правка 30.12.2026 (99D-4): в innercoop-bridge.module.ts добавлены привязки
 # INTERCOOP_HOOKS_DISPATCHER и портов Федерации v4.0 (FEDERATION_*_PORT);
 # роли и права ядра не менялись.
+#
+# Правка 31.12.2026 (99D-7): в innercoop-bridge.module.ts подключён реальный адаптер
+# FederationRoutePortAdapter для FEDERATION_ROUTE_PORT; роли и права ядра не менялись.
 
 sources:
   backend:

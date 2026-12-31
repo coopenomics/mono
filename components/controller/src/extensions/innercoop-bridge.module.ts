@@ -77,9 +77,6 @@ import {
   FEDERATION_ROUTE_PORT,
   FEDERATION_SYNC_PORT,
   INTERCOOP_HOOKS_DISPATCHER,
-  IntercoopError,
-  IntercoopErrorCode,
-  type IFederationRoutePort,
 } from '@coopenomics/intercoop';
 import { RedisModule } from '~/infrastructure/redis/redis.module';
 import { RedisService } from '~/infrastructure/redis/redis.service';
@@ -174,6 +171,7 @@ import {
 } from '~/application/intercoop/ports/intercoop-apps-catalog.port';
 import { IntercoopModule } from '~/application/intercoop/intercoop.module';
 import { FederationClearingPortAdapter } from '~/application/intercoop/adapters/federation-clearing.adapter';
+import { FederationRoutePortAdapter } from '~/application/intercoop/adapters/federation-route.adapter';
 import { FederationSyncPortAdapter } from '~/application/intercoop/adapters/federation-sync.adapter';
 import {
   AppPortMatrixRoomMessaging,
@@ -207,17 +205,6 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
  * архитектурное нарушение; если контракта ещё нет — сперва добавить порт
  * в `@coopenomics/innercoop`, потом реализацию/биндинг здесь.
  */
-/** Заглушка метода исходящего порта Федерации до подключения движка ядра (Эпики 4–6). */
-function unavailableFederationMethod(operation: string): () => Promise<never> {
-  return async () => {
-    throw new IntercoopError(
-      IntercoopErrorCode.INTERCOOP_ENGINE_UNAVAILABLE,
-      `Federation engine is not connected (${operation})`,
-      { retryable: false, params: { operation } },
-    );
-  };
-}
-
 @Global()
 @Module({
   imports: [
@@ -678,13 +665,9 @@ function unavailableFederationMethod(operation: string): () => Promise<never> {
       useExisting: FederationSyncPortAdapter,
     },
     {
+      // Исходящий порт маршрутизации и двухфазного резерва Федерации v4.0 (Эпик 5 / 99D-7).
       provide: FEDERATION_ROUTE_PORT,
-      useValue: {
-        reserve: unavailableFederationMethod('federation.route.reserve'),
-        commit: unavailableFederationMethod('federation.route.commit'),
-        release: unavailableFederationMethod('federation.route.release'),
-        sendCommand: unavailableFederationMethod('federation.route.sendCommand'),
-      } satisfies IFederationRoutePort,
+      useExisting: FederationRoutePortAdapter,
     },
     {
       // Исходящий порт клиринга и расчётов Федерации v4.0 (Эпик 6 / 99D-8).

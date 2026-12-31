@@ -1,0 +1,137 @@
+feature: intercoop.two-phase-reserve
+title: Двухфазный каскадный резерв (HoldTicket), адресные команды и DoS-защита
+
+# Эпик 5 (99D-7): контроллер POST /intercoop/route/{reserve,commit,release,compensate,command},
+# сервис TwoPhaseReserveService (Reserve → HoldTicket с цепочкой подписей узлов, TTL 10 мин,
+# safety_margin 30 с, временное резервирование лимита сальдо, автоперебор маршрута FR20,
+# Commit с автоподписью Заявления 1110 через DocumentBundleService.countersignAsCoop,
+# onRoute('transitCommit') и onRoute('commit'), cron очистки просроченных резервов каждые 30 с,
+# компенсация вперёд при INTERCOOP_HOLD_EXPIRED + NOTIFICATION_PORT, sendCommand с подписанным ответом),
+# sliding-window Redis DoS-защита (60/мин, 50 активных, 5/10 мин → degraded), адаптер FEDERATION_ROUTE_PORT.
+
+sources:
+  backend:
+    - components/controller/src/application/intercoop/controllers/intercoop-route.controller.ts
+    - components/controller/src/application/intercoop/services/two-phase-reserve.service.ts
+    - components/controller/src/application/intercoop/adapters/federation-route.adapter.ts
+    - components/controller/src/infrastructure/intercoop/redis/intercoop-redis.stores.ts
+
+cases:
+  - id: intercoop.reserve.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Успешный 3-узловой каскад A → C → B: Reserve с бюджетом 700 мс/переход → HoldTicket
+      (цепочка подписей 3 узлов, amounts_by_edge, fx_quotes) → Commit с автоподписью Заявления 1110,
+      onRoute('transitCommit') на C и onRoute('commit') на B.
+    expect: >
+      HoldTicket подписан всеми тремя узлами, countersignAsCoop вызывается для Заявления 1110,
+      транзитный proof передаётся на целевой узел, записи intercoop_holds переходят в COMMITTED.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная проверка между узлами в Эпике 9 (99D-11)"
+
+  - id: intercoop.reserve.break.01
+    level: backend
+    kind: break
+    scenario: >
+      Конкурентная гонка на остаток 1 (INTERCOOP_RESOURCE_UNAVAILABLE) и немедленный откат
+      промежуточных резервов на транзитном узле и инициаторе.
+    expect: >
+      Ровно одна заявка получает HoldTicket, вторая получает INTERCOOP_RESOURCE_UNAVAILABLE,
+      временные записи проигравшей заявки немедленно удаляются на всех узлах.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "нагрузочный тест 20 параллельных заявок на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.reserve.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Автоперебор альтернативного маршрута графа (FR20) при отказе основного ребра по лимиту
+      открытого сальдо (INTERCOOP_EDGE_LIMIT_EXCEEDED) или сетевому таймауту.
+    expect: >
+      Промежуточные резервы на отклонённой ветке снимаются (включая best-effort release при таймауте),
+      инициатор автоматически резервирует через альтернативный маршрут A → C2 → B.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.reserve.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Идемпотентность повторных Reserve, Commit, Release и Compensate по hold_id и защита
+      уже зафиксированного резерва от Release.
+    expect: >
+      Повторный Reserve возвращает сохранённый HoldTicket, повторный Commit возвращает сохранённый
+      результат без повторного countersignAsCoop/хука, Release на COMMITTED отклоняется INTERCOOP_HOLD_ALREADY_FINALIZED.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.reserve.side.03
+    level: backend
+    kind: side
+    scenario: >
+      Очистка просроченных HoldTicket по TTL (cron каждые 30 с) и компенсация вперёд при
+      INTERCOOP_HOLD_EXPIRED или попадании в safety_margin 30 с после локальной фиксации.
+    expect: >
+      Cron переводит просроченные записи в EXPIRED и вызывает onRoute('release'), при INTERCOOP_HOLD_EXPIRED
+      запускается onRoute('compensate') на инициаторе и транзите с уведомлением пайщика через NOTIFICATION_PORT.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.command.happy.01
+    level: backend
+    kind: happy
+    scenario: >
+      Адресная предметная команда sendCommand ↔ onRoute('command') по 3-узловому маршруту
+      с криптографической проверкой подписи ответа целевого узла.
+    expect: >
+      Ответ целевого узла подписан его ключом (_signature) и принимается инициатором;
+      подменённый ответ отклоняется INTERCOOP_INVALID_SIGNATURE.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.reserve.side.04
+    level: backend
+    kind: side
+    scenario: >
+      Защита границ резерва: сосед не может отменить инициаторский резерв или подменить маршрут Commit,
+      зафиксированный HoldTicket нельзя компенсировать, ошибка валидации не оставляет висящий резерв,
+      идемпотентный параллельный Reserve того же hold_id возвращает тот же HoldTicket, подмена подписей
+      или fx_quotes в HoldTicket и неподтверждённый ответ Commit отклоняются, ретрай Commit не дублирует
+      подпись 1110, таймаут onRoute('reserve') шлёт release, а fallback после каскадного отката сохраняет hold_id.
+    expect: >
+      Входящие Release/Commit/Compensate проверяют роль, совпадение сохранённого маршрута и предыдущий
+      узел маршрута; Committed отклоняет компенсацию INTERCOOP_HOLD_ALREADY_FINALIZED, подмена подписей/fx_quotes
+      и committed=false отклоняются, повторный Commit переиспользует statement_1110, таймаут хука освобождает
+      ресурс, а каскадный откат Фазы 1 очищает запись для повторного маршрута с тем же hold_id.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "сквозная защита маршрута проверяется на стенде three-coop в Эпике 9 (99D-11)"
+
+  - id: intercoop.dos.break.01
+    level: backend
+    kind: break
+    scenario: >
+      DoS-защита Reserve в Redis (60 запросов/мин sliding-window, 50 активных HoldTicket на ребро,
+      5 превышений за скользящие 10 мин → автоперевод ребра в degraded) и бюджет 500 мс + .strict() + ПДн.
+    expect: >
+      Превышение возвращает 429 INTERCOOP_RATE_LIMIT_EXCEEDED, на 5-м нарушении за 10 мин вызывается
+      markLinkDegraded с уведомлением председателя; медленный onRoute('reserve') > 500 мс отклоняется
+      INTERCOOP_HOOK_TIMEOUT, лишние поля и анкетные ПДн отклоняются до обработки.
+    test: components/controller/tests/unit/intercoop/two-phase-reserve.service.test.ts
+    status: written
+    external: unreachable
+    external_reason: "нагрузочная проверка на стенде three-coop в Эпике 9 (99D-11)"

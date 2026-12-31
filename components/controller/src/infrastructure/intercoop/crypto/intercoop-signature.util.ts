@@ -4,7 +4,10 @@ import {
   canonicalJcs,
   IntercoopError,
   IntercoopErrorCode,
+  type HoldSignature,
+  type HoldTicket,
   type IntercoopChangeOp,
+  type IntercoopNodeRef,
   type LinkStateAnnouncement,
 } from '@coopenomics/intercoop';
 
@@ -398,5 +401,127 @@ export function signLinkStateAnnouncement(
   return {
     ...announcement,
     sig,
+  };
+}
+
+/**
+ * Формирует каноническую JCS-строку неизменяемых условий `HoldTicket` (без массива
+ * подписей `signatures`) для формирования и проверки цепочки подписей узлов маршрута (FR21).
+ */
+export function buildHoldTicketJcs(ticket: Omit<HoldTicket, 'signatures'>): string {
+  return canonicalJcs({
+    amounts_by_edge: ticket.amounts_by_edge.map((item) => ({
+      amount: item.amount,
+      edge: item.edge.toLowerCase(),
+      unit: item.unit.toUpperCase(),
+    })),
+    app: ticket.app.toLowerCase(),
+    expires_at: ticket.expires_at,
+    fx_quotes: ticket.fx_quotes.map((quote) => ({
+      from_unit: quote.from_unit.toUpperCase(),
+      oracle_source: quote.oracle_source,
+      quoted_at: quote.quoted_at,
+      rate: quote.rate,
+      ...(quote.signature ? { signature: quote.signature } : {}),
+      to_unit: quote.to_unit.toUpperCase(),
+      valid_until: quote.valid_until,
+    })),
+    hold_id: ticket.hold_id,
+    qty: ticket.qty,
+    resource_key: ticket.resource_key,
+    route_length: ticket.route_length,
+    route_nodes: ticket.route_nodes.map((node) => ({
+      account: node.account.toLowerCase(),
+      chain_id: node.chain_id.toLowerCase(),
+    })),
+  });
+}
+
+/**
+ * Формирует каноническое подписываемое сообщение узла `(chainId, account)` для `HoldTicket`:
+ * криптографически связывает `ticket_hash`, личность узла и отметку времени `signed_at`.
+ */
+export function buildHoldTicketSignatureMessage(
+  ticket: Omit<HoldTicket, 'signatures'>,
+  chainId: string,
+  account: string,
+  signedAt: string,
+): string {
+  return canonicalJcs({
+    account: account.toLowerCase(),
+    chain_id: chainId.toLowerCase(),
+    signed_at: signedAt,
+    ticket_hash: fastSha256Hex(buildHoldTicketJcs(ticket)),
+  });
+}
+
+/** Подписывает `HoldTicket` ключом текущего узла и возвращает запись `HoldSignature`. */
+export function signHoldTicket(
+  ticket: Omit<HoldTicket, 'signatures'>,
+  params: { chainId: string; account: string; wif: string; signedAt?: string },
+): HoldSignature {
+  const signedAt = params.signedAt ?? new Date().toISOString();
+  const chainId = params.chainId.toLowerCase();
+  const account = params.account.toLowerCase();
+  const message = buildHoldTicketSignatureMessage(ticket, chainId, account, signedAt);
+  return {
+    chain_id: chainId,
+    account,
+    signature: signIntercoopDigest(fastSha256Hex(message), params.wif),
+    signed_at: signedAt,
+  };
+}
+
+/**
+ * Формирует каноническое подписываемое сообщение ответа адресной команды
+ * `POST /intercoop/route/command` (`FR25`).
+ */
+export function buildCommandResponseSignatureMessage(params: {
+  command_id: string;
+  app: string;
+  accepted: boolean;
+  target: IntercoopNodeRef;
+  data: Record<string, unknown>;
+  signed_at: string;
+}): string {
+  return canonicalJcs({
+    accepted: params.accepted,
+    app: params.app.toLowerCase(),
+    command_id: params.command_id,
+    data: params.data,
+    signed_at: params.signed_at,
+    target: {
+      account: params.target.account.toLowerCase(),
+      chain_id: params.target.chain_id.toLowerCase(),
+    },
+  });
+}
+
+/** Подписывает ответ адресной предметной команды ключом целевого кооператива (`FR25`). */
+export function signCommandResponse(params: {
+  command_id: string;
+  app: string;
+  accepted: boolean;
+  target: IntercoopNodeRef;
+  data: Record<string, unknown>;
+  wif: string;
+  signedAt?: string;
+}): HoldSignature {
+  const signedAt = params.signedAt ?? new Date().toISOString();
+  const chainId = params.target.chain_id.toLowerCase();
+  const account = params.target.account.toLowerCase();
+  const message = buildCommandResponseSignatureMessage({
+    command_id: params.command_id,
+    app: params.app,
+    accepted: params.accepted,
+    target: { chain_id: chainId, account },
+    data: params.data,
+    signed_at: signedAt,
+  });
+  return {
+    chain_id: chainId,
+    account,
+    signature: signIntercoopDigest(fastSha256Hex(message), params.wif),
+    signed_at: signedAt,
   };
 }

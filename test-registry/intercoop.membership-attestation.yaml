@@ -6,6 +6,10 @@ title: Ядро контроллера Федерации v4.0 — БД, кри�
 # аутентификация без общих секретов (IntercoopAuthGuard), read-only клиент
 # MultiChainReadClient, локальная проверка манифеста CompatibilityManifestService,
 # discovery /.well-known и управление жизненным циклом связи.
+#
+# Правка 31.12.2026 (99D-7): в intercoop-storage.repositories.ts и intercoop-redis.stores.ts
+# добавлены методы двухфазного резерва и sliding-window DoS-лимита; аутентификация и
+# аттестация не менялись, новые случаи ведёт test-registry/intercoop.two-phase-reserve.yaml.
 
 sources:
   backend:

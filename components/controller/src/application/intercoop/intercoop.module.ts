@@ -39,11 +39,13 @@ import { IntercoopLinkDeltaMapper } from '~/infrastructure/intercoop/sync/interc
 import { IntercoopLinkSyncService } from '~/infrastructure/intercoop/sync/intercoop-link-sync.service';
 import { IntercoopLedgerActionIndexer } from '~/infrastructure/intercoop/sync/intercoop-ledger-action.indexer';
 import { FederationClearingPortAdapter } from './adapters/federation-clearing.adapter';
+import { FederationRoutePortAdapter } from './adapters/federation-route.adapter';
 import { FederationSyncPortAdapter } from './adapters/federation-sync.adapter';
 import { IntercoopClearingController } from './controllers/intercoop-clearing.controller';
 import { IntercoopDocumentsController } from './controllers/intercoop-documents.controller';
 import { IntercoopLinkController } from './controllers/intercoop-link.controller';
 import { IntercoopPublicController } from './controllers/intercoop-public.controller';
+import { IntercoopRouteController } from './controllers/intercoop-route.controller';
 import { IntercoopSyncController } from './controllers/intercoop-sync.controller';
 import { WellKnownController } from './controllers/well-known.controller';
 import { IntercoopAuthGuard } from './guards/intercoop-auth.guard';
@@ -55,6 +57,7 @@ import { DocumentBundleService } from './services/document-bundle.service';
 import { GraphRouterService } from './services/graph-router.service';
 import { IntercoopLinkService } from './services/intercoop-link.service';
 import { PeerConsumerService } from './services/peer-consumer.service';
+import { TwoPhaseReserveService } from './services/two-phase-reserve.service';
 
 /**
  * Корневой модуль движка Федерации цифровых кооперативов v4.0 в ядре контроллера.
@@ -75,6 +78,7 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     IntercoopPublicController,
     IntercoopDocumentsController,
     IntercoopLinkController,
+    IntercoopRouteController,
     IntercoopSyncController,
     IntercoopClearingController,
   ],
@@ -108,7 +112,9 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     PeerConsumerService,
     DocumentBundleService,
     ClearingReconciliationService,
+    TwoPhaseReserveService,
     FederationSyncPortAdapter,
+    FederationRoutePortAdapter,
     FederationClearingPortAdapter,
   ],
   exports: [
@@ -137,7 +143,9 @@ import { PeerConsumerService } from './services/peer-consumer.service';
     PeerConsumerService,
     DocumentBundleService,
     ClearingReconciliationService,
+    TwoPhaseReserveService,
     FederationSyncPortAdapter,
+    FederationRoutePortAdapter,
     FederationClearingPortAdapter,
   ],
 })
