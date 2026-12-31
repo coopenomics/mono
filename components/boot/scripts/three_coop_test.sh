@@ -164,7 +164,7 @@ write_node_envs() {
       COOP_DOMAIN_DB_DATABASE: "coop_domain_db",
       REDIS_HOST: "monoredis",
       REDIS_PORT: "6379",
-      MINIO_ENDPOINT: "",
+      MINIO_ENDPOINT: "http://minio:9000",
       ORCHESTRATOR_URL: "http://orchestrator:4000",
       APPS_DEV_MODE: "true",
       AUTO_MIGRATE: "false",
@@ -286,8 +286,8 @@ cmd_up() {
   cmd_down || true
   prepare_dirs_and_configs
 
-  echo "▸ Поднимаем 2 независимые подсети COOPOS, 3 БД, 3 Redis и traffic-tap..."
-  tc_compose up -d node-subnet1 node-subnet2 coopa-pg coopc-pg coopb-pg coopa-redis coopc-redis coopb-redis traffic-tap
+  echo "▸ Поднимаем 2 независимые подсети COOPOS, 3 БД, 3 Redis, MinIO и traffic-tap..."
+  tc_compose up -d node-subnet1 node-subnet2 coopa-pg coopc-pg coopb-pg coopa-redis coopc-redis coopb-redis minio traffic-tap
 
   wait_for "node-subnet1" 90 2 curl -sf "http://127.0.0.1:18881/v1/chain/get_info"
   wait_for "node-subnet2" 90 2 curl -sf "http://127.0.0.1:18882/v1/chain/get_info"

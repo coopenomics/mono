@@ -51,6 +51,21 @@ services:
       coopb_net:
         aliases: [node]
 
+  # ── S3-хранилище файлов (один инстанс с разными бакетами coop-coopa/coopc/coopb) ──
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    networks:
+      coopa_net:
+        aliases: [minio]
+      coopc_net:
+        aliases: [minio]
+      coopb_net:
+        aliases: [minio]
+
   # ── Прокси перехвата межузлового трафика (NFR10) + зеркало манифеста ───────
   traffic-tap:
     image: coopback
