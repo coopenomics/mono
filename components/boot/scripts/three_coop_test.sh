@@ -161,7 +161,7 @@ write_node_envs() {
       COOP_DOMAIN_DB_USERNAME: "postgres",
       COOP_DOMAIN_DB_PASSWORD: process.argv[8],
       COOP_DOMAIN_DB_PASSWORD_FILE: "",
-      COOP_DOMAIN_DB_DATABASE: process.argv[1],
+      COOP_DOMAIN_DB_DATABASE: "coop_domain_db",
       REDIS_HOST: "monoredis",
       REDIS_PORT: "6379",
       MINIO_ENDPOINT: "",
@@ -297,6 +297,8 @@ cmd_up() {
   for entry in "coopa:15501" "coopc:15502" "coopb:15503"; do
     IFS=: read -r db port <<< "$entry"
     wait_for "postgres $db ($port)" 60 2 docker exec "${COMPOSE_PROJECT}-${db}-pg-1" pg_isready -U postgres -d "$db"
+    docker exec "${COMPOSE_PROJECT}-${db}-pg-1" psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'coop_domain_db'" | grep -q 1 \
+      || docker exec "${COMPOSE_PROJECT}-${db}-pg-1" psql -U postgres -c "CREATE DATABASE coop_domain_db;"
     echo "▸ SQL-миграции схемы контроллера для $db..."
     local vapid
     vapid="$(cd components/controller && node -e "const k=require('web-push').generateVAPIDKeys(); console.log(k.publicKey + ' ' + k.privateKey)")"
@@ -313,7 +315,7 @@ cmd_up() {
       COOP_DOMAIN_DB_USERNAME=postgres \
       COOP_DOMAIN_DB_PASSWORD="$PG_PASSWORD" \
       COOP_DOMAIN_DB_PASSWORD_FILE="" \
-      COOP_DOMAIN_DB_DATABASE="$db" \
+      COOP_DOMAIN_DB_DATABASE="coop_domain_db" \
       VAPID_PUBLIC_KEY="${vapid%% *}" \
       VAPID_PRIVATE_KEY="${vapid##* }" \
       pnpm run migrate:schema
