@@ -12,6 +12,7 @@ import { AppsCatalogProxyModule } from './apps-catalog-proxy/apps-catalog-proxy.
 import { AppsExtensionModule } from './apps-catalog-proxy/apps-extension.module';
 import { ExpensesExtensionModule } from './expenses/expenses-extension.module';
 import { AiAssistantExtensionModule } from './ai-assistant/ai-assistant-extension.module';
+import { FederationExtensionModule } from './federation/federation-extension.module';
 import { EXTENSION_AI_PLAYBOOKS } from './ai-playbooks.registry';
 
 @Module({})
@@ -34,6 +35,7 @@ export class ExtensionsModule {
         AppsCatalogProxyModule,
         AppsExtensionModule,
         ExpensesExtensionModule,
+        FederationExtensionModule,
         AiAssistantExtensionModule.forRoot(EXTENSION_AI_PLAYBOOKS),
       ],
       providers: [],
@@ -52,6 +54,7 @@ export class ExtensionsModule {
         AppsCatalogProxyModule,
         AppsExtensionModule,
         ExpensesExtensionModule,
+        FederationExtensionModule,
         AiAssistantExtensionModule,
       ],
     };

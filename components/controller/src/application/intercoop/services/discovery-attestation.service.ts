@@ -38,6 +38,10 @@ import {
   type IIntercoopAppsCatalogPort,
 } from '../ports/intercoop-apps-catalog.port';
 import { CompatibilityManifestService } from './compatibility-manifest.service';
+import {
+  IntercoopMetricsService,
+  IntercoopVerifyFailureKind,
+} from './intercoop-metrics.service';
 
 export interface MutualMembershipCheckResult {
   peerIsMemberLocally: boolean;
@@ -93,6 +97,9 @@ export class DiscoveryAttestationService {
     @Optional()
     @Inject(INTERCOOP_RECONCILIATION_REPOSITORY)
     private readonly reconciliationRepo: IntercoopReconciliationRepository | null = null,
+    @Optional()
+    @Inject(IntercoopMetricsService)
+    private readonly metrics: IntercoopMetricsService | null = null,
   ) {
     this.logger.setContext(DiscoveryAttestationService.name);
   }
@@ -690,6 +697,12 @@ export class DiscoveryAttestationService {
   ): Promise<LinkHealthEvaluationResult> {
     const edgeKey = String(link.edge_key).toLowerCase();
     const previousStatus = link.status;
+    this.metrics?.recordVerifyFailure(
+      link.peer_account ?? edgeKey,
+      IntercoopVerifyFailureKind.ATTESTATION,
+      reasonCode,
+      { edge_key: edgeKey },
+    );
     await this.linkRepo.updateOffchainMeta(edgeKey, {
       degraded_reason: reasonCode,
       last_attested_at: new Date(nowMs),

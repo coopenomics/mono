@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_RIGHTS, RightsGuard, type AppRights } from '@coopenomics/extension-kit';
 import { VaultDomainModule } from '~/domain/vault/vault-domain.module';
 import { RedisModule } from '~/infrastructure/redis/redis.module';
 import {
@@ -49,6 +50,8 @@ import { IntercoopRouteController } from './controllers/intercoop-route.controll
 import { IntercoopSyncController } from './controllers/intercoop-sync.controller';
 import { WellKnownController } from './controllers/well-known.controller';
 import { IntercoopAuthGuard } from './guards/intercoop-auth.guard';
+import { FEDERATION_RIGHTS_PORT } from './ports/federation-rights.port';
+import { FederationResolver } from './resolvers/federation.resolver';
 import { ChangelogOutboxService } from './services/changelog-outbox.service';
 import { ClearingReconciliationService } from './services/clearing-reconciliation.service';
 import { CompatibilityManifestService } from './services/compatibility-manifest.service';
@@ -56,6 +59,7 @@ import { DiscoveryAttestationService } from './services/discovery-attestation.se
 import { DocumentBundleService } from './services/document-bundle.service';
 import { GraphRouterService } from './services/graph-router.service';
 import { IntercoopLinkService } from './services/intercoop-link.service';
+import { IntercoopMetricsService } from './services/intercoop-metrics.service';
 import { PeerConsumerService } from './services/peer-consumer.service';
 import { TwoPhaseReserveService } from './services/two-phase-reserve.service';
 
@@ -113,9 +117,17 @@ import { TwoPhaseReserveService } from './services/two-phase-reserve.service';
     DocumentBundleService,
     ClearingReconciliationService,
     TwoPhaseReserveService,
+    IntercoopMetricsService,
     FederationSyncPortAdapter,
     FederationRoutePortAdapter,
     FederationClearingPortAdapter,
+    {
+      provide: APP_RIGHTS,
+      inject: [FEDERATION_RIGHTS_PORT],
+      useFactory: (rights: AppRights) => rights,
+    },
+    RightsGuard,
+    FederationResolver,
   ],
   exports: [
     INTERCOOP_LINK_REPOSITORY,
@@ -144,6 +156,7 @@ import { TwoPhaseReserveService } from './services/two-phase-reserve.service';
     DocumentBundleService,
     ClearingReconciliationService,
     TwoPhaseReserveService,
+    IntercoopMetricsService,
     FederationSyncPortAdapter,
     FederationRoutePortAdapter,
     FederationClearingPortAdapter,

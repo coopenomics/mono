@@ -85,6 +85,10 @@ import {
 } from '~/infrastructure/intercoop/math/intercoop-clearing-math.util';
 import type { AuthenticatedIntercoopPeer } from '../guards/intercoop-auth.guard';
 import { DocumentBundleService } from './document-bundle.service';
+import {
+  IntercoopMetricsService,
+  IntercoopVerifyFailureKind,
+} from './intercoop-metrics.service';
 
 export type ClearingConfirmResponse = z.infer<typeof clearingConfirmResponseSchema>;
 export type ClearingReconcileResponse = z.infer<typeof clearingReconcileResponseSchema>;
@@ -219,6 +223,9 @@ export class ClearingReconciliationService {
     @Optional()
     @Inject(IntercoopPeerSignatureVerifier)
     private readonly peerSignatureVerifier: IntercoopPeerSignatureVerifier | null = null,
+    @Optional()
+    @Inject(IntercoopMetricsService)
+    private readonly metrics: IntercoopMetricsService | null = null,
   ) {
     this.logger.setContext(ClearingReconciliationService.name);
   }
@@ -1703,6 +1710,12 @@ export class ClearingReconciliationService {
     await this.linkRepo.updateOffchainMeta(edgeKey, {
       degraded_reason: IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
     });
+    this.metrics?.recordVerifyFailure(
+      link.peer_account ?? edgeKey,
+      IntercoopVerifyFailureKind.LEDGER_HASH,
+      IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH,
+      { edge_key: edgeKey, seq: seq.toString() },
+    );
 
     if (link.status === IntercoopLinkStatus.ACTIVE) {
       await this.tryMarkDegradedOnChain(link, IntercoopErrorCode.INTERCOOP_LEDGER_HASH_MISMATCH);

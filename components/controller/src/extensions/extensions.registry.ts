@@ -12,6 +12,9 @@ import { ChairmanExtensionModule, ChairmanExtension, Schema as ChairmanSchema } 
 import { ParticipantExtensionModule } from './participant/participant-extension.module';
 import { Schema as ParticipantSchema } from './participant/types';
 import { ReportsExtensionModule } from './reports/reports-extension.module';
+import { FederationExtensionModule } from './federation/federation-extension.module';
+import { FederationExtension, Schema as FederationSchema } from './federation/federation.extension';
+import { federationPorts } from './federation/federation.ports';
 
 import { chairmanDatabaseMigrations } from './chairman/chairman.database-migrations';
 import { expensesDatabaseMigrations } from './expenses/expenses.database-migrations';
@@ -433,6 +436,36 @@ export const AppRegistry: INamedExtension = {
   // «Стол образования» (edubridge) вынесен из ядра в приложение каталога
   // @voskhod/edubridge (487-44): свой контейнер, своя база, три стола в
   // изолированной рамке. Встроенного расширения больше нет.
+  federation: {
+    is_internal: true,
+    availability: ExtensionAvailability.EVERYWHERE,
+    desktops: [
+      {
+        name: 'federation',
+        title: t('app.extensionsRegistry.federation.windowTitle'),
+        icon: 'hub',
+      },
+    ],
+    title: t('app.extensionsRegistry.federation.title'),
+    description: t('app.extensionsRegistry.federation.description'),
+    image: 'https://i.ibb.co/HRW1nFY/Chat-GPT-Image-10-2025-20-40-57.png',
+    class: FederationExtensionModule,
+    extensionClass: FederationExtension,
+    // Без defaults: председатель устанавливает приложение «Федерация» вручную
+    // из каталога «Приложения» (FR1).
+    ports: federationPorts,
+    schema: FederationSchema,
+    tags: [
+      t('app.extensionsRegistry.federation.tagDesk'),
+      t('app.extensionsRegistry.federation.tagFederation'),
+      t('app.extensionsRegistry.federation.tagClearing'),
+    ],
+    readme: getReadmeContent('./federation'),
+    instructions: getInstructionsContent('./federation'),
+    get is_desktop() {
+      return !!this.desktops && this.desktops.length > 0;
+    },
+  },
 };
 
 /**

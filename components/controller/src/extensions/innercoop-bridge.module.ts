@@ -169,7 +169,10 @@ import {
   INTERCOOP_APPS_CATALOG_PORT,
   type IIntercoopAppsCatalogPort,
 } from '~/application/intercoop/ports/intercoop-apps-catalog.port';
+import { FEDERATION_RIGHTS_PORT } from '~/application/intercoop/ports/federation-rights.port';
 import { IntercoopModule } from '~/application/intercoop/intercoop.module';
+import { FederationExtensionModule } from './federation/federation-extension.module';
+import { FederationRights } from './federation/application/access/federation-rights';
 import { FederationClearingPortAdapter } from '~/application/intercoop/adapters/federation-clearing.adapter';
 import { FederationRoutePortAdapter } from '~/application/intercoop/adapters/federation-route.adapter';
 import { FederationSyncPortAdapter } from '~/application/intercoop/adapters/federation-sync.adapter';
@@ -248,6 +251,8 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     AuthV2Module,
     // Движок федерации (Эпик 4 / 99D-6): даёт реальный адаптер FEDERATION_SYNC_PORT без forwardRef.
     IntercoopModule,
+    // Встроенное приложение «Федерация» (Эпик 8 / 99D-10): даёт матрицу прав FederationRights.
+    FederationExtensionModule,
   ],
   providers: [
     CooperativeVarsInnercoopAdapter,
@@ -674,6 +679,11 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
       provide: FEDERATION_CLEARING_PORT,
       useExisting: FederationClearingPortAdapter,
     },
+    {
+      // Матрица прав приложения «Федерация» для FederationResolver без прямого импорта расширения.
+      provide: FEDERATION_RIGHTS_PORT,
+      useExisting: FederationRights,
+    },
   ],
   exports: [
     INTERCOOP_APPS_CATALOG_PORT,
@@ -681,6 +691,7 @@ import { ProcessRegistryDomainModule } from '~/domain/process-registry/process-r
     FEDERATION_SYNC_PORT,
     FEDERATION_ROUTE_PORT,
     FEDERATION_CLEARING_PORT,
+    FEDERATION_RIGHTS_PORT,
     PROJECT_COMMUNICATION_ARTIFACTS_PORT,
     SOVIET_ROBOT_PORT,
     MATRIX_ROOM_MESSAGING_PORT,

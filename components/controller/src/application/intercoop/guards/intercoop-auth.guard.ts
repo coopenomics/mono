@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
 import type { Request } from 'express';
 import {
   edgeKeyOf,
@@ -26,6 +26,10 @@ import {
   PermissionKeyCache,
 } from '~/infrastructure/intercoop/redis/intercoop-redis.stores';
 import { MultiChainReadClient } from '~/infrastructure/intercoop/rpc/multi-chain-read.client';
+import {
+  IntercoopMetricsService,
+  IntercoopVerifyFailureKind,
+} from '../services/intercoop-metrics.service';
 
 /** Аутентифицированный узел-партнёр, прикрепляемый гвардом к HTTP-запросу. */
 export interface AuthenticatedIntercoopPeer {
@@ -109,6 +113,9 @@ export class IntercoopAuthGuard implements CanActivate {
     private readonly keyCache: PermissionKeyCache,
     private readonly replayStore: IntercoopReplayStore,
     @Inject(INTERCOOP_LINK_REPOSITORY) private readonly linkRepository: IntercoopLinkRepository,
+    @Optional()
+    @Inject(IntercoopMetricsService)
+    private readonly metrics: IntercoopMetricsService | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -147,6 +154,11 @@ export class IntercoopAuthGuard implements CanActivate {
       body: request.body,
     });
     if (!matchedKey) {
+      this.metrics?.recordVerifyFailure(
+        `${parsed.account}@${parsed.chainId.slice(0, 8)}`,
+        IntercoopVerifyFailureKind.AUTH_SIGNATURE,
+        IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
+      );
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_INVALID_SIGNATURE,
         `Signature verification failed for ${parsed.chainId}:${parsed.account}`,
@@ -169,6 +181,11 @@ export class IntercoopAuthGuard implements CanActivate {
       replayTtlSec,
     );
     if (!claimed) {
+      this.metrics?.recordVerifyFailure(
+        `${parsed.account}@${parsed.chainId.slice(0, 8)}`,
+        IntercoopVerifyFailureKind.REPLAY,
+        IntercoopErrorCode.INTERCOOP_REPLAY_DETECTED,
+      );
       throw new IntercoopError(
         IntercoopErrorCode.INTERCOOP_REPLAY_DETECTED,
         'Duplicate signed request detected (replay protection)',

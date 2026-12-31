@@ -176,8 +176,11 @@ const CORE_LOCAL_TABLES: InnerChainChangesTable[] = [
   // Сведения о кооперативе: настройки и статус системы видит каждый пайщик.
   { code: 'core', table: 'settings' },
   { code: 'core', table: 'system_status' },
-  // Федерация v4.0: off-chain обновления проекции связей и сверок — совету.
+  // Федерация v4.0: off-chain обновления проекции связей, графа, книги, резервов и сверок — совету.
   { code: 'core', table: 'intercoop_links', staff_only: true },
+  { code: 'core', table: 'intercoop_graph_state', staff_only: true },
+  { code: 'core', table: 'intercoop_ledger_entries', staff_only: true },
+  { code: 'core', table: 'intercoop_holds', staff_only: true },
   { code: 'core', table: 'intercoop_reconciliations', staff_only: true },
 ];
 
