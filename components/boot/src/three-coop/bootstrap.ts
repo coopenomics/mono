@@ -29,6 +29,7 @@ import { fakeDocument, signedDocument } from '../tests/shared/fakeDocument'
 import { walletDraftId, walletProgramId } from '../tests/capital/consts'
 import { subscriberIdentity } from '../subscriber-identity'
 import type { Account, Contract } from '../types'
+import { buildSignedManifest } from './manifest-builder'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const STATE_DIR = path.join(ROOT_DIR, '.three-coop')
@@ -123,21 +124,6 @@ const COOPS: CoopSpec[] = [
   },
 ]
 
-/** Каноническая JCS-сериализация (RFC 8785) для JSON-объектов с детерминированной сортировкой ключей. */
-function canonicalJcs(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value)
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(item => canonicalJcs(item)).join(',')}]`
-  }
-  const obj = value as Record<string, unknown>
-  const keys = Object.keys(obj)
-    .filter(k => obj[k] !== undefined)
-    .sort()
-  return `{${keys.map(k => `${JSON.stringify(k)}:${canonicalJcs(obj[k])}`).join(',')}}`
-}
-
 function encryptVaultWif(wif: string): string {
   const key = crypto.createHash('sha256').update(SERVER_SECRET).digest()
   const iv = crypto.randomBytes(16)
@@ -145,10 +131,6 @@ function encryptVaultWif(wif: string): string {
   let encrypted = cipher.update(wif, 'utf8', 'hex')
   encrypted += cipher.final('hex')
   return `${iv.toString('hex')}:${encrypted}`
-}
-
-function sha256Hex(input: string | Buffer): string {
-  return crypto.createHash('sha256').update(input).digest('hex')
 }
 
 function parseNetwork(url: string) {
@@ -533,24 +515,30 @@ async function seedCoopPostgres(spec: CoopSpec): Promise<void> {
     deleted: false,
     block_num: 1,
   } as any)
-  // Сохраняем карточку председателя (требуется некоторым запросам профиля)
-  await generator.save('individual', {
-    username: spec.chairman,
-    first_name: 'Иван',
-    last_name: 'Иванов',
-    middle_name: 'Иванович',
-    birthdate: '1990/04/01',
-    phone: '+79000000001',
-    email: spec.chairmanEmail,
-    full_address: 'г. Москва, ул. Тестовая, д. 1',
-    passport: {
-      series: 7122,
-      number: 112233,
-      issued_by: 'отделом УФМС по г. Москва',
-      issued_at: '2010/05/10',
-      code: '111-232',
-    },
-  } as any)
+  // Сохраняем карточки пользователей (требуются запросам профиля и уведомлениям)
+  for (const [username, email, phoneSuffix] of [
+    [spec.chairman, spec.chairmanEmail, '1'],
+    [spec.accountant, spec.accountantEmail, '2'],
+    [spec.member, spec.memberEmail, '3'],
+  ] as const) {
+    await generator.save('individual', {
+      username,
+      first_name: 'Иван',
+      last_name: 'Иванов',
+      middle_name: 'Иванович',
+      birthdate: '1990/04/01',
+      phone: `+7900000000${phoneSuffix}`,
+      email,
+      full_address: 'г. Москва, ул. Тестовая, д. 1',
+      passport: {
+        series: 7122,
+        number: 112233,
+        issued_by: 'отделом УФМС по г. Москва',
+        issued_at: '2010/05/10',
+        code: '111-232',
+      },
+    } as any)
+  }
   console.log(`✓ PostgreSQL ${spec.coopname} (порт ${spec.pgPort}) засеян`)
 }
 
@@ -561,59 +549,6 @@ async function fetchCodeHash(rpcUrl: string, accountName: string): Promise<strin
     throw new Error(`Invalid code_hash for ${accountName} on ${rpcUrl}: ${hash}`)
   }
   return hash
-}
-
-function buildSignedAnoManifest(
-  codeHashesByContract: Record<string, string[]>,
-  anoWif: string,
-  version = 1,
-) {
-  const coreContracts: Record<string, { allowed_code_hashes: string[] }> = {}
-  for (const [name, hashes] of Object.entries(codeHashesByContract)) {
-    coreContracts[name] = { allowed_code_hashes: [...new Set(hashes.map(h => h.toLowerCase()))] }
-  }
-
-  const manifest = {
-    schema_version: '1.0' as const,
-    version,
-    issued_at: new Date().toISOString(),
-    protocol_min: 1,
-    protocol_max: 1,
-    jurisdictions: {
-      RU: { core_contracts: coreContracts },
-      GLOBAL: { core_contracts: coreContracts },
-    },
-    apps: {
-      interprobe: {
-        allowed_dto_versions: ['1.0'],
-        contracts: {},
-      },
-      marketplace: {
-        allowed_dto_versions: ['1.0'],
-        contracts: {},
-      },
-    },
-    rules: [
-      {
-        id: 'core-intercoop-required',
-        min_protocol_version: 1,
-        requires_contracts: ['intercoop', 'registrator', 'soviet', 'wallet', 'ledger2'],
-      },
-    ],
-  }
-
-  const jcs = canonicalJcs(manifest)
-  const manifestHash = sha256Hex(jcs)
-  const key = PrivateKey.fromString(anoWif)
-  const signature = key.sign(Buffer.from(manifestHash, 'hex'), false).toString()
-  const signerPublicKey = key.getPublicKey().toString()
-
-  return {
-    manifest,
-    manifest_hash: manifestHash,
-    signature,
-    signer_public_key: signerPublicKey,
-  }
 }
 
 async function main() {
@@ -641,7 +576,7 @@ async function main() {
     ])
     hashesMap[contractName] = [h1, h2]
   }
-  const signedManifest = buildSignedAnoManifest(hashesMap, anoWif, 1)
+  const signedManifest = buildSignedManifest(hashesMap, anoWif, 1)
 
   await axios.put(MANIFEST_MIRROR_URL, signedManifest, {
     headers: { 'content-type': 'application/json' },

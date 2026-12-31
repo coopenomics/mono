@@ -102,7 +102,7 @@ export async function runScenario6PauseBypassAndResume(env: ThreeCoopEnv, ctx: T
     hold_id: bypassHoldId,
     target: { chain_id: b.chainId, account: 'coopb' },
     resource_key: itemKey,
-    qty: 1,
+    qty: '1',
     amount: { amount: '350.0000', unit: 'RUB' },
   })
   expect(bypassRes.status).toBe(200)
@@ -198,7 +198,7 @@ export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoo
           hold_id: holdId,
           target: { chain_id: c.chainId, account: 'coopc' },
           resource_key: dosItem,
-          qty: 1,
+          qty: '1',
           amount: { amount: '1.0000', unit: 'RUB' },
         }).then(r => ({ holdId, r }))
       }),
@@ -229,7 +229,7 @@ export async function runScenario8DosProtection(env: ThreeCoopEnv, ctx: ThreeCoo
         route_length: 1,
         hop_index: 1,
         resource_key: dosItem,
-        qty: 1,
+        qty: '1',
         amount: { amount: '1.0000', unit: 'RUB' },
       },
     })
@@ -299,8 +299,9 @@ async function verifyArtificialMismatchBlocking(env: ThreeCoopEnv, ctx: ThreeCoo
     method: 'POST',
     pathWithQuery: '/intercoop/clearing/confirm',
     body: {
+      edge_key: ctx.edgeBtoA,
       seq: '1',
-      expected_ledger_hash: 'f'.repeat(64),
+      ledger_chain_hash: 'f'.repeat(64),
       op_ref: opRef,
       doc_hash: docHash,
       amount: { amount: '200.0000', unit: 'RUB' },
@@ -308,8 +309,8 @@ async function verifyArtificialMismatchBlocking(env: ThreeCoopEnv, ctx: ThreeCoo
       app: 'interprobe',
     },
   })
-  expect(mismatchResp.status).toBeGreaterThanOrEqual(400)
-  expect(String(mismatchResp.data?.code ?? '')).toBe('INTERCOOP_LEDGER_HASH_MISMATCH')
+  expect(mismatchResp.status).toBe(200)
+  expect(mismatchResp.data?.matched).toBe(false)
 
   await expect(env.gql('coopb', `
     mutation($d: FederationInitiateReconciliationInput!) {

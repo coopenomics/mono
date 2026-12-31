@@ -5,7 +5,6 @@
  * контейнерным приложением `@coopenomics/intercoop-probe` (через orchestrator),
  * подписанными HTTP-запросами `intercoop` v1, PostgreSQL и прокси `traffic-tap`.
  */
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,6 +19,9 @@ import { generateRandomSHA256 } from '../../utils/randomHash'
 import { computeSignedHash } from '../../utils/signedHash'
 import { signVote } from '../shared/signVote'
 import { signProtocol } from '../shared/signProtocol'
+import { buildSignedManifest, canonicalJcs, sha256Hex } from '../../three-coop/manifest-builder'
+
+export { buildSignedManifest, canonicalJcs, sha256Hex }
 
 export type CoopName = 'coopa' | 'coopc' | 'coopb'
 
@@ -63,27 +65,8 @@ export interface ThreeCoopState {
   coops: Record<CoopName, CoopNodeInfo>
 }
 
-export function sha256Hex(input: string | Buffer): string {
-  return crypto.createHash('sha256').update(input).digest('hex')
-}
-
 export function edgeKeyOf(chainId: string, account: string): string {
   return sha256Hex(`${chainId.toLowerCase()}:${account.toLowerCase()}`)
-}
-
-/** RFC 8785 JCS-сериализация (сортировка ключей объектов). */
-export function canonicalJcs(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value)
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(item => canonicalJcs(item)).join(',')}]`
-  }
-  const obj = value as Record<string, unknown>
-  const keys = Object.keys(obj)
-    .filter(k => obj[k] !== undefined)
-    .sort()
-  return `{${keys.map(k => `${JSON.stringify(k)}:${canonicalJcs(obj[k])}`).join(',')}}`
 }
 
 export function makeSignedChainDoc(signer: string, privateKeyWif: string, fixedHash?: string) {
@@ -106,48 +89,6 @@ export function makeSignedChainDoc(signer: string, privateKeyWif: string, fixedH
       signed_at,
       meta: '{}',
     }],
-  }
-}
-
-export function buildSignedManifest(
-  codeHashesByContract: Record<string, string[]>,
-  anoWif: string,
-  version: number,
-) {
-  const coreContracts: Record<string, { allowed_code_hashes: string[] }> = {}
-  for (const [name, hashes] of Object.entries(codeHashesByContract)) {
-    coreContracts[name] = { allowed_code_hashes: [...new Set(hashes.map(h => h.toLowerCase()))] }
-  }
-  const manifest = {
-    schema_version: '1.0' as const,
-    version,
-    issued_at: new Date().toISOString(),
-    protocol_min: 1,
-    protocol_max: 1,
-    jurisdictions: {
-      RU: { core_contracts: coreContracts },
-      GLOBAL: { core_contracts: coreContracts },
-    },
-    apps: {
-      interprobe: { allowed_dto_versions: ['1.0'], contracts: {} },
-      marketplace: { allowed_dto_versions: ['1.0'], contracts: {} },
-    },
-    rules: [
-      {
-        id: 'core-intercoop-required',
-        min_protocol_version: 1,
-        requires_contracts: ['intercoop', 'registrator', 'soviet', 'wallet', 'ledger2'],
-      },
-    ],
-  }
-  const jcs = canonicalJcs(manifest)
-  const manifestHash = sha256Hex(jcs)
-  const key = PrivateKey.fromString(anoWif)
-  return {
-    manifest,
-    manifest_hash: manifestHash,
-    signature: key.sign(Buffer.from(manifestHash, 'hex'), false).toString(),
-    signer_public_key: key.getPublicKey().toString(),
   }
 }
 

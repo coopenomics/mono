@@ -118,7 +118,6 @@ async function verifyAutoDegradedAndRecovery(env: ThreeCoopEnv, edgeAtoC: string
     intercoop: ['deadbeef'.repeat(8)],
   }
   await env.putManifest(buildSignedManifest(tamperedHashes, env.state.ano_wif, 2))
-  await env.queryPg('coopa', `UPDATE intercoop_manifest_cache SET expires_at = NOW() - INTERVAL '1 second' WHERE mode = 'ano_signed'`)
   await env.gql('coopa', 'mutation($d:FederationEdgeKeyInput!){ federationRecheckAttestation(data:$d){ edgeKey status message } }', {
     d: { edgeKey: edgeAtoC },
   })
@@ -131,7 +130,6 @@ async function verifyAutoDegradedAndRecovery(env: ThreeCoopEnv, edgeAtoC: string
 
   // Восстанавливаем корректный манифест v3 → автовозврат в active
   await env.putManifest(buildSignedManifest(env.state.core_contract_hashes, env.state.ano_wif, 3))
-  await env.queryPg('coopa', `UPDATE intercoop_manifest_cache SET expires_at = NOW() - INTERVAL '1 second' WHERE mode = 'ano_signed'`)
   await env.gql('coopa', 'mutation($d:FederationEdgeKeyInput!){ federationRecheckAttestation(data:$d){ edgeKey status message } }', {
     d: { edgeKey: edgeAtoC },
   })
@@ -173,22 +171,22 @@ export async function runScenario1MembershipAndAttestation(env: ThreeCoopEnv): P
   const discC = await env.gql('coopa', `
     query($d: FederationDiscoverPeerInput!) {
       federationDiscoverPeer(data: $d) {
-        chainId account level1Attested mutualMembership sameChain
+        chainId account level1Attested attestationReasonCode mutualMembership sameChain
         apps { app dtoVersions }
       }
     }
   `, { d: { domainOrUrl: c.tapUrl } })
-  expect(discC.federationDiscoverPeer.level1Attested).toBe(true)
+  expect(discC.federationDiscoverPeer.level1Attested, `reason=${discC.federationDiscoverPeer.attestationReasonCode}`).toBe(true)
   expect(discC.federationDiscoverPeer.mutualMembership).toBe(true)
   expect(discC.federationDiscoverPeer.sameChain).toBe(true)
   expect(discC.federationDiscoverPeer.apps.some((x: any) => x.app === 'interprobe')).toBe(true)
 
   const discB = await env.gql('coopc', `
     query($d: FederationDiscoverPeerInput!) {
-      federationDiscoverPeer(data: $d) { chainId account level1Attested mutualMembership sameChain }
+      federationDiscoverPeer(data: $d) { chainId account level1Attested attestationReasonCode mutualMembership sameChain }
     }
   `, { d: { domainOrUrl: b.tapUrl } })
-  expect(discB.federationDiscoverPeer.level1Attested).toBe(true)
+  expect(discB.federationDiscoverPeer.level1Attested, `reason=${discB.federationDiscoverPeer.attestationReasonCode}`).toBe(true)
   expect(discB.federationDiscoverPeer.mutualMembership).toBe(true)
   expect(discB.federationDiscoverPeer.sameChain).toBe(false)
 
@@ -379,7 +377,7 @@ export async function runScenario3EndToEndThreeHop(env: ThreeCoopEnv, ctx: Three
       hold_id: holdId,
       target: { chain_id: b.chainId, account: 'coopb' },
       resource_key: itemKey,
-      qty: 1,
+      qty: '1',
       amount: { amount: '1200.0000', unit: 'RUB' },
     })
     phase1Durations.push(performance.now() - t0)
@@ -469,7 +467,7 @@ export async function runScenario4ConcurrentRace(env: ThreeCoopEnv): Promise<voi
         hold_id: `hold-race-${Date.now()}-${idx}`,
         target: { chain_id: b.chainId, account: 'coopb' },
         resource_key: raceItem,
-        qty: 1,
+        qty: '1',
         amount: { amount: '500.0000', unit: 'RUB' },
       })),
   )
@@ -514,7 +512,7 @@ export async function runScenario5HoldExpiredCompensation(env: ThreeCoopEnv): Pr
     hold_id: holdId,
     target: { chain_id: b.chainId, account: 'coopb' },
     resource_key: itemKey,
-    qty: 1,
+    qty: '1',
     amount: { amount: '400.0000', unit: 'RUB' },
   })
   expect(res.status).toBe(200)
@@ -537,5 +535,5 @@ export async function runScenario5HoldExpiredCompensation(env: ThreeCoopEnv): Pr
     return evs.find(e => e.payload?.hold_id === holdId)
   }, 15_000)
   expect(compEvent.payload.reason_code).toBe('INTERCOOP_HOLD_EXPIRED')
-  expect(compEvent.payload.refunded_share_contribution).toBe(true)
+  expect(compEvent.payload.share_contribution_refunded).toBe(true)
 }
