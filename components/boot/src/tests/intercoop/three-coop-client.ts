@@ -444,14 +444,14 @@ export class ThreeCoopEnv {
     }
     await this.queryPg(
       coopName,
-      `INSERT INTO factory_documents (hash, meta_key, registry_id, block_num, full_title, html, meta, binary)
+      `INSERT INTO "factory_documents" ("hash", "meta_key", "registry_id", "block_num", "full_title", "html", "meta", "binary")
        VALUES ($1, $2, $3, NULL, $4, $5, $6::jsonb, $7)
-       ON CONFLICT (hash, meta_key) DO UPDATE SET
-         full_title = EXCLUDED.full_title,
-         html = EXCLUDED.html,
-         meta = EXCLUDED.meta,
-         binary = EXCLUDED.binary,
-         updated_at = NOW()`,
+       ON CONFLICT ("hash", "meta_key") DO UPDATE SET
+         "full_title" = EXCLUDED."full_title",
+         "html" = EXCLUDED."html",
+         "meta" = EXCLUDED."meta",
+         "binary" = EXCLUDED."binary",
+         "updated_at" = NOW()`,
       [docHash.toUpperCase(), metaKey, 1110, fullTitle, html, JSON.stringify(meta), htmlBuf],
     )
     return docHash
