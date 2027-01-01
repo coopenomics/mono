@@ -59,6 +59,7 @@ const identity = computed<Identity>(() => ({
   fullName: participant.value ? getName(participant.value) || participant.value.username : '',
   accountName: participant.value?.username,
   email: participant.value?.provider_account?.email || undefined,
+  avatar: participant.value?.avatar_url ?? undefined,
 }));
 
 const status = computed(() =>

@@ -44,13 +44,12 @@ const onError = (error: Error) => {
 </script>
 
 <style scoped lang="scss">
-// Канон-отступы страницы (как на прочих столах): форма занимает всю ширину
-// рабочей области без боковых полей, чтобы не отличаться от соседних страниц.
 .settings-page {
   width: 100%;
+  max-width: 880px;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5);
+  gap: var(--p-4);
   padding: var(--p-6);
   @media (max-width: 768px) {
     padding: var(--p-4);

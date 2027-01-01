@@ -1,9 +1,8 @@
 <template lang="pug">
 .vars-page
   //- Заголовок страницы показан крошкой в шапке, здесь — только пояснение.
-  .banner
-    q-icon.banner__icon(name='info' size='18px')
-    .banner__body {{ $t('cooperativeVars.pageIntro') }}
+  PageHint(storage-key='chairman:cooperative-vars:banner-dismissed')
+    | {{ $t('cooperativeVars.pageIntro') }}
 
   //- Форма — только когда известно имя кооператива: параметры без него не собираются.
   WindowLoader(v-if='!form', :text='$t("cooperativeVars.loadingText")')
@@ -12,15 +11,16 @@
 
   .vars-page__actions(v-if='form')
     BaseButton(variant='primary', :loading='saving', @click='save')
-      q-icon(name='save', size='16px')
-      span.q-ml-sm {{ $t('cooperativeVars.saveLabel') }}
+      template(#icon-left)
+        q-icon(name='save', size='16px')
+      | {{ $t('cooperativeVars.saveLabel') }}
 </template>
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton } from '@coopenomics/ui-kit';
+import { BaseButton, PageHint } from '@coopenomics/ui-kit';
 import { WindowLoader } from 'src/shared/ui/Loader';
 import { t } from 'src/shared/i18n';
 import {
@@ -80,17 +80,24 @@ const save = async () => {
 
 <style scoped lang="scss">
 .vars-page {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5);
+  gap: var(--p-4);
   padding: var(--p-6);
-  max-width: 960px;
+  max-width: 880px;
   @media (max-width: 768px) {
     padding: var(--p-4);
   }
 }
 .vars-page__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
+  padding: var(--p-3) 0;
+  background: var(--p-canvas);
+  border-top: 1px solid var(--p-line);
 }
 </style>

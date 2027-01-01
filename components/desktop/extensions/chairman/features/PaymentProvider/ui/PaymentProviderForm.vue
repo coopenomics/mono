@@ -1,45 +1,38 @@
 <template lang="pug">
-form.pp-form(@submit.prevent='submit')
-  q-select.pp-form__select(
-    v-model='formData.provider_name'
-    :options='providerOptions'
-    :label='$t("chairman.paymentProviderForm.providerLabel")'
-    :placeholder='$t("chairman.paymentProviderForm.providerPlaceholder")'
-    dense
-    outlined
-    color='primary'
-    emit-value
-    map-options
-    option-value='value'
-    option-label='label'
-    :loading='loading'
-  )
-
-  .pp-form__hint(v-if='selectedProviderDescription') {{ selectedProviderDescription }}
-
-  .pp-form__actions
-    q-btn(
-      flat
-      no-caps
-      :label='$t("chairman.paymentProviderForm.cancelLabel")'
-      color='grey-7'
-      @click='resetForm'
-      :loading='loading'
-      :disable='!hasChanges'
+BaseForm.pp-form(@submit='submit', :loading='loading')
+  .pp-form__body
+    BaseSelect.pp-form__select(
+      v-model='formData.provider_name'
+      :options='providerOptions'
+      :label='$t("chairman.paymentProviderForm.providerLabel")'
+      :placeholder='$t("chairman.paymentProviderForm.providerPlaceholder")'
+      :disabled='loading'
+      @update:model-value='onProviderChange'
     )
-    q-btn(
-      type='submit'
-      no-caps
-      unelevated
-      :label='$t("common.action.save")'
-      color='primary'
-      :loading='loading'
-      :disable='!hasChanges'
-    )
+    p.pp-form__hint(v-if='selectedProviderDescription') {{ selectedProviderDescription }}
+
+  template(#footer)
+    .pp-form__actions
+      BaseButton(
+        variant='ghost'
+        @click='resetForm'
+        :loading='loading'
+        :disabled='!hasChanges'
+      ) {{ $t('chairman.paymentProviderForm.cancelLabel') }}
+      BaseButton(
+        type='submit'
+        variant='primary'
+        :loading='loading'
+        :disabled='!hasChanges'
+      )
+        template(#icon-left)
+          q-icon(name='save', size='16px')
+        | {{ $t('common.action.save') }}
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, onMounted } from 'vue'
+import { BaseButton, BaseForm, BaseSelect } from '@coopenomics/ui-kit'
 import { useSystemStore } from 'src/entities/System/model'
 import { usePaymentProvider } from '../model'
 import { api as extensionApi } from 'src/entities/Extension/api'
@@ -112,6 +105,10 @@ const resetForm = () => {
   formData.value = { ...originalData.value }
 }
 
+const onProviderChange = (value: string | number | null) => {
+  formData.value.provider_name = value === null || value === undefined ? '' : String(value)
+}
+
 // Установлена ли и включена ЮKassa: при открытии и по сигналу ленты — председатель
 // мог включить или выключить её в каталоге, не закрывая страницу.
 const loadYookassaReady = (): Promise<void> =>
@@ -167,22 +164,28 @@ const submit = async () => {
 
 <style scoped lang="scss">
 .pp-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-4, 16px);
   width: 100%;
 }
+.pp-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2, 8px);
+}
 .pp-form__select {
-  max-width: 480px;
+  max-width: 520px;
 }
 .pp-form__hint {
+  margin: 0;
   max-width: 640px;
   font-size: var(--p-fs-body-sm);
-  line-height: 1.5;
+  line-height: var(--p-lh-body-sm);
   color: var(--p-ink-2);
 }
 .pp-form__actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--p-2, 8px);
+  padding-top: var(--p-3, 12px);
+  border-top: 1px solid var(--p-line);
 }
 </style>

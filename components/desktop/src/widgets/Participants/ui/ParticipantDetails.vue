@@ -103,16 +103,21 @@
         )
 
       .verif-steps
-        .verif-step(v-for='step in verificationSteps', :key='step.type')
-          q-icon.verif-step__icon(
-            :name='step.passed ? "check_circle" : "radio_button_unchecked"',
-            :class='{ "verif-step__icon--passed": step.passed }',
-            size='20px'
-          )
+        .verif-step(v-for='(step, idx) in verificationSteps', :key='step.type')
+          .verif-step__rail
+            q-icon.verif-step__icon(
+              :name='step.passed ? "check_circle" : "radio_button_unchecked"',
+              :class='{ "verif-step__icon--passed": step.passed }',
+              size='20px'
+            )
+            span.verif-step__line(
+              v-if='idx < verificationSteps.length - 1',
+              :class='{ "verif-step__line--passed": step.passed }'
+            )
           .verif-step__body
             .verif-step__title {{ step.title }}
             .verif-step__desc {{ step.description }}
-          span.verif-step__state(:class='{ "verif-step__state--passed": step.passed }')
+          BaseBadge.verif-step__badge(:variant='step.passed ? "pos" : "neutral"')
             | {{ step.passed ? $t('participants.participantDetails.stepPassed') : $t('participants.participantDetails.stepNotPassed') }}
 
   //- ─── Раздел «Вступление» (монтируется скрыто, чтобы узнать наличие данных) ─
@@ -130,7 +135,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { DataRow, PageTabs } from '@coopenomics/ui-kit';
+import { BaseBadge, DataRow, PageTabs } from '@coopenomics/ui-kit';
 import type { PageTab } from '@coopenomics/ui-kit';
 import { useDesktopStore } from 'src/entities/Desktop';
 import { getAccountStatusBadge } from 'src/entities/Account';
@@ -399,9 +404,10 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 
 /* ─── Обзор: карточка свойств аккаунта и карточка анкеты ─────────────────── */
 .props-card {
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-1) var(--p-4);
 }
 
@@ -439,9 +445,10 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 }
 
 .form-card {
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-4);
 }
 
@@ -477,11 +484,12 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   }
 }
 
-/* ─── Верификация: карточка ступеней в стиле GitHub / Stripe ─────────────── */
+/* ─── Верификация: карточка ступеней в стиле Gusto / Clerk ──────────────── */
 .verif-card {
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
 }
 
@@ -516,18 +524,21 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
 .verif-steps {
   display: flex;
   flex-direction: column;
+  padding: var(--p-4);
 }
 
 .verif-step {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--p-3);
-  padding: var(--p-3) var(--p-4);
-  border-bottom: 1px solid var(--p-line);
+}
 
-  &:last-child {
-    border-bottom: none;
-  }
+.verif-step__rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 20px;
 }
 
 .verif-step__icon {
@@ -540,12 +551,30 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   }
 }
 
+.verif-step__line {
+  width: 1.5px;
+  flex: 1 1 auto;
+  min-height: 20px;
+  margin: 4px 0;
+  background: var(--p-line-1);
+  border-radius: 1px;
+
+  &--passed {
+    background: var(--p-pos);
+  }
+}
+
 .verif-step__body {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding-bottom: var(--p-4);
+}
+
+.verif-step:last-child .verif-step__body {
+  padding-bottom: 0;
 }
 
 .verif-step__title {
@@ -560,23 +589,17 @@ const onUpdate = (newData: IIndividualData | IOrganizationData | IEntrepreneurDa
   color: var(--p-ink-3);
 }
 
-.verif-step__state {
+.verif-step__badge {
   flex-shrink: 0;
-  font-size: var(--p-fs-meta);
-  font-weight: 500;
-  color: var(--p-ink-3);
-  white-space: nowrap;
-
-  &--passed {
-    color: var(--p-pos);
-  }
+  align-self: flex-start;
 }
 
 /* ─── Вступление: карточка с рамкой, единая с Верификацией ───────────────── */
 .intake-card {
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-4);
 }
 </style>

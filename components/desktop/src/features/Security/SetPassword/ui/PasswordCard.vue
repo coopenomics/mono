@@ -14,13 +14,14 @@ BaseCard(
         | {{ $t('security.passwordCard.setPassword') }}
 
   template(v-else-if='passwordReady')
-    .pwd__done
-      q-icon.pwd__done-ico(name='check_circle', size='20px')
-      span {{ $t('security.passwordCard.configuredNote') }}
-    .pwd__actions
-      BaseButton(variant='secondary', @click='changeOpen = true')
+    .pwd__row
+      .pwd__done
+        .pwd__ico-tile
+          q-icon.pwd__done-ico(name='check_circle', size='18px')
+        span {{ $t('security.passwordCard.configuredNote') }}
+      BaseButton(variant='secondary', size='sm', @click='changeOpen = true')
         template(#icon-left)
-          q-icon(name='password', size='18px')
+          q-icon(name='password', size='16px')
         | {{ $t('security.passwordCard.changePassword') }}
 
   //- Аккаунт ещё грузится — состояние пароля неизвестно, каркас вместо ответа.
@@ -95,6 +96,13 @@ async function onSave(): Promise<void> {
 </script>
 
 <style scoped>
+.pwd__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3);
+  flex-wrap: wrap;
+}
 .pwd__actions {
   margin-top: var(--p-3);
 }
@@ -106,8 +114,20 @@ async function onSave(): Promise<void> {
 .pwd__done {
   display: flex;
   align-items: center;
-  gap: var(--p-2);
+  gap: var(--p-3);
   color: var(--p-ink-2);
+  font-size: var(--p-fs-body);
+}
+.pwd__ico-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--p-r-sm);
+  background: var(--p-pos-soft, var(--p-surface-2));
+  border: 1px solid var(--p-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .pwd__done-ico {
   color: var(--p-pos);

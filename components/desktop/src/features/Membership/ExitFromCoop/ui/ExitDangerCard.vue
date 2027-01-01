@@ -1,5 +1,5 @@
 <template lang="pug">
-BaseCard(
+BaseCard.exit-danger-card(
   :title='$t("membership.exitDangerCard.title")',
   :subtitle='$t("membership.exitDangerCard.subtitle")'
 )
@@ -8,9 +8,9 @@ BaseCard(
       | {{ $t('membership.exitDangerCard.irreversibleHintLine1') }}
       | {{ $t('membership.exitDangerCard.irreversibleHintLine2') }}
     .exit-danger__actions
-      BaseButton(variant='danger', @click='infoOpen = true')
+      BaseButton(variant='danger', size='sm', @click='infoOpen = true')
         template(#icon-left)
-          q-icon(name='group_remove', size='18px')
+          q-icon(name='group_remove', size='16px')
         | {{ $t('membership.exitDangerCard.exitButtonLabel') }}
 
   //- Шаг 1: как проходит выход (бывшая отдельная страница, свёрнута в диалог).
@@ -67,12 +67,18 @@ const infoOpen = ref(false);
 </script>
 
 <style scoped lang="scss">
+.exit-danger-card {
+  border-color: color-mix(in srgb, var(--p-neg) 32%, var(--p-line-1));
+}
 .exit-danger {
   display: flex;
-  flex-direction: column;
-  gap: var(--p-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-4);
+  flex-wrap: wrap;
 }
 .exit-danger__hint {
+  flex: 1 1 280px;
   margin: 0;
   font-size: var(--p-fs-body-sm);
   line-height: var(--p-lh-body-sm);
@@ -80,6 +86,7 @@ const infoOpen = ref(false);
 }
 .exit-danger__actions {
   display: flex;
+  flex-shrink: 0;
 }
 .exit-danger__info {
   display: flex;

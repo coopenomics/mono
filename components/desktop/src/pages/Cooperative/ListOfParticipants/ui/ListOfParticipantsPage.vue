@@ -9,7 +9,7 @@ PageTabs(
 )
   template(#actions, v-if='activeTab === "participants"')
     BaseButton(
-      variant='ghost',
+      variant='secondary',
       size='sm',
       :aria-label='$t("cooperative.listOfParticipantsPage.verificationFilterLabel")'
     )
