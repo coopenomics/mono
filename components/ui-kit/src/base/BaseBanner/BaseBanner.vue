@@ -32,28 +32,29 @@ withDefaults(defineProps<BaseBannerProps>(), {
   padding: 12px 14px;
   border-radius: var(--p-r-sm);
   background: var(--p-surface-2);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink);
 }
 .base-banner--info {
   background: var(--p-info-soft);
-  border-color: transparent;
+  border-color: var(--p-info-line);
 }
 .base-banner--pos {
   background: var(--p-pos-soft);
-  border-color: transparent;
+  border-color: var(--p-pos-line);
 }
 .base-banner--warn {
   background: var(--p-warn-soft);
-  border-color: transparent;
+  border-color: var(--p-warn-line);
 }
 .base-banner--neg {
   background: var(--p-neg-soft);
-  border-color: transparent;
+  border-color: var(--p-neg-line);
 }
 .base-banner--neutral {
   background: var(--p-surface-2);
+  border-color: var(--p-line-1);
 }
 /* Цвет значка — по смыслу баннера, как в каноне: он и остаётся единственным акцентом. */
 .base-banner--info :deep(.q-icon) { color: var(--p-info); }

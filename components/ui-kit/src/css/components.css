@@ -95,7 +95,7 @@ body {
 
 /* ---- Buttons ---- */
 .btn {
-  --bh: 38px;
+  --bh: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,8 +146,8 @@ body {
 }
 .btn--danger:hover { background: var(--p-neg-soft); }
 
-.btn--sm { --bh: 30px; padding: 0 12px; font-size: var(--p-fs-meta); border-radius: var(--p-r-xs); }
-.btn--lg { --bh: 44px; padding: 0 20px; font-size: var(--p-fs-body); border-radius: var(--p-r-md); }
+.btn--sm { --bh: 28px; padding: 0 12px; font-size: var(--p-fs-meta); border-radius: var(--p-r-xs); }
+.btn--lg { --bh: 42px; padding: 0 20px; font-size: var(--p-fs-body); border-radius: var(--p-r-md); }
 .btn--icon { width: var(--bh); padding: 0; }
 .btn--block { width: 100%; }
 
@@ -245,7 +245,7 @@ body {
 /* ---- Cards ---- */
 .card {
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   padding: var(--p-5);
 }
@@ -280,7 +280,7 @@ body {
 /* — Stacked info card (replaces colored "Регистрационные данные" cards) — */
 .info-card {
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   padding: var(--p-5);
   display: flex;
@@ -334,13 +334,14 @@ body {
    ------------------------------------------------------------------- */
 .wallet {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: var(--p-4);
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--p-3);
   align-items: start;
+  height: 100%;
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
-  padding: 14px var(--p-5);
+  padding: var(--p-4) var(--p-5);
   transition: border-color var(--p-dur-base), background var(--p-dur-base);
 }
 .wallet:hover { border-color: var(--p-line-2); }
@@ -349,7 +350,7 @@ body {
 .wallet--clickable:focus-visible { outline: 2px solid var(--p-primary-line); outline-offset: 2px; }
 .wallet--selected, .wallet--selected:hover { border-color: var(--p-primary); background: var(--p-primary-soft); }
 .wallet__icon {
-  width: 40px; height: 40px;
+  width: 36px; height: 36px;
   border-radius: var(--p-r-sm);
   display: grid;
   place-items: center;
@@ -358,9 +359,9 @@ body {
   flex-shrink: 0;
   /* Hairline-обводка плитки: в dark surface-3 всё ещё близко к surface —
      без линии квадрат иконки «пропадает». */
-  box-shadow: inset 0 0 0 1px var(--p-line-1);
+  box-shadow: inset 0 0 0 1px var(--p-line);
 }
-.wallet__icon svg { width: 20px; height: 20px; }
+.wallet__icon svg { width: 18px; height: 18px; }
 /* Тело справа от иконки — две части (слово владельца 10.11.2026): слева
    заголовок и подпись, они переносятся на новые строки; справа сумма,
    прижата к верху и не уходит вниз. Действия — отдельной строкой во всю ширину. */
@@ -368,8 +369,10 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  align-content: flex-start;
   justify-content: space-between;
   gap: var(--p-2) var(--p-4);
+  height: 100%;
   min-width: 0;
 }
 .wallet__main {
@@ -419,9 +422,9 @@ body {
 }
 .wallet__metric { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .wallet__metric-val {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--p-ink);
   line-height: 1.2;
@@ -430,9 +433,9 @@ body {
 .wallet__metric-val .ccy {
   color: var(--p-ink-3);
   font-weight: 500;
-  margin-left: 5px;
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  margin-left: 4px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }
 .wallet__metric-label {
   font-size: var(--p-fs-meta);
@@ -476,13 +479,16 @@ body {
 
 /* — Compact-row variant for dense lists — */
 .wallet--row {
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
   padding: 10px var(--p-4);
   gap: var(--p-3);
 }
-.wallet--row .wallet__icon { width: 32px; height: 32px; border-radius: var(--p-r-xs); }
-.wallet--row .wallet__icon svg { width: 16px; height: 16px; }
-.wallet--row .wallet__main { flex-basis: 8rem; }
-.wallet--row .wallet__metric-val { font-size: 16px; }
+.wallet--row .wallet__icon { width: 30px; height: 30px; border-radius: var(--p-r-xs); }
+.wallet--row .wallet__icon svg { width: 15px; height: 15px; }
+.wallet--row .wallet__body { flex-wrap: nowrap; align-items: center; height: auto; }
+.wallet--row .wallet__main { flex: 1 1 auto; }
+.wallet--row .wallet__metric-val { font-size: 16px; letter-spacing: -0.012em; }
 
 /* — Сумма отдельной строкой под названием —
    Обычно сумма встаёт справа от названия и переносится вниз сама, когда места
@@ -538,13 +544,13 @@ body {
   .wallet-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Строка действий кошелька: во всю ширину тела, отделена hairline'ом. */
+/* Строка действий кошелька: во всю ширину тела, отделена hairline'ом и прижата к низу карточки. */
 .wallet__actions {
   flex: 1 0 100%;
   display: flex;
   flex-wrap: wrap;
   gap: var(--p-2);
-  margin-top: var(--p-1);
+  margin-top: auto;
   padding-top: var(--p-3);
   border-top: 1px solid var(--p-line);
 }
@@ -552,7 +558,7 @@ body {
 /* ---- Table ---- */
 .table-wrap {
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   overflow: hidden;
 }
@@ -566,23 +572,23 @@ body {
 .table thead th {
   font-weight: 500;
   font-size: var(--p-fs-meta);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--p-ink-3);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--p-ink-2);
   text-align: left;
-  padding: 14px 20px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--p-line);
-  background: var(--p-surface);
+  background: var(--p-surface-2);
 }
 .table tbody td {
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--p-line);
   color: var(--p-ink-1);
   vertical-align: middle;
 }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background var(--p-dur-fast); }
-.table tbody tr:hover { background: var(--p-primary-soft); }
+.table tbody tr:hover { background: var(--p-row-hover); }
 .table .col-num { text-align: right; font-variant-numeric: tabular-nums; }
 .table .col-action { width: 1%; text-align: right; }
 .table .doc-type {
@@ -658,8 +664,10 @@ body {
   cursor: pointer;
   transition: background var(--p-dur-fast), color var(--p-dur-fast);
 }
-.icon-btn:hover { background: var(--p-surface-2); color: var(--p-ink); }
+.icon-btn:hover { background: var(--p-rail-item-hover); color: var(--p-ink); }
+.icon-btn:focus-visible { outline: none; box-shadow: var(--p-focus-ring); }
 .icon-btn svg { width: 16px; height: 16px; }
+.icon-btn .q-icon { font-size: 18px; line-height: 1; }
 
 /* ---- Page shell (раздел на всю высоту экрана) -----------------------
    Оболочка страницы раздела: на десктопе занимает вьюпорт под шапкой, и
@@ -869,6 +877,7 @@ body {
 
 .tab {
   position: relative;
+  z-index: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -885,7 +894,17 @@ body {
   transition: color var(--p-dur-fast);
   letter-spacing: -0.005em;
 }
+.tab::before {
+  content: "";
+  position: absolute;
+  inset: 6px 2px;
+  border-radius: var(--p-r-xs);
+  background: transparent;
+  z-index: -1;
+  transition: background var(--p-dur-fast);
+}
 .tab:hover { color: var(--p-ink); }
+.tab:hover:not(.tab--active)::before { background: var(--p-rail-item-hover); }
 /* Иконка таба наследует приглушённый цвет, у активного — акцент */
 .tab__ico {
   color: var(--p-ink-3);
@@ -1455,19 +1474,19 @@ body {
   padding: 12px 14px;
   border-radius: var(--p-r-sm);
   background: var(--p-surface-2);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-1);
 }
 .banner__icon { color: var(--p-ink-2); flex-shrink: 0; margin-top: 2px; }
 .banner__body { flex: 1; }
-.banner--info { background: var(--p-info-soft); color: var(--p-ink); border-color: transparent; }
+.banner--info { background: var(--p-info-soft); color: var(--p-ink); border-color: var(--p-info-line); }
 .banner--info  .banner__icon { color: var(--p-info); }
-.banner--pos   { background: var(--p-pos-soft); border-color: transparent; }
+.banner--pos   { background: var(--p-pos-soft); border-color: var(--p-pos-line); }
 .banner--pos   .banner__icon { color: var(--p-pos); }
-.banner--warn  { background: var(--p-warn-soft); border-color: transparent; }
+.banner--warn  { background: var(--p-warn-soft); border-color: var(--p-warn-line); }
 .banner--warn  .banner__icon { color: var(--p-warn); }
-.banner--neg   { background: var(--p-neg-soft); border-color: transparent; }
+.banner--neg   { background: var(--p-neg-soft); border-color: var(--p-neg-line); }
 .banner--neg   .banner__icon { color: var(--p-neg); }
 
 /* ---- Empty state ---- */
@@ -1477,16 +1496,19 @@ body {
   align-items: center;
   text-align: center;
   padding: var(--p-9) var(--p-5);
-  gap: 14px;
+  gap: 8px;
 }
 .empty__icon {
   width: 44px;
   height: 44px;
   border-radius: var(--p-r-md);
-  background: var(--p-surface-2);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line-1);
+  box-shadow: var(--p-shadow-card);
   display: grid;
   place-items: center;
-  color: var(--p-ink-3);
+  color: var(--p-ink-2);
+  margin-bottom: 4px;
 }
 .empty__icon svg { width: 22px; height: 22px; }
 /* Шрифтовая иконка (Material) держит тот же размер, что и svg: страницы зовут
@@ -1496,6 +1518,7 @@ body {
 .empty__icon .q-icon { font-size: 22px !important; }
 .empty__title { font-size: var(--p-fs-h3); font-weight: 600; letter-spacing: var(--p-ls-h3); }
 .empty__body  { color: var(--p-ink-2); font-size: var(--p-fs-body-sm); max-width: 380px; }
+.empty__body + * { margin-top: 6px; }
 
 /* Пустое состояние экрана: забирает всё свободное место списка и стоит по
    центру — одинаково на всех столах. Родитель — flex-колонка на высоту
@@ -1686,23 +1709,28 @@ body {
 .rail__name strong { font-size: var(--p-fs-body-sm); font-weight: 600; letter-spacing: -0.005em; }
 .rail__name span { font-size: var(--p-fs-meta); color: var(--p-ink-2); }
 .rail__cmdk {
-  margin-left: auto;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
+  gap: 8px;
+  height: 32px;
+  margin: 12px 8px 8px;
+  padding: 0 10px;
   border-radius: var(--p-r-xs);
   border: 1px solid var(--p-line-1);
-  background: var(--p-surface-2);
+  background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink-2);
-  font-family: var(--p-mono);
-  font-size: 11px;
+  font-family: var(--p-sans, inherit);
+  font-size: var(--p-fs-body-sm);
+  line-height: 1;
   cursor: pointer;
+  transition: background var(--p-dur-fast), border-color var(--p-dur-fast), color var(--p-dur-fast);
 }
-.rail__cmdk:hover { background: var(--p-surface-3); }
+.rail__cmdk .q-icon { font-size: 16px; color: var(--p-ink-3); flex-shrink: 0; }
+.rail__cmdk:hover { background: var(--p-surface-2); border-color: var(--p-line-2); color: var(--p-ink-1); }
+.rail__cmdk:focus-visible { outline: none; box-shadow: var(--p-focus-ring); }
 .rail__sect-label {
-  padding: 20px 20px 6px;
+  padding: 16px 18px 6px;
   font-size: var(--p-fs-eyebrow);
   letter-spacing: var(--p-ls-eyebrow);
   text-transform: uppercase;
@@ -1714,8 +1742,8 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 12px;
+  gap: 10px;
+  padding: 7px 10px;
   border-radius: var(--p-r-xs);
   color: var(--p-ink-1);
   background: var(--p-rail-item);
@@ -1724,7 +1752,7 @@ body {
   transition: background var(--p-dur-fast), color var(--p-dur-fast);
 }
 .rail__item:hover { background: var(--p-rail-item-hover); }
-.rail__item-ico { width: 18px; height: 18px; color: var(--p-ink-2); flex-shrink: 0; }
+.rail__item-ico { width: 18px; height: 18px; font-size: 18px; color: var(--p-ink-2); flex-shrink: 0; }
 .rail__item-label { flex: 1; }
 .rail__item-meta { font-family: var(--p-mono); font-size: 11px; color: var(--p-ink-3); }
 .rail__item--active {
@@ -1737,20 +1765,20 @@ body {
   content: "";
   position: absolute;
   left: -8px;
-  top: 8px; bottom: 8px;
+  top: 6px; bottom: 6px;
   width: 2px;
   border-radius: 2px;
   background: var(--p-rail-rail-color);
 }
 
 /* Суб-пункты под пунктом меню (избранное и т.п.): меньший шрифт, без иконок,
-   отступ выравнивает текст под label родителя (12px padding + 18px icon + 12px gap
+   отступ выравнивает текст под label родителя (10px padding + 18px icon + 10px gap
    − 8px собственного padding). Название клэмпится в две строки. */
 .rail__subnav {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 0 0 4px 34px;
+  padding: 0 0 4px 30px;
 }
 .rail__subitem,
 .rail__subitem:visited {
@@ -1806,11 +1834,12 @@ body {
    в навигаторе оранжевый только бы рассеивал внимание.
    --------------------------------------------------------------------- */
 .rail__usercard {
-  margin: 16px;
+  margin: 12px;
   padding: 0;
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1996,6 +2025,7 @@ body {
 }
 .topbar__crumb b { color: var(--p-ink); font-weight: 600; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .topbar__crumb svg { width: 12px; height: 12px; color: var(--p-ink-4); flex-shrink: 0; }
+.topbar__crumb .q-icon { font-size: 15px; color: var(--p-ink-4); flex-shrink: 0; }
 .topbar__brand {
   display: flex;
   align-items: center;

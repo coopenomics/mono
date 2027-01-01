@@ -41,8 +41,9 @@ const shellStyle = computed(() => ({
   flex-direction: column;
   gap: var(--p-3, 12px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
 }
 .auth-card__head {
@@ -76,6 +77,7 @@ const shellStyle = computed(() => ({
 }
 .auth-card__footer {
   border-top: 1px solid var(--p-line);
+  background: var(--p-surface-2);
   padding: var(--p-4, 16px) var(--p-6, 24px);
   gap: var(--p-3, 12px);
   font-size: var(--p-fs-body-sm);

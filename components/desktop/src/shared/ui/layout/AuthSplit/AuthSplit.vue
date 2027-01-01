@@ -430,6 +430,9 @@ function stepClass(key: string): Record<string, boolean> {
     right: var(--p-3, 12px);
     color: var(--p-pane-ink);
   }
+  .auth-split__actions :deep(.icon-btn) {
+    color: inherit;
+  }
   .auth-split__pane-head {
     padding-right: 140px;
   }

@@ -48,33 +48,35 @@ function onClick(): void {
   width: 100%;
   padding: var(--p-4, 16px);
   margin: 0;
-  background: var(--p-canvas);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-radius-md, 8px);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink);
   cursor: pointer;
   text-align: left;
   font: inherit;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .base-radio-card:not(.base-radio-card--selected):hover {
-  border-color: var(--p-primary-soft, var(--p-primary));
-  background: var(--p-canvas-2);
+  border-color: var(--p-line-2);
+  background: var(--p-surface-2);
 }
 .base-radio-card:focus-visible {
-  outline: 2px solid var(--p-primary);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--p-focus-ring);
 }
 .base-radio-card--selected {
   border-color: var(--p-primary);
-  background: var(--p-primary-soft, rgba(13, 148, 136, 0.08));
+  background: var(--p-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--p-primary-line);
 }
 /* Hover по уже выбранной карточке не должен «сбрасывать» её в нейтральный
    surface (иначе зелёная выбранная белеет при наведении). Спецификность выше,
    чем у .base-radio-card:hover, и правило идёт ниже по исходнику. */
 .base-radio-card--selected:hover {
   border-color: var(--p-primary);
-  background: var(--p-primary-soft, rgba(13, 148, 136, 0.08));
+  background: var(--p-primary-soft);
 }
 .base-radio-card--disabled {
   cursor: not-allowed;
@@ -89,8 +91,9 @@ function onClick(): void {
   min-width: 0;
 }
 .base-radio-card__title {
-  font-size: var(--p-fs-h6, 16px);
+  font-size: var(--p-fs-h3, 15px);
   font-weight: 600;
+  letter-spacing: var(--p-ls-h3, -0.01em);
   line-height: 1.3;
   color: var(--p-ink);
 }
@@ -111,13 +114,13 @@ function onClick(): void {
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--p-line-2, var(--p-line));
+  border: 1.5px solid var(--p-line-2);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-top: 2px;
-  background: var(--p-canvas);
+  background: var(--p-surface);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .base-radio-card__indicator--checked {

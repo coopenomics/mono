@@ -29,19 +29,19 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>();
 <style lang="scss" scoped>
 .base-segmented {
   display: flex;
-  gap: var(--p-1);
-  padding: var(--p-1);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-sm);
   background: var(--p-surface-2);
 }
 
 .base-segmented__option {
   flex: 1 0 auto;
-  min-height: var(--p-8);
-  padding: var(--p-2) var(--p-3);
+  min-height: 30px;
+  padding: 4px 12px;
   border: 1px solid transparent;
-  border-radius: var(--p-r-sm);
+  border-radius: var(--p-r-xs);
   background: transparent;
   color: var(--p-ink-2);
   font: inherit;
@@ -49,15 +49,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>();
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover:not(:disabled) {
     color: var(--p-ink);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--p-primary);
-    outline-offset: 1px;
+    outline: none;
+    box-shadow: var(--p-focus-ring);
   }
 
   &:disabled {
@@ -67,9 +67,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>();
 }
 
 .base-segmented__option--active {
-  border-color: var(--p-line-2);
+  border-color: var(--p-line-1);
   background: var(--p-surface);
-  color: var(--p-primary);
+  color: var(--p-ink);
+  box-shadow: var(--p-shadow-card);
 }
 
 @media (max-width: 760px) {

@@ -14,13 +14,12 @@ aside.rail(role='navigation', :aria-label='$t("ui.appDrawer.navAriaLabel")')
   button.rail__cmdk(
     v-if='showCmdk',
     type='button',
-    :style='cmdkStyle',
     :title="cmdkHint ?? $t('common.action.search')",
     @click="emit('cmdk')"
   )
-    q-icon(name='search', :style="{ color: 'var(--p-ink-3)' }")
-    span(:style="{ color: 'var(--p-ink-2)', flex: 1, textAlign: 'left' }") {{ cmdkLabel ?? $t('ui.appDrawer.findLabel') }}
-    span(:style="{ display: 'inline-flex', gap: '2px' }")
+    q-icon(name='search')
+    span.rail__cmdk-label {{ cmdkLabel ?? $t('ui.appDrawer.findLabel') }}
+    span.rail__cmdk-keys
       span.kbd ⌘
       span.kbd K
 
@@ -149,24 +148,21 @@ const normalizedGroups = computed<Array<{ title?: string; items: RailItem[] }>>(
   return out;
 });
 
-// Canon-inline-стиль для cmdk: выровнен по горизонтали с .rail__nav (padding 0 8px),
-// margin-bottom = 8px чтобы был визуальный gap между ⌘K и первым пунктом меню
-// (rail__nav сам добавит 4px padding-top, итого ~12px).
-const cmdkStyle = {
-  margin: '12px 8px 8px',
-  alignSelf: 'stretch',
-  width: 'auto',
-  height: '32px',
-  justifyContent: 'flex-start',
-  padding: '0 12px',
-  gap: '10px',
-} as const;
 </script>
 
 <style scoped>
 /* Счётчик дел прижат к правому краю пункта, как и справочная подпись. */
 .rail__item-counter {
   margin-left: auto;
+}
+.rail__cmdk-label {
+  flex: 1;
+  text-align: left;
+  color: var(--p-ink-2);
+}
+.rail__cmdk-keys {
+  display: inline-flex;
+  gap: 2px;
 }
 .kbd {
   display: inline-grid;
@@ -175,7 +171,7 @@ const cmdkStyle = {
   height: 16px;
   padding: 0 4px;
   border-radius: 3px;
-  background: var(--p-surface);
+  background: var(--p-surface-2);
   border: 1px solid var(--p-line-1);
   font: 500 10px/1 var(--p-mono);
   color: var(--p-ink-2);

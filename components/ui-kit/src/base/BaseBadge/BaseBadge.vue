@@ -44,8 +44,9 @@ const resolvedTextColor = computed(() =>
 /* Нейтральный бейдж — серый. Без этого он брал цвет q-badge по умолчанию
    (фирменный) и «Допуск снят», «Выключена» читались как «Действует». */
 .base-badge--neutral {
-  background: var(--p-surface-3);
+  background: var(--p-surface-2);
   color: var(--p-ink-2);
+  box-shadow: inset 0 0 0 1px var(--p-line-1);
 }
 .base-badge--dot {
   width: 8px;
@@ -53,5 +54,6 @@ const resolvedTextColor = computed(() =>
   min-width: 8px;
   padding: 0;
   border-radius: 50%;
+  box-shadow: none;
 }
 </style>

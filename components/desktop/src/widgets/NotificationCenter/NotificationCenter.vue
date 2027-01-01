@@ -138,15 +138,26 @@ onBeforeUnmount(() => {
   position: relative;
   display: inline-flex;
   align-items: center;
+  margin-right: 6px;
 }
 
-/* Бейдж вытолкнут за верхне-правый угол кнопки (translate), чтобы не
-   «наезжал» на глиф колокола (.icon-btn 32px, глиф 16px по центру). */
-.notification-bell__count {
+/* Компактный микро-счётчик в правом верхнем углу кнопки колокола —
+   повышенная специфичность (.q-badge) перебивает базовый padding 2px 8px,
+   счётчик почти не перекрывает глиф колокола и не упирается в кнопку темы. */
+.notification-bell__count.q-badge {
   position: absolute;
-  top: 0;
-  right: 0;
-  transform: translate(45%, -45%);
+  top: -2px;
+  right: -3px;
+  transform: translate(35%, -15%);
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--p-r-pill);
+  box-shadow: inset 0 0 0 1px var(--p-primary-line), 0 0 0 2px var(--p-canvas);
   pointer-events: none;
 }
 
