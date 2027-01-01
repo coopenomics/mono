@@ -17,6 +17,7 @@ import { Client } from '@coopenomics/sdk'
 import { appGraphql } from '../../lib/app-graphql'
 import { loginChairman } from '../../lib/chairman-login'
 import { signedDocumentBy } from '../signed-document'
+import { approveContributorContract } from '../approve-contributor'
 import { CapitalContract, SovietContract } from 'cooptypes'
 import { createHash } from 'node:crypto'
 import Blockchain from '../../../blockchain'
@@ -54,52 +55,11 @@ interface IContributorRow {
   contract?: { hash?: string }
 }
 
-// УХД-договор председателя должен быть в статусе `active`, иначе capital::setmaster
-// падает с «Основной договор УХД не активен». В контракт-тестах этот переход
-// делается через soviet::confirmapprv (см. tests/capital/processApprove.ts).
+// УХД-договор каждого участника должен быть в статусе `active`, иначе
+// capital::setmaster падает с «Основной договор УХД не активен».
 // CompleteCapitalRegistration через GraphQL оставляет status=pending, поэтому
-// approve приходится проводить отдельно.
-async function approveContributorContract(
-  blockchain: Blockchain,
-  username: string,
-): Promise<void> {
-  const rows = await blockchain.getTableRows(
-    CapitalContract.contractName.production,
-    COOPNAME,
-    'contributors',
-    1,
-    username,
-    username,
-    2,
-    'i64',
-  ) as IContributorRow[]
-  const row = rows[0]
-  if (!row) throw new Error(`Contributor ${username} не найден в таблице capital::contributors`)
-  if (row.status === 'active') {
-    log(`УХД-договор ${username} уже active — пропуск approve`)
-    return
-  }
-  // approval_hash в soviet::approvals = contributor_hash, не contract.hash
-  // (см. capital::regcontrib → Soviet::make_pending_approve(..., contributor_hash, ...))
-  const approvalHash = row.contributor_hash
-  if (!approvalHash) throw new Error(`У contributor ${username} нет contributor_hash`)
-
-  log(`soviet::confirmapprv ${username} (approval_hash=${approvalHash.slice(0, 10)}...)`)
-  await blockchain.api.transact({
-    actions: [{
-      account: SovietContract.contractName.production,
-      name: SovietContract.Actions.Approves.ConfirmApprove.actionName,
-      authorization: [{ actor: COOPNAME, permission: 'active' }],
-      data: {
-        coopname: COOPNAME,
-        username: CHAIRMAN, // approver — председатель
-        approval_hash: approvalHash,
-        approved_document: fakeDocumentSignedBy(CHAIRMAN),
-      },
-    }],
-  }, { blocksBehind: 3, expireSeconds: 30 })
-}
-
+// approve приходится проводить отдельно — тем же путём, что и фаза 04b
+// (реальный документ заявления из chairman_approvals + встречная подпись).
 // Подпись приложения к проекту/компоненту: capital::getclearance + soviet::confirmapprv
 // (см. tests/capital/signAppendix.ts). После этого contributor.appendixes содержит
 // projectHash, и пайщик считается «участником проекта», что требуется для setMaster
