@@ -1,22 +1,35 @@
 /**
- * Стили документа — только для этого документа.
+ * Стили документа — только для этого документа, в отдельном CSS-слое `@layer doc-template`.
  *
  * Шаблон приносит свой `<style>` с правилами вида `.digital-document p { … }`
- * или просто `h1 { … }`. Вставленный на страницу, такой тег действует на всю
- * страницу: два документа на одном экране начинают перекрашивать друг друга.
- * Так было на подключении ЦПП: `text-align: justify` из договора ложился на
- * абзацы положения, и шапка «УТВЕРЖДЕНО» уезжала из правого угла влево.
+ * или просто `h1 { … }`. Без изоляции такой тег действует на всю страницу,
+ * а правила с `!important` и жёсткими кеглями/цветами спорят с темой кабинета.
  *
- * Каждое правило получает префикс контейнера документа (`[data-doc-scope]`),
- * и стиль дальше своего документа не выходит. Обычная обработка строки — она
- * работает и при серверной отрисовке. `@media`/`@supports` разбираются внутрь,
- * прочие @-правила (`@page`, `@font-face`, `@keyframes`) оставляются как есть:
- * к элементам страницы они не привязаны.
+ * 1. Каждое правило получает префикс контейнера документа (`[data-doc-scope]`),
+ *    поэтому стиль не выходит за пределы своего документа.
+ * 2. Внутренние `!important` внутри `<style>` снимаются, и блок оборачивается в
+ *    `@layer doc-template { … }`. По каскаду CSS это даёт строго предсказуемый
+ *    порядок без войны `!important`:
+ *      - `@layer doc-template` — раскладка и кастомные классы шаблона;
+ *      - неслойный канон `.doc-canon` — шрифт, шкала заголовков, цвета темы и таблицы;
+ *      - инлайн-атрибуты `style="…"` на тегах — выравнивание шапок и `margin: 0`.
  */
 export function scopeDocumentStyles(html: string, scope: string): string {
   if (!html || !html.includes('<style')) return html;
   const prefix = `[data-doc-scope="${scope}"]`;
-  return html.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, open: string, css: string, close: string) => `${open}${scopeCss(css, prefix)}${close}`);
+  return html.replace(
+    /(<style[^>]*>)([\s\S]*?)(<\/style>)/gi,
+    (_, open: string, css: string, close: string) => {
+      const cleaned = stripImportant(css);
+      const scoped = scopeCss(cleaned, prefix);
+      return `${open}@layer doc-template{${scoped}}${close}`;
+    },
+  );
+}
+
+/** Снять `!important` из правил `<style>` шаблона, чтобы слой не перебивал канон. */
+function stripImportant(css: string): string {
+  return css.replace(/\s*!important\b/gi, '');
 }
 
 /** Переписать правила CSS с префиксом области. */

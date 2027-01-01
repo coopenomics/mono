@@ -60,9 +60,10 @@
                 @click='loadMoreDiffs'
               )
                 | {{ $t('questions.questionCard.showMoreDiffs', { count: nextDiffChunk, total: remainingDiffs }) }}
-        .process-decision-info__rid-html(
+        DocumentHtmlReader.process-decision-info__rid-html(
           v-else,
-          v-html='sanitizeDocumentHtml(ridDocument.html)'
+          :html='ridDocument.html',
+          profile='document'
         )
 
       BaseBanner(v-else-if='ridLoaded', variant='info')
@@ -79,6 +80,7 @@ import { useSystemStore } from 'src/entities/System/model';
 import { env } from 'src/shared/config';
 import { t } from 'src/shared/i18n';
 import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
+import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import { Editor } from 'src/shared/ui/Editor';
 import { appSessionToken } from 'src/widgets/IsolatedAppFrame/model/app-session';
 import { ProcessContent } from 'src/widgets/Process/ProcessContentCard';

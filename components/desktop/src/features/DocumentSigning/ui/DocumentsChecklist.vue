@@ -1,10 +1,11 @@
 <template lang="pug">
-.documents-checklist.q-gutter-sm
+.documents-checklist
   template(v-for='doc in documents', :key='doc.id')
-    q-checkbox(
+    BaseCheckbox(
+      block,
       :model-value='doc.accepted',
       @update:model-value='(val) => emit("update:accepted", doc.id, val)'
-    ).full-width
+    )
       | {{ doc.checkbox_text }}
       ReadAgreementDialog(
         v-if='doc.link_text',
@@ -12,20 +13,28 @@
         @update:agree='(val) => emit("update:accepted", doc.id, val)',
         :text='doc.link_text'
       )
-        // eslint-disable-next-line vue/no-v-html
-        div(v-html='sanitizeDocumentHtml(doc.document.html)').doc-html.q-mb-lg
+        DocumentHtmlReader.q-mb-lg(:html='doc.document.html', profile='document')
 </template>
 
 <script lang="ts" setup>
-import { ReadAgreementDialog } from 'src/features/Agreementer/ReadAgreementDialog'
-import { sanitizeDocumentHtml } from 'src/shared/lib/utils'
-import type { ISigningDocument } from '../model/types'
+import { BaseCheckbox } from '@coopenomics/ui-kit';
+import { ReadAgreementDialog } from 'src/features/Agreementer/ReadAgreementDialog';
+import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
+import type { ISigningDocument } from '../model/types';
 
 defineProps<{
   documents: ISigningDocument[]
-}>()
+}>();
 
 const emit = defineEmits<{
   'update:accepted': [id: string, value: boolean]
-}>()
+}>();
 </script>
+
+<style scoped>
+.documents-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-2, 8px);
+}
+</style>

@@ -9,9 +9,9 @@
       q-spinner(color='primary' size='28px')
       span.document-preview__loading-text {{ $t('ui.documentPreview.loadingText') }}
   template(v-else)
-    template(v-if='document.type === "html" && safeHtml')
-      // eslint-disable-next-line vue/no-v-html
-      div.document-preview__html(v-html='safeHtml')
+    template(v-if='document.type === "html" && document.html')
+      .document-preview__html
+        DocumentHtmlReader(:html='document.html', :profile='profile')
     template(v-else-if='document.type === "pdf" && document.url')
       iframe.document-preview__pdf(
         :src='document.url',
@@ -27,26 +27,19 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import DOMPurify from 'dompurify';
 import { BaseBanner } from '@coopenomics/ui-kit';
-import { sanitizeDocumentHtml } from 'src/shared/lib/utils';
+import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import type { DocumentPreviewProps } from './DocumentPreview.types';
 
 const props = withDefaults(defineProps<DocumentPreviewProps>(), {
   loading: false,
-  profile: 'strict',
+  profile: 'document',
   height: '480px',
 });
 
 const containerStyle = computed(() => ({
   minHeight: typeof props.height === 'number' ? `${props.height}px` : props.height,
 }));
-
-const safeHtml = computed((): string => {
-  const raw = props.document.html;
-  if (!raw) return '';
-  return props.profile === 'document' ? sanitizeDocumentHtml(raw) : DOMPurify.sanitize(raw);
-});
 </script>
 
 <style scoped>
@@ -55,8 +48,9 @@ const safeHtml = computed((): string => {
   display: flex;
   flex-direction: column;
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
   color: var(--p-ink);
 }
@@ -85,37 +79,6 @@ const safeHtml = computed((): string => {
   flex: 1 1 auto;
   padding: var(--p-5, 20px);
   overflow: auto;
-  font-size: var(--p-fs-body, 14px);
-  line-height: var(--p-lh-body, 1.55);
-  color: var(--p-ink);
-}
-.document-preview__html :deep(h1),
-.document-preview__html :deep(h2),
-.document-preview__html :deep(h3) {
-  color: var(--p-ink);
-  font-weight: 600;
-  margin: var(--p-4, 16px) 0 var(--p-2, 8px);
-}
-.document-preview__html :deep(p) {
-  margin: 0 0 var(--p-3, 12px);
-}
-.document-preview__html :deep(a) {
-  color: var(--p-primary);
-}
-.document-preview__html :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  margin: var(--p-3, 12px) 0;
-}
-.document-preview__html :deep(th),
-.document-preview__html :deep(td) {
-  padding: var(--p-2, 8px) var(--p-3, 12px);
-  border-bottom: 1px solid var(--p-line);
-  vertical-align: top;
-  /* Без заливки ячеек из шаблона документа: в тёмной теме подписи
-     не читались (слово владельца 11.11.2026). */
-  background: transparent !important;
-  color: inherit !important;
 }
 
 .document-preview__pdf {
