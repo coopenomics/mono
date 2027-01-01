@@ -24,7 +24,7 @@ q-card.base-document(
           q-icon(name='download', size='16px')
         | {{ $t('ui.baseDocument.downloadLabel') }}
     .base-document__sheet.dynamic-padding
-      ShadowHtml(:html='safeHtml', :styles='shadowStyles')
+      DocumentHtmlReader(:html='doc?.html ?? ""', profile='document')
       //- Блок контрольной суммы и подписей показываем только у документов
       //- с каноническим doc_hash (подписанные/зарегистрированные). Неподписанное
       //- превью строится с пустым doc_hash — там сверять нечего, блок прячем.
@@ -57,8 +57,8 @@ import { useWindowSize } from 'src/shared/hooks';
 import type { IDocumentAggregate } from 'src/entities/Document/model';
 import { getNameFromCertificate } from 'src/shared/lib/utils/getNameFromCertificate';
 import { sameHash } from 'src/shared/lib/utils/sameHash';
-import { sanitizeDocumentHtml, saveBlob } from 'src/shared/lib/utils';
-import { ShadowHtml } from '../ShadowHtml';
+import { saveBlob } from 'src/shared/lib/utils';
+import { DocumentHtmlReader } from '../DocumentHtmlReader';
 import { BaseButton } from '@coopenomics/ui-kit';
 import { DocumentSignatures, type DocumentSignatureEntry } from 'src/shared/ui/domain/DocumentSignatures';
 import { t } from 'src/shared/i18n';
@@ -133,96 +133,6 @@ const regenerate = async () => {
     onRegenerate.value = false;
   }
 };
-
-const safeHtml = computed(() => sanitizeDocumentHtml(doc.value?.html));
-
-// Стили для Shadow DOM
-const shadowStyles = computed(
-  () =>
-    // i18n-ignore: CSS-стили таблиц, не текст интерфейса
-    `
-  /* Универсальные стили для всех таблиц */
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    word-break: break-word;
-    table-layout: auto;
-  }
-
-  th, td {
-    border: 1px solid #ccc;
-    padding: 8px;
-    text-align: left;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    word-break: break-all !important;
-    white-space: normal !important;
-  }
-
-  th {
-    width: 30% !important;
-    max-width: 30% !important;
-    word-break: break-word !important;
-  }
-
-  tr {
-    word-break: break-word;
-  }
-
-  /* Стили для description класса */
-  td {
-    word-break: break-all !important;
-    word-wrap: break-word !important;
-    white-space: normal !important;
-  }
-
-  .digital-document .header {
-    text-align: center;
-  }
-
-  /* Заголовок документа (h1) — всегда по центру. Документы задают это в своём
-     <style>, но DOMPurify вырезает содержимое <style>-блока (инлайн-стили
-     выживают, блочные правила — нет), поэтому центрирование заголовка держим
-     здесь, в shadowStyles, — этот канал инжектится мимо санитайзера. h3 НЕ
-     трогаем: это левые подзаголовки секций (ЧЛЕНЫ СОВЕТА, ПОВЕСТКА и т.п.). */
-  .digital-document h1 {
-    text-align: center;
-  }
-
-  .digital-document {
-    word-break: break-word !important;
-    white-space: pre-wrap;
-  }
-
-   table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-   th,
-   td {
-    border: 1px solid #ccc;
-    padding: 8px;
-    text-align: left;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-  }
-
-   th {
-    width: 30% !important;
-    max-width: 30% !important;
-    word-break: break-word !important;
-    background: none !important;
-  }
-
-  /* Quasar таблицы */
-  .q-table--no-wrap th,
-  .q-table--no-wrap td {
-    white-space: break-spaces !important;
-    word-break: break-word !important;
-  }
-`,
-);
 
 const hashBuffer = async () => {
   const binary = doc.value?.binary;
@@ -348,7 +258,8 @@ const canonSignatures = computed<DocumentSignatureEntry[]>(() =>
   justify-content: space-between;
   gap: var(--p-3, 12px);
   padding: var(--p-3, 12px) var(--p-4, 16px);
-  border-bottom: 1px solid var(--p-line);
+  background: var(--p-surface-2);
+  border-bottom: 1px solid var(--p-line-1);
 }
 
 .base-document__bar-title {

@@ -328,42 +328,10 @@ const handlerSubmit = async (): Promise<void> => {
 .exit-doc {
   max-height: 50vh;
   overflow-y: auto;
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
-  padding: var(--p-4);
-}
-/* Документ приходит из backend с Quasar text-h-классами и inline-стилями
-   (заголовок 3rem, line-height 4.5rem). Прижимаем заголовок и типографику к
-   канону — иначе title распирает диалог. Приём как в ReadStatement.vue
-   (deep + important, чтобы перебить глобальные правила DocumentHtmlReader). */
-.exit-doc :deep(.statement h1),
-.exit-doc :deep(.statement .text-h1),
-.exit-doc :deep(.statement .text-h2) {
-  font-size: var(--p-fs-h2) !important;
-  line-height: var(--p-lh-h2) !important;
-  letter-spacing: var(--p-ls-h2) !important;
-  font-weight: 600 !important;
-  color: var(--p-ink) !important;
-  text-align: center !important;
-  margin: var(--p-2) 0 var(--p-4) !important;
-}
-.exit-doc :deep(.statement h2),
-.exit-doc :deep(.statement h3),
-.exit-doc :deep(.statement h4),
-.exit-doc :deep(.statement .text-h3),
-.exit-doc :deep(.statement .text-h4),
-.exit-doc :deep(.statement .text-h5),
-.exit-doc :deep(.statement .text-h6) {
-  font-size: var(--p-fs-body) !important;
-  line-height: var(--p-lh-body) !important;
-  letter-spacing: 0 !important;
-  font-weight: 600 !important;
-  color: var(--p-ink) !important;
-  margin: var(--p-4) 0 var(--p-1) !important;
-}
-.exit-doc :deep(.statement p) {
-  font-size: var(--p-fs-body) !important;
-  line-height: var(--p-lh-body) !important;
+  background: var(--p-surface-2);
+  padding: var(--p-5, 20px);
 }
 
 .exit-summary {
