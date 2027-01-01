@@ -50,12 +50,6 @@
     "hardcoded-hex": 1,
     "raw-rgba": 2
   },
-  "components/desktop/extensions/reports/pages/SettingsPage/ui/RequisiteField.vue": {
-    "raw-quasar": 1
-  },
-  "components/desktop/extensions/reports/pages/SettingsPage/ui/SettingsPage.vue": {
-    "raw-quasar": 5
-  },
   "components/desktop/extensions/reports/pages/WalletsPage/ui/WalletTransferDialog.vue": {
     "raw-quasar": 4,
     "fontawesome": 2
@@ -124,9 +118,6 @@
   "components/desktop/src/css/quasar.variables.scss": {
     "hardcoded-hex": 5
   },
-  "components/desktop/src/features/Branch/CreateBranch/ui/CreateBranchButton.vue": {
-    "raw-quasar": 5
-  },
   "components/desktop/src/features/Branch/DeleteBranch/ui/DeleteBranchButton.vue": {
     "raw-quasar": 1
   },
@@ -184,10 +175,6 @@
   },
   "components/desktop/src/features/User/ShowCertificate/ui/CertificateQr/CertificateQr.vue": {
     "hardcoded-hex": 1
-  },
-  "components/desktop/src/pages/Cooperative/ChangeContacts/ui/ChangeContacts.vue": {
-    "raw-quasar": 4,
-    "fontawesome": 2
   },
   "components/desktop/src/pages/Cooperative/MemberBranchList/ui/MemberBranchListPage.vue": {
     "raw-quasar": 2,
