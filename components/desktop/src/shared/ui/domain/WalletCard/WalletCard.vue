@@ -10,17 +10,24 @@
     :aria-pressed="clickable ? selected : undefined"
   >
     <template v-if="tile">
-      <div class="wallet-tile__top">
-        <span class="wallet__icon wallet-tile__icon">
-          <q-icon :name="resolvedIcon" size="20px" />
-        </span>
-        <q-icon
-          v-if="clickable && !$slots.actions"
-          name="chevron_right"
-          size="18px"
-          class="wallet__chevron"
-          aria-hidden="true"
-        />
+      <div class="wallet-tile__head">
+        <div class="wallet-tile__head-row">
+          <q-icon :name="resolvedIcon" size="18px" class="wallet-tile__icon" aria-hidden="true" />
+          <div class="wallet-tile__title" :title="hint ? undefined : resolvedTitle">
+            {{ resolvedTitle }}
+            <q-icon v-if="hint" name="help_outline" class="wallet__hint">
+              <q-tooltip max-width="320px">{{ hint }}</q-tooltip>
+            </q-icon>
+          </div>
+          <q-icon
+            v-if="clickable && !$slots.actions"
+            name="chevron_right"
+            size="18px"
+            class="wallet__chevron"
+            aria-hidden="true"
+          />
+        </div>
+        <div v-if="subtitle" class="wallet-tile__sub" :title="subtitle">{{ subtitle }}</div>
       </div>
 
       <div class="wallet-tile__amount">
@@ -38,16 +45,6 @@
           {{ lockedLabel ?? $t('ui.walletCard.blockedLabel') }}: <b>{{ lockedBalance }}</b>
           <span class="ccy">&nbsp;{{ sign }}</span>
         </div>
-      </div>
-
-      <div class="wallet-tile__foot">
-        <div class="wallet-tile__title" :title="hint ? undefined : resolvedTitle">
-          {{ resolvedTitle }}
-          <q-icon v-if="hint" name="help_outline" class="wallet__hint">
-            <q-tooltip max-width="320px">{{ hint }}</q-tooltip>
-          </q-icon>
-        </div>
-        <div v-if="subtitle" class="wallet-tile__sub" :title="subtitle">{{ subtitle }}</div>
       </div>
 
       <div v-if="$slots.actions" class="wallet__actions">
@@ -187,16 +184,16 @@ const progStyle = computed<CSSProperties>(() => {
   transform: translateX(2px);
 }
 
-/* ─── Плиточный банковский вид (Revolut + Mercury) ──────────────────────── */
+/* ─── Плиточный банковский вид (чистый монохром, выровненные линии) ─────── */
 .wallet.wallet--tile {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: stretch;
   gap: var(--p-4, 16px);
-  min-height: 176px;
+  min-height: 156px;
   padding: var(--p-5, 20px);
-  border-radius: var(--p-r-lg, 16px);
+  border-radius: var(--p-r-md, 12px);
   transition:
     border-color var(--p-dur-base, 180ms),
     background var(--p-dur-base, 180ms),
@@ -218,20 +215,51 @@ const progStyle = computed<CSSProperties>(() => {
   transform: none;
 }
 
-.wallet-tile__top {
+.wallet-tile__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1, 4px);
+  min-width: 0;
+}
+
+.wallet-tile__head-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--p-3, 12px);
+  gap: var(--p-2, 8px);
+  min-width: 0;
 }
 
 .wallet-tile__icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--p-r-sm, 8px);
+  flex-shrink: 0;
+  color: var(--p-ink-2);
+}
+
+.wallet-tile__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--p-fs-h3, 15px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: var(--p-ls-h3, -0.005em);
+  color: var(--p-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--p-1, 4px);
+}
+
+.wallet-tile__sub {
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: 1.45;
+  color: var(--p-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .wallet-tile__amount {
+  margin-top: auto;
+  padding-top: var(--p-3, 12px);
   display: flex;
   flex-direction: column;
   gap: var(--p-1, 4px);
@@ -246,9 +274,9 @@ const progStyle = computed<CSSProperties>(() => {
 }
 
 .wallet-tile__int {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 600;
-  letter-spacing: -0.024em;
+  letter-spacing: -0.025em;
   color: var(--p-ink);
 }
 
@@ -275,36 +303,6 @@ const progStyle = computed<CSSProperties>(() => {
   margin-top: var(--p-1, 4px);
 }
 
-.wallet-tile__foot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  margin-top: auto;
-  padding-top: var(--p-2, 8px);
-}
-
-.wallet-tile__title {
-  font-size: var(--p-fs-h3, 15px);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: var(--p-ls-h3, -0.005em);
-  color: var(--p-ink);
-  display: flex;
-  align-items: center;
-  gap: var(--p-1, 4px);
-}
-
-.wallet-tile__sub {
-  font-size: var(--p-fs-body-sm, 13px);
-  line-height: 1.4;
-  color: var(--p-ink-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 @media (max-width: 600px) {
   .wallet:not(.wallet--tile) .wallet__chevron {
     display: none;
@@ -312,13 +310,13 @@ const progStyle = computed<CSSProperties>(() => {
 
   .wallet.wallet--tile {
     align-items: stretch;
-    min-height: 148px;
+    min-height: 136px;
     padding: var(--p-4, 16px);
-    gap: var(--p-4, 16px);
+    gap: var(--p-3, 12px);
   }
 
   .wallet-tile__int {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .wallet-tile__frac,

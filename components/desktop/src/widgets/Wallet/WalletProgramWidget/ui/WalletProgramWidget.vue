@@ -1,45 +1,10 @@
 <template lang="pug">
 .wallet-programs(v-if='activeEntries.length > 0 || emptyEntries.length > 0 || minimumBalance')
-  //- Активные кошельки: главный паевой, минимальный неснижаемый остаток и
-  //- программы с ненулевым остатком или резервом — сеткой выразительных плиток.
-  .wallet-active-grid
+  //- Рабочие активные кошельки: главный паевой и программы с ненулевым
+  //- остатком или резервом — адаптивная сетка во всю ширину.
+  .wallet-active-grid(v-if='activeEntries.length > 0')
     WalletCard(
-      v-for='entry in primaryActiveEntries',
-      :key='entry.key',
-      tile,
-      :program='entry.program',
-      :title='entry.title',
-      :subtitle='entry.subtitle',
-      :icon='entry.icon',
-      :balance='entry.balance',
-      :symbol='entry.symbol',
-      :locked-balance='entry.locked',
-      :empty='entry.empty',
-      :selected='walletMovementsFilter === entry.key',
-      clickable,
-      @click='openEntryHistory(entry)',
-      @keyup.enter='openEntryHistory(entry)'
-    )
-
-    //- Минимальный неснижаемый остаток — отдельная сущность пайщика
-    //- (паевой взнос, возвращается при выходе).
-    WalletCard(
-      v-if='minimumBalance',
-      tile,
-      neutral,
-      icon='savings',
-      :title='$t("wallet.walletProgramWidget.minBalanceTitle")',
-      :subtitle='$t("wallet.walletProgramWidget.minBalanceSubtitle")',
-      :balance='minimumBalance.amount',
-      :symbol='minimumBalance.symbol',
-      :selected='walletMovementsFilter === MIN_SHARE_WALLET',
-      clickable,
-      @click='openMinimumHistory',
-      @keyup.enter='openMinimumHistory'
-    )
-
-    WalletCard(
-      v-for='entry in secondaryActiveEntries',
+      v-for='entry in activeEntries',
       :key='entry.key',
       tile,
       :program='entry.program',
@@ -71,14 +36,30 @@
         :class='{ "wallet-other__row--selected": walletMovementsFilter === entry.key }',
         @click='openEntryHistory(entry)'
       )
-        span.wallet-other__ico
-          q-icon(:name='entry.icon || "account_balance_wallet"', size='18px')
+        q-icon.wallet-other__ico(:name='entry.icon || "account_balance_wallet"', size='18px')
         .wallet-other__info
           .wallet-other__name {{ entry.title }}
           .wallet-other__sub(v-if='entry.subtitle') {{ entry.subtitle }}
         .wallet-other__right
           span.wallet-other__balance 0,00 {{ currencySign(entry.symbol, uiLocale()) }}
           q-icon.wallet-other__chevron(name='chevron_right', size='18px')
+
+  //- Минимальный неснижаемый остаток: уставный залог, с которым нельзя
+  //- совершать операции — спокойная однострочная полоса в самом низу.
+  button.wallet-statutory(
+    v-if='minimumBalance',
+    type='button',
+    :class='{ "wallet-statutory--selected": walletMovementsFilter === MIN_SHARE_WALLET }',
+    @click='openMinimumHistory'
+  )
+    q-icon.wallet-statutory__ico(name='lock_outline', size='16px')
+    .wallet-statutory__text
+      span.wallet-statutory__title {{ $t('wallet.walletProgramWidget.minBalanceTitle') }}
+      span.wallet-statutory__sep ·
+      span.wallet-statutory__sub {{ $t('wallet.walletProgramWidget.minBalanceSubtitle') }}
+    .wallet-statutory__right
+      span.wallet-statutory__amount {{ minimumBalance.amount }} {{ currencySign(minimumBalance.symbol, uiLocale()) }}
+      q-icon.wallet-statutory__chevron(name='chevron_right', size='16px')
 
 EmptyState(
   v-else,
@@ -303,14 +284,7 @@ function openMinimumHistory(): void {
 }
 
 .wallet-other__ico {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--p-r-sm, 8px);
-  background: var(--p-surface-2);
-  border: 1px solid var(--p-line);
-  color: var(--p-ink-2);
-  display: grid;
-  place-items: center;
+  color: var(--p-ink-3);
   flex-shrink: 0;
 }
 
@@ -357,8 +331,97 @@ function openMinimumHistory(): void {
   transition: color var(--p-dur-fast, 120ms), transform var(--p-dur-fast, 120ms);
 }
 
+/* ─── Минимальный неснижаемый остаток (спокойная нижняя полоса) ────────── */
+.wallet-statutory {
+  display: flex;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  width: 100%;
+  padding: var(--p-3, 12px) var(--p-4, 16px);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md, 12px);
+  background: var(--p-surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--p-dur-fast, 120ms),
+    border-color var(--p-dur-fast, 120ms);
+
+  &:hover {
+    background: var(--p-surface);
+    border-color: var(--p-line-1);
+  }
+
+  &:hover .wallet-statutory__chevron {
+    color: var(--p-ink-1);
+    transform: translateX(2px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--p-focus-ring);
+  }
+
+  &--selected {
+    background: var(--p-surface);
+    border-color: var(--p-primary);
+  }
+}
+
+.wallet-statutory__ico {
+  color: var(--p-ink-3);
+  flex-shrink: 0;
+}
+
+.wallet-statutory__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--p-1, 4px) var(--p-2, 8px);
+}
+
+.wallet-statutory__title {
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 500;
+  color: var(--p-ink-2);
+}
+
+.wallet-statutory__sep {
+  color: var(--p-ink-4);
+}
+
+.wallet-statutory__sub {
+  font-size: var(--p-fs-body-sm, 13px);
+  color: var(--p-ink-3);
+}
+
+.wallet-statutory__right {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2, 8px);
+  flex-shrink: 0;
+}
+
+.wallet-statutory__amount {
+  font-size: var(--p-fs-body, 14px);
+  font-weight: 600;
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-statutory__chevron {
+  color: var(--p-ink-3);
+  transition: color var(--p-dur-fast, 120ms), transform var(--p-dur-fast, 120ms);
+}
+
 @media (max-width: 600px) {
-  .wallet-other__row {
+  .wallet-other__row,
+  .wallet-statutory {
     padding: var(--p-3, 12px);
   }
 
@@ -367,6 +430,15 @@ function openMinimumHistory(): void {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+  }
+
+  .wallet-statutory__sep {
+    display: none;
+  }
+
+  .wallet-statutory__text {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 </style>
