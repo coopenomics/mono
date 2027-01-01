@@ -103,3 +103,36 @@ describe('ext.avail.side.04: закрытие расширения в реест
     expect(() => service.assertInstallable('reports')).not.toThrow();
   });
 });
+
+describe('sys.ext.side.10: деловые отказы расширений отвечают своим HTTP-статусом, а не 500', () => {
+  let service: ExtensionDomainListingService;
+
+  beforeEach(() => {
+    service = new ExtensionDomainListingService({} as any);
+  });
+
+  it('установка закрытого в сети расширения — 403 EXTENSION_NOT_AVAILABLE_FOR_INSTALL', () => {
+    chainConfig.is_mainnet = true;
+    let thrown: any;
+    try {
+      service.assertInstallable('yookassa');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toMatchObject({ status: 403, code: 'EXTENSION_NOT_AVAILABLE_FOR_INSTALL' });
+    expect(thrown.message).toContain('недоступно для установки');
+  });
+
+  it('конфиг, не прошедший схему, — 400 EXTENSION_CONFIG_VALIDATION_FAILED', () => {
+    let thrown: any;
+    try {
+      service.validateConfig('yookassa', { client: 1 });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toMatchObject({ status: 400, code: 'EXTENSION_CONFIG_VALIDATION_FAILED' });
+    expect(thrown.message).toContain('Ошибка валидации конфигурации');
+  });
+});
