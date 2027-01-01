@@ -4,7 +4,7 @@ import { SovietContract } from 'cooptypes';
 import type { TransactResult } from '@wharfkit/session';
 import { AuthorizeDecisionInputDTO } from '../dto/authorize-decision-input.dto';
 import { DeclineDecisionInputDTO } from '../dto/decline-decision-input.dto';
-import { DomainToBlockchainUtils } from '@coopenomics/extension-kit';
+import { DomainError, DomainToBlockchainUtils } from '@coopenomics/extension-kit';
 import {
   DECISION_DECLINE_REASON_REPOSITORY,
   type DecisionDeclineReasonRepository,
@@ -21,6 +21,17 @@ export class DecisionInteractor {
   ) {}
 
   async authorizeDecision(data: AuthorizeDecisionInputDTO): Promise<TransactResult> {
+    // Предпроверка до цепи: при повторном клике или параллельной работе робота
+    // совета исполненное решение уже удалено из `soviet::decisions`, и сырой
+    // отказ цепи «Документ не найден» давал бы HTTP 500 и событие в GlitchTip.
+    const existing = await this.sovietBlockchainPort.getDecision(data.coopname, String(data.decision_id));
+    if (!existing) {
+      throw DomainError.conflict('SOVIET_DECISION_NOT_FOUND', { decisionId: data.decision_id });
+    }
+    if (existing.authorized) {
+      throw DomainError.conflict('SOVIET_DECISION_ALREADY_AUTHORIZED', { decisionId: data.decision_id });
+    }
+
     const authorizeData: SovietContract.Actions.Decisions.Authorize.IAuthorize = {
       coopname: data.coopname,
       chairman: data.chairman,
