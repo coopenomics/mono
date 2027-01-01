@@ -16,6 +16,7 @@ const GROUPS = [
       'chairman/access-roles',
       'chairman/agenda-presets',
       'chairman/notifications-journal',
+      'chairman/data-export',
       'chairman/app-store',
       'chairman/start-pages',
       'chairman/cooperative-params',
