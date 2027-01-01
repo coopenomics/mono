@@ -567,10 +567,22 @@ const openSourcePayment = (itemHash: string): void => {
   void switchDrawerTo(target);
 };
 
-const focusPaymentByHash = (hash: string): void => {
-  const target = items.value.find(
-    (p) => p.hash?.toLowerCase() === hash.toLowerCase(),
-  );
+const focusPaymentByHash = async (hash: string): Promise<void> => {
+  const normalized = hash.toLowerCase();
+  let target = items.value.find((p) => p.hash?.toLowerCase() === normalized);
+  if (!target) {
+    // Платёж мог не попасть в первую загруженную страницу (например, старый
+    // платёж после перехода из Сберкассы) — дочитываем его по хэшу и открываем.
+    try {
+      await paymentStore.updatePayments(
+        { hash, ...(paymentsFilter() ?? {}) },
+        { page: 1, limit: 1, ...sortOptions() },
+      );
+    } catch (e: unknown) {
+      console.warn('[payments] не удалось найти платёж по хэшу', e);
+    }
+    target = items.value.find((p) => p.hash?.toLowerCase() === normalized);
+  }
   if (!target) return;
   openDrawer(target);
 };
@@ -579,13 +591,13 @@ onMounted(async () => {
   paymentStore.clear();
   await loadPayments();
   const focus = route.query.focus;
-  if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
+  if (typeof focus === 'string' && focus) await focusPaymentByHash(focus);
 });
 
 watch(
   () => route.query.focus,
   (focus) => {
-    if (typeof focus === 'string' && focus) focusPaymentByHash(focus);
+    if (typeof focus === 'string' && focus) void focusPaymentByHash(focus);
   },
 );
 

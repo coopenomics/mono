@@ -20,7 +20,7 @@ const REGISTRATOR = RegistratorContract.contractName.production;
 const DECLINE_REG_EVENT = `action::${REGISTRATOR}::${RegistratorContract.Actions.DeclineRegistration.actionName}`;
 
 function safeQrField(value: string): string {
-  return bankSafeText(value).replace(/\|/g, ' ').trim();
+  return bankSafeText(value).replace(/[|\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 /**
