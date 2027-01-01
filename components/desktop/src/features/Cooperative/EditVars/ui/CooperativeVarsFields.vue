@@ -6,8 +6,8 @@
   section.vars-section
     h3.vars-section__title {{ $t('cooperativeVars.nameSectionTitle') }}
     .vars-section__note
-      span.chip {{ $t('cooperativeVars.opfChip') }}
-      |  {{ $t('cooperativeVars.opfNote') }}
+      BaseBadge.vars-section__opf(variant='neutral') {{ $t('cooperativeVars.opfChip') }}
+      | {{ $t('cooperativeVars.opfNote') }}
     .vars-section__fields
       BaseInput(
         v-if='extended'
@@ -126,7 +126,7 @@
 </template>
 
 <script lang="ts" setup>
-import { BaseInput } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseInput } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 import { AGREEMENT_VAR_KEYS, type AgreementVarKey, type IAgreementVarForm } from '../model';
 
@@ -160,30 +160,42 @@ const agreementOf = (key: AgreementVarKey): IAgreementVarForm => {
   gap: var(--p-4);
 }
 .vars-section {
-  padding: var(--p-4);
+  padding: var(--p-5);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
 }
 .vars-section__title {
   font-size: var(--p-fs-h3);
   font-weight: 600;
+  letter-spacing: var(--p-ls-h3);
   color: var(--p-ink);
-  margin: 0 0 var(--p-2);
+  margin: 0 0 var(--p-1);
 }
 .vars-section__note {
   margin: 0;
   font-size: var(--p-fs-body-sm);
-  line-height: var(--p-lh-body);
+  line-height: var(--p-lh-body-sm);
   color: var(--p-ink-2);
+}
+.vars-section__opf {
+  margin-right: var(--p-2);
+  vertical-align: middle;
 }
 .vars-section__fields {
   display: flex;
   flex-direction: column;
-  margin-top: var(--p-3);
+  margin-top: var(--p-4);
 }
 .vars-protocol {
   margin-top: var(--p-4);
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
+}
+.vars-protocol:first-of-type {
+  border-top: none;
+  padding-top: 0;
 }
 .vars-protocol__title {
   font-size: var(--p-fs-body-sm);

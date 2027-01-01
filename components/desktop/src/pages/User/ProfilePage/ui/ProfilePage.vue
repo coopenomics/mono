@@ -60,9 +60,9 @@
 
       .cert__qr(v-else-if='certificate')
         CertificateQr(:jws='certificate.jws', :size='112')
-        BaseButton(variant='ghost', size='sm', @click='openQr')
+        BaseButton(variant='secondary', size='sm', @click='openQr')
           template(#icon-left)
-            q-icon(name='fullscreen', size='18px')
+            q-icon(name='fullscreen', size='16px')
           | {{ $t('user.profilePage.showCert') }}
 
     //- Прежний текст звал войти в кооператив — но карточка видна только тому, кто
@@ -549,14 +549,11 @@ const getRepresentativeName = (representative: any) => {
 .profile-page {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
+  gap: var(--p-4, 16px);
+  width: 100%;
+  max-width: 880px;
   padding: var(--p-6, 24px);
 }
-
-
-
-
-.cert__chain,
 
 .cert__chain-arrow {
   color: var(--p-ink-3);
@@ -565,7 +562,7 @@ const getRepresentativeName = (representative: any) => {
 .cert {
   display: flex;
   align-items: flex-start;
-  gap: var(--p-5);
+  gap: var(--p-6);
 }
 .cert__main {
   flex: 1;
@@ -580,8 +577,12 @@ const getRepresentativeName = (representative: any) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--p-2);
+  gap: var(--p-3);
   flex: none;
+  padding: var(--p-3);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
 }
 /* Значения-чипы в строках: цепочка подписей выровнена по правому краю так же,
    как обычные значения соседних строк. */

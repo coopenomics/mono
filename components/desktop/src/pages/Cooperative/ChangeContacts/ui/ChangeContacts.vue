@@ -80,9 +80,10 @@ const update = async () => {
 <style scoped lang="scss">
 .contacts-page {
   width: 100%;
+  max-width: 880px;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
+  gap: var(--p-4, 16px);
   padding: var(--p-6, 24px);
   @media (max-width: 768px) {
     padding: var(--p-4, 16px);
@@ -97,7 +98,9 @@ const update = async () => {
 
 .action-row {
   display: flex;
-  justify-content: flex-start;
-  padding-top: var(--p-2, 8px);
+  justify-content: flex-end;
+  margin-top: var(--p-2, 8px);
+  padding-top: var(--p-3, 12px);
+  border-top: 1px solid var(--p-line);
 }
 </style>

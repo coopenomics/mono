@@ -107,6 +107,7 @@ const hasFullMeta = computed((): boolean => {
   background: transparent;
   border: none;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .identity-panel__avatar {

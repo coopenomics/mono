@@ -5,33 +5,36 @@ BaseCard(
 )
   //- PIN применим только к входу по паролю (ключ хранится в keystore CoopID).
   template(v-if='session.isCoopIdSession')
-    .pin-card__status
-      q-icon.pin-card__ico(
-        :name='session.hasCustomPin ? "lock" : "lock_open"',
-        size='22px'
-      )
-      .pin-card__text
-        .pin-card__title(v-if='session.hasCustomPin') {{ $t('security.pinCard.setLabel') }}
-        .pin-card__title(v-else) {{ $t('security.pinCard.notSetLabel') }}
-        .pin-card__hint(v-if='session.hasCustomPin')
-          | {{ $t('security.pinCard.requestedLine1') }}
-          | {{ $t('security.pinCard.requestedLine2') }}
-        .pin-card__hint(v-else)
-          | {{ $t('security.pinCard.transparentLine1') }}
-          | {{ $t('security.pinCard.transparentLine2') }}
+    .pin-card__row
+      .pin-card__status
+        .pin-card__ico-tile
+          q-icon(
+            :name='session.hasCustomPin ? "lock" : "lock_open"',
+            size='18px'
+          )
+        .pin-card__text
+          .pin-card__title(v-if='session.hasCustomPin') {{ $t('security.pinCard.setLabel') }}
+          .pin-card__title(v-else) {{ $t('security.pinCard.notSetLabel') }}
+          .pin-card__hint(v-if='session.hasCustomPin')
+            | {{ $t('security.pinCard.requestedLine1') }}
+            | {{ $t('security.pinCard.requestedLine2') }}
+          .pin-card__hint(v-else)
+            | {{ $t('security.pinCard.transparentLine1') }}
+            | {{ $t('security.pinCard.transparentLine2') }}
 
-    .pin-card__actions
-      template(v-if='session.hasCustomPin')
-        BaseButton(variant='secondary', @click='askCurrentPin("change")') {{ $t('security.pinCard.change') }}
-        BaseButton(
-          variant='ghost',
-          :loading='removing',
-          @click='askCurrentPin("remove")'
-        ) {{ $t('security.pinCard.remove') }}
-      BaseButton(v-else, variant='primary', @click='openSet')
-        template(#icon-left)
-          q-icon(name='lock', size='18px')
-        | {{ $t('security.pinCard.set') }}
+      .pin-card__actions
+        template(v-if='session.hasCustomPin')
+          BaseButton(variant='secondary', size='sm', @click='askCurrentPin("change")') {{ $t('security.pinCard.change') }}
+          BaseButton(
+            variant='secondary',
+            size='sm',
+            :loading='removing',
+            @click='askCurrentPin("remove")'
+          ) {{ $t('security.pinCard.remove') }}
+        BaseButton(v-else, variant='primary', size='sm', @click='openSet')
+          template(#icon-left)
+            q-icon(name='lock', size='16px')
+          | {{ $t('security.pinCard.set') }}
 
   BaseBanner(v-else, variant='info')
     | {{ $t('security.pinCard.unavailableNote') }}
@@ -98,28 +101,49 @@ async function removePin(): Promise<void> {
 </script>
 
 <style scoped>
+.pin-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-4);
+  flex-wrap: wrap;
+}
 .pin-card__status {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--p-3);
+  flex: 1 1 280px;
+  min-width: 0;
 }
-.pin-card__ico {
-  color: var(--p-ink-3);
-  margin-top: 2px;
+.pin-card__ico-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--p-r-sm);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  color: var(--p-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pin-card__text {
+  min-width: 0;
 }
 .pin-card__title {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--p-ink);
 }
 .pin-card__hint {
   font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-3);
+  color: var(--p-ink-2);
+  line-height: var(--p-lh-body-sm);
   margin-top: 2px;
 }
 .pin-card__actions {
   display: flex;
   gap: var(--p-2);
-  margin-top: var(--p-4);
+  flex-shrink: 0;
   flex-wrap: wrap;
 }
 </style>

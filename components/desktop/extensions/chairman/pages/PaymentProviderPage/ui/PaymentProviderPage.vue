@@ -1,23 +1,21 @@
 <template lang="pug">
 .payment-provider-page
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      | {{ $t('chairman.paymentProviderPage.intro') }}
-      | {{ $t('chairman.paymentProviderPage.hint') }}
+  PageHint(storage-key='chairman:payment-provider:banner-dismissed')
+    | {{ $t('chairman.paymentProviderPage.intro') }}
+    | {{ $t('chairman.paymentProviderPage.hint') }}
 
-  q-card(flat)
-    q-card-section
-      PaymentProviderForm(
-        :loading='saving'
-        @submit='onSubmit'
-        @success='onSuccess'
-        @error='onError'
-      )
+  BaseCard
+    PaymentProviderForm(
+      :loading='saving'
+      @submit='onSubmit'
+      @success='onSuccess'
+      @error='onError'
+    )
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
+import { BaseCard, PageHint } from '@coopenomics/ui-kit';
 import { useSystemStore } from 'src/entities/System/model';
 import { PaymentProviderForm } from 'app/extensions/chairman/features/PaymentProvider';
 
@@ -48,9 +46,10 @@ const onError = (error: Error) => {
 <style scoped lang="scss">
 .payment-provider-page {
   width: 100%;
+  max-width: 880px;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
+  gap: var(--p-4, 16px);
   padding: var(--p-6, 24px);
   @media (max-width: 768px) {
     padding: var(--p-4, 16px);

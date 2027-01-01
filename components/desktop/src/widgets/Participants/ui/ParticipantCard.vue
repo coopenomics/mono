@@ -1,7 +1,13 @@
 <template lang="pug">
 .participant-card(@click='emit("open")')
   .participant-card__row
-    span.participant-card__name {{ fullName }}
+    .participant-card__person
+      Avatar(
+        :name='fullName',
+        :src='participant.avatar_url ?? undefined',
+        size='sm'
+      )
+      span.participant-card__name {{ fullName }}
     BaseBadge(:variant='statusBadge.variant') {{ statusBadge.label }}
 
   .participant-card__row.participant-card__row--id
@@ -20,7 +26,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BaseBadge } from '@coopenomics/ui-kit';
+import { Avatar, BaseBadge } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
 import {
   formatAccountDay,
@@ -83,8 +89,9 @@ const dateLine = computed(() => {
   flex-direction: column;
   gap: var(--p-2);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-3) var(--p-4);
   cursor: pointer;
   transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard);
@@ -92,6 +99,14 @@ const dateLine = computed(() => {
   &:active {
     background: var(--p-surface-2);
   }
+}
+
+.participant-card__person {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .participant-card__row {
@@ -106,7 +121,7 @@ const dateLine = computed(() => {
 }
 
 .participant-card__name {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--p-ink);
   flex: 1 1 auto;
   min-width: 0;

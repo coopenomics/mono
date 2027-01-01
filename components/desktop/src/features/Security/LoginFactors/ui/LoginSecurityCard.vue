@@ -12,54 +12,53 @@ BaseCard(
     q-skeleton(type='text', width='60%')
 
   template(v-else-if='factors')
-    .lf__row
-      .lf__row-main
-        .lf__row-title
+    .lf__list
+      .lf__row
+        .lf__ico-tile
           q-icon(name='phonelink_lock', size='18px')
-          span {{ $t('security.loginSecurityCard.totpTitle') }}
-        p.lf__row-hint(v-if='!factors.totp_enrolled')
-          | {{ $t('security.loginSecurityCard.totpNotConnected') }}
-        p.lf__row-hint(v-else)
-          | {{ $t('security.loginSecurityCard.totpConnected') }}
-      .lf__row-side
-        template(v-if='factors.totp_enrolled')
-          q-toggle(
-            :model-value='factors.totp_enabled',
-            color='primary',
-            :disable='saving',
-            @update:model-value='onToggleTotp'
-          )
-        BaseButton(
-          v-if='!factors.totp_enrolled',
-          variant='primary',
-          size='sm',
-          @click='enrollOpen = true'
-        ) {{ $t('security.loginSecurityCard.connect') }}
-        BaseButton(
-          v-else,
-          variant='ghost',
-          size='sm',
-          @click='openCodeDialog("unenroll")'
-        ) {{ $t('security.loginSecurityCard.disconnect') }}
+        .lf__row-main
+          .lf__row-title {{ $t('security.loginSecurityCard.totpTitle') }}
+          p.lf__row-hint(v-if='!factors.totp_enrolled')
+            | {{ $t('security.loginSecurityCard.totpNotConnected') }}
+          p.lf__row-hint(v-else)
+            | {{ $t('security.loginSecurityCard.totpConnected') }}
+        .lf__row-side
+          template(v-if='factors.totp_enrolled')
+            q-toggle(
+              :model-value='factors.totp_enabled',
+              color='primary',
+              :disable='saving',
+              @update:model-value='onToggleTotp'
+            )
+          BaseButton(
+            v-if='!factors.totp_enrolled',
+            variant='primary',
+            size='sm',
+            @click='enrollOpen = true'
+          ) {{ $t('security.loginSecurityCard.connect') }}
+          BaseButton(
+            v-else,
+            variant='secondary',
+            size='sm',
+            @click='openCodeDialog("unenroll")'
+          ) {{ $t('security.loginSecurityCard.disconnect') }}
 
-    q-separator
-
-    .lf__row
-      .lf__row-main
-        .lf__row-title
+      .lf__row
+        .lf__ico-tile
           q-icon(name='mark_email_read', size='18px')
-          span {{ $t('security.loginSecurityCard.emailTitle') }}
-        p.lf__row-hint(v-if='!factors.email_available')
-          | {{ $t('security.loginSecurityCard.emailNotVerified') }}
-        p.lf__row-hint(v-else)
-          | {{ $t('security.loginSecurityCard.emailNote') }}
-      .lf__row-side
-        q-toggle(
-          :model-value='factors.email_enabled',
-          color='primary',
-          :disable='saving || !factors.email_available',
-          @update:model-value='onToggleEmail'
-        )
+        .lf__row-main
+          .lf__row-title {{ $t('security.loginSecurityCard.emailTitle') }}
+          p.lf__row-hint(v-if='!factors.email_available')
+            | {{ $t('security.loginSecurityCard.emailNotVerified') }}
+          p.lf__row-hint(v-else)
+            | {{ $t('security.loginSecurityCard.emailNote') }}
+        .lf__row-side
+          q-toggle(
+            :model-value='factors.email_enabled',
+            color='primary',
+            :disable='saving || !factors.email_available',
+            @update:model-value='onToggleEmail'
+          )
 
   //- Подключение приложения: QR + секрет + подтверждение первым кодом.
   TotpEnrollDialog(v-model='enrollOpen', @activated='reload')
@@ -202,35 +201,67 @@ async function onConfirmCode(): Promise<void> {
   gap: var(--p-2);
   color: var(--p-ink-2);
 }
-.lf__row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--p-3);
-  padding: var(--p-3) 0;
-}
-.lf__row-main {
+.lf__list {
   display: flex;
   flex-direction: column;
-  gap: var(--p-1);
+}
+.lf__row {
+  display: flex;
+  align-items: center;
+  gap: var(--p-3);
+  padding: var(--p-3) 0;
+  border-bottom: 1px solid var(--p-line);
+}
+.lf__row:first-child {
+  padding-top: 0;
+}
+.lf__row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.lf__ico-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--p-r-sm);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  color: var(--p-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lf__row-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .lf__row-title {
-  display: flex;
-  align-items: center;
-  gap: var(--p-2);
   font-weight: 500;
+  color: var(--p-ink);
 }
 .lf__row-hint {
   margin: 0;
   color: var(--p-ink-2);
   font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body-sm);
 }
 .lf__row-side {
   display: flex;
   align-items: center;
   gap: var(--p-2);
   flex-shrink: 0;
+}
+@media (max-width: 599px) {
+  .lf__row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .lf__row-side {
+    margin-left: auto;
+  }
 }
 .lf__code-dialog {
   display: flex;

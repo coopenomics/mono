@@ -5,20 +5,21 @@ BaseCard(
 )
   //- Скелетон первой загрузки (без спиннера-оверлея — канон).
   .sessions__skel(v-if='loading && !sessions.length')
-    .sessions__skel-row(v-for='n in 2', :key='n')
+    q-skeleton(v-for='n in 2', :key='n', type='rect', height='48px')
 
   template(v-else)
     .sessions(v-if='sessions.length')
       .session-row(v-for='s in sessions', :key='s.id')
-        q-icon.session-row__ico(:name='deviceIcon(s.device)', size='22px')
+        .session-row__ico-tile
+          q-icon(:name='deviceIcon(s.device)', size='18px')
         .session-row__info
           .session-row__head
             span.session-row__device {{ deviceLabel(s.device) }}
-            BaseChip(v-if='s.current', variant='pos') {{ $t('security.sessionsCard.currentBadge') }}
+            BaseBadge(v-if='s.current', variant='pos') {{ $t('security.sessionsCard.currentBadge') }}
           .session-row__meta {{ metaLine(s) }}
         BaseButton(
           v-if='!s.current',
-          variant='ghost',
+          variant='secondary',
           size='sm',
           :loading='busyId === s.id',
           @click='onRevoke(s.id)'
@@ -28,11 +29,12 @@ BaseCard(
       .sessions__foot(v-if='hasOthers')
         BaseButton(
           variant='danger',
+          size='sm',
           :loading='revokingAll',
           @click='confirmAll = true'
         )
           template(#icon-left)
-            q-icon(name='logout', size='18px')
+            q-icon(name='logout', size='16px')
           | {{ $t('security.sessionsCard.revokeAllOthers') }}
 
     EmptyState(
@@ -56,7 +58,7 @@ BaseCard(
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { BaseButton, BaseCard, BaseChip, BaseDialog, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, EmptyState } from '@coopenomics/ui-kit';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
 import { type IAccountSession, useManageSessions } from '../model';
@@ -147,17 +149,29 @@ async function onRevokeAll(): Promise<void> {
 }
 .session-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--p-3);
   padding: var(--p-3) 0;
   border-bottom: 1px solid var(--p-line);
 }
-.session-row:last-child {
-  border-bottom: none;
+.session-row:first-child {
+  padding-top: 0;
 }
-.session-row__ico {
-  color: var(--p-ink-3);
-  margin-top: 2px;
+.session-row:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.session-row__ico-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--p-r-sm);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  color: var(--p-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .session-row__info {
   flex: 1;
@@ -170,16 +184,21 @@ async function onRevokeAll(): Promise<void> {
   flex-wrap: wrap;
 }
 .session-row__device {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--p-ink);
 }
 .session-row__meta {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .sessions__foot {
+  display: flex;
+  justify-content: flex-end;
   margin-top: var(--p-4);
+  padding-top: var(--p-3);
+  border-top: 1px solid var(--p-line);
 }
 .sessions__confirm {
   color: var(--p-ink-2);
@@ -189,15 +208,5 @@ async function onRevokeAll(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--p-3);
-}
-.sessions__skel-row {
-  height: 48px;
-  border-radius: var(--p-r-md);
-  background: var(--p-surface-2);
-  animation: sessions-pulse 1.2s ease-in-out infinite;
-}
-@keyframes sessions-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
 }
 </style>

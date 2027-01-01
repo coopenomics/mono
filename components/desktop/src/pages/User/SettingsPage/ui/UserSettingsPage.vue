@@ -32,9 +32,8 @@ import { PasswordCard } from 'src/features/Security/SetPassword';
   display: flex;
   flex-direction: column;
   gap: var(--p-4);
-  /* Ширину не ограничиваем и отступы берём как на остальных страницах стола
-     (см. ProfilePage, PaymentsPage, PersonnelPage) — иначе экран выглядит
-     зажатым в колонку слева, а справа остаётся пустое поле. */
+  width: 100%;
+  max-width: 880px;
   padding: var(--p-6, 24px);
 }
 

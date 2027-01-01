@@ -19,11 +19,17 @@
       @row-click='openDetails'
     )
       template(#cell-name='{ row }')
-        .cell-person
-          .cell-person__name {{ getName(row) || row.username }}
-          .cell-person__sub
-            span.cell-person__username {{ row.username }}
-            span.cell-person__email(v-if='getAccountEmail(row)') · {{ getAccountEmail(row) }}
+        .cell-person-row
+          Avatar(
+            :name='getName(row) || row.username',
+            :src='row.avatar_url ?? undefined',
+            size='sm'
+          )
+          .cell-person
+            .cell-person__name {{ getName(row) || row.username }}
+            .cell-person__sub
+              span.cell-person__username {{ row.username }}
+              span.cell-person__email(v-if='getAccountEmail(row)') · {{ getAccountEmail(row) }}
 
       template(#cell-address='{ row }')
         .cell-address
@@ -108,7 +114,7 @@
   )
     template(#actions)
       BaseButton(
-        variant='ghost',
+        variant='secondary',
         size='sm',
         :aria-label='$t("participants.participantsTable.openFullPageAriaLabel")',
         @click='openFullPage'
@@ -142,7 +148,7 @@ import {
   getAccountPhone,
   getName,
 } from 'src/shared/lib/utils';
-import { BaseBadge, BaseButton, BaseTable, DetailsDrawer, EmptyState } from '@coopenomics/ui-kit';
+import { Avatar, BaseBadge, BaseButton, BaseTable, DetailsDrawer, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn, BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { useQueryOverlay } from 'src/shared/lib/navigation';
 import { useAccountStore } from 'src/entities/Account/model';
@@ -360,6 +366,13 @@ const onUpdate = (
 }
 
 /* ─── Ячейки таблицы ────────────────────────────────────────────────────── */
+.cell-person-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .cell-person {
   display: flex;
   flex-direction: column;
@@ -368,7 +381,7 @@ const onUpdate = (
 }
 
 .cell-person__name {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--p-ink);
   overflow-wrap: break-word;
 }
