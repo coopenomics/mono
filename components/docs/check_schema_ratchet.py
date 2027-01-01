@@ -197,6 +197,14 @@ def check(root=ROOT, check_testnet=None, do_raise=False, out=sys.stdout):
 
     doc_refs = app_operation_refs(docs_dir)
     known_roots = {("Query", n) for n in core_q} | {("Mutation", n) for n in core_m}
+    # Операции, снятые с dev, но ещё не раскатанные на testnet до ближайшего
+    # релиза. После релиза testnet они пропадут из его интроспекции — список
+    # можно очистить, он ничего не разрешает в схеме ядра и приложений.
+    retired_roots = set()
+    for ref in manifest.get("retired_operations", []):
+        kind, _, name = str(ref).partition(".")
+        if kind in ("Query", "Mutation") and name:
+            retired_roots.add((kind, name))
 
     for app in manifest.get("apps", []):
         app_id = app["id"]
@@ -279,7 +287,7 @@ def check(root=ROOT, check_testnet=None, do_raise=False, out=sys.stdout):
             unknown = []
             for kind, names in (("Query", tq), ("Mutation", tm)):
                 for n in sorted(names):
-                    if (kind, n) not in known_roots:
+                    if (kind, n) not in known_roots and (kind, n) not in retired_roots:
                         unknown.append(f"{kind}.{n}")
             if unknown:
                 errors.append(

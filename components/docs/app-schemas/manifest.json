@@ -4,6 +4,19 @@
     "min_queries": 150,
     "min_mutations": 174
   },
+  "retired_operations_note": "Операции, снятые с dev (13F-1: sberpoll вынесен в приложение «Сберкасса»; 449: убран billingPay), но ещё присутствующие в testnet до ближайшего релиза. Очистить после выкатки testnet.",
+  "retired_operations": [
+    "Query.sberpollStatus",
+    "Query.sberpollUnmatchedTransactions",
+    "Mutation.billingPay",
+    "Mutation.sberpollCompleteOAuth",
+    "Mutation.sberpollConfigureCredentials",
+    "Mutation.sberpollCreateOAuthUrl",
+    "Mutation.sberpollResolveUnmatchedTransaction",
+    "Mutation.sberpollTestConnection",
+    "Mutation.sberpollTriggerSync",
+    "Mutation.sberpollUploadCertificate"
+  ],
   "apps": [
     {
       "id": "marketplace",
@@ -11,7 +24,9 @@
       "prefix": "marketplace",
       "schema": "marketplace.graphql",
       "sdk": "marketplace.sdk.json",
-      "docs": ["marketplace"],
+      "docs": [
+        "marketplace"
+      ],
       "documented": true,
       "min_queries": 114,
       "min_mutations": 109,
@@ -23,7 +38,9 @@
       "prefix": "capital",
       "schema": "capital.graphql",
       "sdk": "blagorost.sdk.json",
-      "docs": ["blagorost"],
+      "docs": [
+        "blagorost"
+      ],
       "documented": true,
       "min_queries": 67,
       "min_mutations": 110,
@@ -35,7 +52,9 @@
       "prefix": "edubridge",
       "schema": "edubridge.graphql",
       "sdk": "edubridge.sdk.json",
-      "docs": ["edubridge"],
+      "docs": [
+        "edubridge"
+      ],
       "documented": true,
       "min_queries": 51,
       "min_mutations": 53,
@@ -47,7 +66,9 @@
       "prefix": "ku",
       "schema": "ku.graphql",
       "sdk": "ku.sdk.json",
-      "docs": ["ku"],
+      "docs": [
+        "ku"
+      ],
       "documented": true,
       "min_queries": 7,
       "min_mutations": 21,
@@ -59,7 +80,9 @@
       "prefix": "autoboard",
       "schema": "autoboard.graphql",
       "sdk": "robot.sdk.json",
-      "docs": ["robot"],
+      "docs": [
+        "robot"
+      ],
       "documented": true,
       "min_queries": 7,
       "min_mutations": 4,
@@ -71,7 +94,9 @@
       "prefix": "chatcoop",
       "schema": "chatcoop.graphql",
       "sdk": "chatcoop.sdk.json",
-      "docs": ["chatcoop"],
+      "docs": [
+        "chatcoop"
+      ],
       "documented": true,
       "min_queries": 15,
       "min_mutations": 12,
@@ -83,7 +108,9 @@
       "prefix": "cardcoop",
       "schema": "cardcoop.graphql",
       "sdk": "cardcoop.sdk.json",
-      "docs": ["participant/cardcoop.md"],
+      "docs": [
+        "participant/cardcoop.md"
+      ],
       "documented": true,
       "min_queries": 3,
       "min_mutations": 2,
@@ -107,7 +134,9 @@
       "prefix": null,
       "schema": null,
       "sdk": null,
-      "docs": ["dadata"],
+      "docs": [
+        "dadata"
+      ],
       "documented": true,
       "min_queries": 0,
       "min_mutations": 0,
