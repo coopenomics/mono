@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
-  font-size: 9.5px;
+  font-size: var(--p-fs-meta, 12px);
   font-weight: 600;
   line-height: 15px;
   font-variant-numeric: tabular-nums;

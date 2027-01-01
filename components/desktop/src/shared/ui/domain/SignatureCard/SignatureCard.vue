@@ -69,6 +69,7 @@ async function copyHash(): Promise<void> {
     await copyToClipboard(props.signature.hash);
     copied.value = true;
     if (copiedTimer) clearTimeout(copiedTimer);
+    // timing: ui — «скопировано» в карточке подписи гаснет через 1,5 с
     copiedTimer = setTimeout(() => {
       copied.value = false;
       copiedTimer = null;
