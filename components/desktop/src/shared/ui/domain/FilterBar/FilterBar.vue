@@ -1,39 +1,35 @@
 <template lang="pug">
 .filter-bar
   .filter-bar__row
-    q-input.filter-bar__search(
-      v-if='!hideSearch'
-      outlined
-      dense
-      clearable
-      color='primary'
+    BaseInput.filter-bar__search.field-flush(
+      v-if='!hideSearch',
+      clearable,
       :model-value='searchLocal',
       :placeholder='searchPlaceholder ?? $t("common.action.search")',
       @update:model-value='onSearchInput',
       @clear='onSearchInput("")'
     )
       template(#prepend)
-        q-icon(name='search', color='grey-7')
-    q-select.filter-bar__filter(
+        q-icon.filter-bar__search-icon(name='search', size='18px')
+    BaseSelect.filter-bar__filter.field-flush(
       v-for='f in filters',
       :key='f.key',
-      outlined
-      dense
-      map-options
-      emit-value
-      clearable
-      color='primary',
+      clearable,
       :options='f.options ?? []',
       :model-value='modelValue?.[f.key] ?? null',
       :label='f.label',
       :placeholder='f.placeholder',
-      option-label='label',
-      option-value='value',
       @update:model-value='(val) => onFilterChange(f.key, val)'
     )
     .filter-bar__actions(v-if='!hideReset && hasActiveValues')
-      button.filter-bar__reset(type='button', @click='resetAll')
-        q-icon(name='close', size='16px')
+      BaseButton.filter-bar__reset(
+        variant='ghost',
+        size='sm',
+        type='button',
+        @click='resetAll'
+      )
+        template(#icon-left)
+          q-icon(name='close', size='15px')
         | {{ $t('ui.filterBar.resetLabel') }}
   .filter-bar__chips(v-if='activeChips.length')
     BaseChip(
@@ -48,12 +44,12 @@
         :aria-label='$t(`ui.filterBar.resetFilterAriaText`, { filterLabel: chip.filterLabel })',
         @click='removeFilter(chip.key)'
       )
-        q-icon(name='close', size='14px')
+        q-icon(name='close', size='13px')
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { BaseChip } from '@coopenomics/ui-kit';
+import { BaseButton, BaseChip, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import type { FilterBarProps, FilterValues } from './FilterBar.types';
 
 const props = withDefaults(defineProps<FilterBarProps>(), {
@@ -147,28 +143,28 @@ const activeChips = computed<ActiveChip[]>(() => {
 .filter-bar {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-  padding: var(--p-3, 12px);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
+  gap: var(--p-2, 8px);
 }
 
 .filter-bar__row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
-  gap: var(--p-3, 12px);
+  gap: var(--p-2, 8px);
 }
 
 .filter-bar__search {
-  flex: 1 1 280px;
-  min-width: 220px;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.filter-bar__search-icon {
+  color: var(--p-ink-3);
 }
 
 .filter-bar__filter {
-  flex: 0 1 220px;
-  min-width: 180px;
+  flex: 0 1 180px;
+  min-width: 148px;
 }
 
 .filter-bar__actions {
@@ -178,23 +174,7 @@ const activeChips = computed<ActiveChip[]>(() => {
 }
 
 .filter-bar__reset {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-1, 4px);
-  padding: 0 var(--p-3, 12px);
-  height: 40px;
-  background: transparent;
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-sm, 8px);
   color: var(--p-ink-2);
-  font-size: var(--p-fs-body-sm, 13px);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard), color var(--p-dur-fast, 120ms) var(--p-ease-standard);
-}
-.filter-bar__reset:hover {
-  background: var(--p-surface-2);
-  color: var(--p-ink);
 }
 
 .filter-bar__chips {
@@ -214,12 +194,14 @@ const activeChips = computed<ActiveChip[]>(() => {
   border: none;
   background: transparent;
   color: inherit;
-  opacity: 0.85;
+  opacity: 0.78;
   cursor: pointer;
   border-radius: 50%;
+  transition: opacity var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    background var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 .filter-bar__chip-remove:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--p-primary-soft);
 }
 </style>

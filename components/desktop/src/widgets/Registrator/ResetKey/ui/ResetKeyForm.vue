@@ -22,7 +22,7 @@
 
     <!-- Шаг сохранения ключа -->
     <template v-else-if="account">
-      <p class="rk-form__lead"> {{ $t('registrator.resetKeyForm.saveKeyLeadPart1') }} <a href="https://bitwarden.com/download" target="_blank" rel="noopener">Bitwarden</a>{{ $t('registrator.resetKeyForm.saveKeyLeadPart2') }} </p>
+      <p class="rk-form__lead"> {{ $t('registrator.resetKeyForm.saveKeyLeadPart1') }} <a class="auth-link" href="https://bitwarden.com/download" target="_blank" rel="noopener">Bitwarden</a>{{ $t('registrator.resetKeyForm.saveKeyLeadPart2') }} </p>
 
       <BaseInput
         :model-value="account.private_key"

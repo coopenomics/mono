@@ -16,8 +16,9 @@ div(v-show='store.isStep("IntakeStep")')
 
     .intake__actions
       BaseButton(variant='ghost', @click='store.prev()')
-        q-icon(name='arrow_back')
-        span.q-ml-md {{ $t('registrator.intakeStep.backAction') }}
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
+        | {{ $t('registrator.intakeStep.backAction') }}
 
       BaseButton(variant='primary', :disabled='!store.isIntakeComplete', @click='proceed') {{ $t('registrator.intakeStep.submitAction') }}
 </template>

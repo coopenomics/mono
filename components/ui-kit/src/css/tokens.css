@@ -12,6 +12,7 @@
   --p-surface:       #ffffff;
   --p-surface-2:     #f7f7f8;
   --p-surface-3:     #efeff1;
+  --p-row-hover:     rgba(9, 9, 11, 0.03);
   --p-overlay:       rgba(9, 9, 11, 0.32);
 
   /* — Ink — */
@@ -46,12 +47,16 @@
   /* — Status — */
   --p-pos:           #15803d;
   --p-pos-soft:      rgba(21, 128, 61, 0.10);
+  --p-pos-line:      rgba(21, 128, 61, 0.22);
   --p-neg:           #b91c1c;
   --p-neg-soft:      rgba(185, 28, 28, 0.08);
+  --p-neg-line:      rgba(185, 28, 28, 0.22);
   --p-warn:          #b45309;
   --p-warn-soft:     rgba(180, 83, 9, 0.10);
+  --p-warn-line:     rgba(180, 83, 9, 0.24);
   --p-info:          #1d4ed8;
   --p-info-soft:     rgba(29, 78, 216, 0.08);
+  --p-info-line:     rgba(29, 78, 216, 0.22);
   /* Золотой избранного (звёздочки): warn в light слишком тёмный — читается чёрным */
   --p-star:          #f59e0b;
 
@@ -68,6 +73,7 @@
   --p-shadow-pop:     0 8px 28px rgba(9, 9, 11, 0.10), 0 2px 6px rgba(9, 9, 11, 0.06);
   --p-shadow-modal:   0 24px 64px rgba(9, 9, 11, 0.18), 0 4px 12px rgba(9, 9, 11, 0.08);
   --p-focus-ring:     0 0 0 3px rgba(15, 118, 110, 0.22);
+  --p-focus-ring-neg: 0 0 0 3px rgba(185, 28, 28, 0.18);
 
   /* — Sidebar (refined: solid graphite with accent rail, not gradient) — */
   --p-rail-bg:        #ffffff;
@@ -100,6 +106,7 @@
   --p-surface:       #141416;
   --p-surface-2:     #1a1a1d;
   --p-surface-3:     #232327;
+  --p-row-hover:     rgba(255, 255, 255, 0.035);
   --p-overlay:       rgba(0, 0, 0, 0.62);
 
   /* — Ink — */
@@ -130,12 +137,16 @@
   /* — Status — */
   --p-pos:           #34d399;
   --p-pos-soft:      rgba(52, 211, 153, 0.14);
+  --p-pos-line:      rgba(52, 211, 153, 0.28);
   --p-neg:           #fb7185;
   --p-neg-soft:      rgba(251, 113, 133, 0.14);
+  --p-neg-line:      rgba(251, 113, 133, 0.28);
   --p-warn:          #fbbf24;
   --p-warn-soft:     rgba(251, 191, 36, 0.14);
+  --p-warn-line:     rgba(251, 191, 36, 0.28);
   --p-info:          #60a5fa;
   --p-info-soft:     rgba(96, 165, 250, 0.14);
+  --p-info-line:     rgba(96, 165, 250, 0.28);
   /* Золотой избранного (звёздочки) */
   --p-star:          #fbbf24;
 
@@ -152,6 +163,7 @@
   --p-shadow-pop:     0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
   --p-shadow-modal:   0 32px 80px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.4);
   --p-focus-ring:     0 0 0 3px rgba(45, 212, 191, 0.32);
+  --p-focus-ring-neg: 0 0 0 3px rgba(251, 113, 133, 0.24);
 
   /* — Sidebar — */
   --p-rail-bg:        #0d0d0f;

@@ -1,14 +1,14 @@
 <template lang="pug">
 .user-data-stack(v-if="userData.individual_data")
   slot(name="top")
-  q-input(ref="firstInput" :autofocus="!slots.top" v-model="userData.individual_data.last_name" outlined dense color="primary" :label="$t('ui.individualDataForm.lastNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
-  q-input(v-model="userData.individual_data.first_name" outlined dense color="primary" :label="$t('ui.individualDataForm.firstNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
-  q-input(v-model="userData.individual_data.middle_name" outlined dense color="primary" :label="$t('ui.individualDataForm.middleNameLabel')" :rules="[val => validatePersonalName(val)]" autocomplete="off")
+  q-input(ref="firstInput" :autofocus="!slots.top" v-model="userData.individual_data.last_name" outlined dense no-error-icon color="primary" :label="$t('ui.individualDataForm.lastNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
+  q-input(v-model="userData.individual_data.first_name" outlined dense no-error-icon color="primary" :label="$t('ui.individualDataForm.firstNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
+  q-input(v-model="userData.individual_data.middle_name" outlined dense no-error-icon color="primary" :label="$t('ui.individualDataForm.middleNameLabel')" :rules="[val => validatePersonalName(val)]" autocomplete="off")
 
   AddressInput(v-model="userData.individual_data.full_address" v-model:address-id="userData.address_id" dense :label="$t('ui.individualDataForm.addressLabel')")
 
   q-input(
-    outlined dense color="primary"
+    outlined dense no-error-icon color="primary"
     v-model="userData.individual_data.birthdate"
     mask="date"
     :label="$t('ui.individualDataForm.birthDateLabel')"
@@ -20,9 +20,9 @@
         q-popup-proxy(cover transition-show="scale" transition-hide="scale")
           q-date(v-model="userData.individual_data.birthdate")
             .row.items-center.justify-end
-              q-btn(v-close-popup label="Close" color="primary" flat)
+              q-btn(v-close-popup :label="$t('common.action.close')" color="primary" flat)
 
-  q-input(v-model="userData.individual_data.phone" outlined dense color="primary" mask="+7 (###) ###-##-##" fill-mask :label="$t('ui.individualDataForm.phoneLabel')" :rules="[val => notEmpty(val), val => notEmptyPhone(val)]" autocomplete="off")
+  q-input(v-model="userData.individual_data.phone" outlined dense no-error-icon color="primary" mask="+7 (###) ###-##-##" fill-mask :label="$t('ui.individualDataForm.phoneLabel')" :rules="[val => notEmpty(val), val => notEmptyPhone(val)]" autocomplete="off")
 
 </template>
 <script setup lang="ts">
@@ -48,8 +48,7 @@ onMounted(async () => {
 .user-data-stack {
   display: flex;
   flex-direction: column;
-  /* gap не задаём: reserve-hint-space у q-input уже даёт ~24px снизу под
-     error/hint — дополнительный gap делает расстояние избыточным (канон BaseForm). */
-  margin-top: var(--p-4, 16px);
+  gap: var(--p-2, 8px);
+  margin-top: var(--p-3, 12px);
 }
 </style>

@@ -4,7 +4,7 @@
     ref="firstInput"
     autofocus
     v-model="userData.entrepreneur_data.details.inn"
-    outlined color="primary"
+    outlined dense no-error-icon color="primary"
     mask="############"
     :label="$t('ui.entrepreneurDataForm.innLabel')"
     :rules="[val => notEmpty(val), val => (val.length === 10 || val.length === 12) || $t('ui.entrepreneurDataForm.innError')]"
@@ -23,12 +23,12 @@
       ) {{ $t('ui.registryLookup.changeInn') }}
 
   template(v-if="showRest")
-    q-input(v-model="userData.entrepreneur_data.last_name" :readonly="isLocked('last_name')" outlined color="primary" :label="$t('ui.entrepreneurDataForm.lastNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
-    q-input(v-model="userData.entrepreneur_data.first_name" :readonly="isLocked('first_name')" outlined color="primary" :label="$t('ui.entrepreneurDataForm.firstNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
-    q-input(v-model="userData.entrepreneur_data.middle_name" :readonly="isLocked('middle_name')" outlined color="primary" :label="$t('ui.entrepreneurDataForm.middleNameLabel')" :rules="[val => validatePersonalName(val)]" autocomplete="off")
+    q-input(v-model="userData.entrepreneur_data.last_name" :readonly="isLocked('last_name')" outlined dense no-error-icon color="primary" :label="$t('ui.entrepreneurDataForm.lastNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
+    q-input(v-model="userData.entrepreneur_data.first_name" :readonly="isLocked('first_name')" outlined dense no-error-icon color="primary" :label="$t('ui.entrepreneurDataForm.firstNameLabel')" :rules="[val => notEmpty(val), val => validatePersonalName(val)]" autocomplete="off")
+    q-input(v-model="userData.entrepreneur_data.middle_name" :readonly="isLocked('middle_name')" outlined dense no-error-icon color="primary" :label="$t('ui.entrepreneurDataForm.middleNameLabel')" :rules="[val => validatePersonalName(val)]" autocomplete="off")
 
     q-input(
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       v-model="userData.entrepreneur_data.birthdate"
       mask="date"
       :label="$t('ui.entrepreneurDataForm.birthDateLabel')"
@@ -40,19 +40,19 @@
           q-popup-proxy(cover transition-show="scale" transition-hide="scale")
             q-date(v-model="userData.entrepreneur_data.birthdate")
               .row.items-center.justify-end
-                q-btn(v-close-popup label="Close" color="primary" flat)
+                q-btn(v-close-popup :label="$t('common.action.close')" color="primary" flat)
 
-    q-input(v-model="userData.entrepreneur_data.phone" outlined color="primary" mask="+7 (###) ###-##-##" fill-mask :label="$t('ui.entrepreneurDataForm.phoneLabel')" :rules="[val => notEmpty(val), val => notEmptyPhone(val)]" autocomplete="off")
+    q-input(v-model="userData.entrepreneur_data.phone" outlined dense no-error-icon color="primary" mask="+7 (###) ###-##-##" fill-mask :label="$t('ui.entrepreneurDataForm.phoneLabel')" :rules="[val => notEmpty(val), val => notEmptyPhone(val)]" autocomplete="off")
 
-    q-select(v-model="userData.entrepreneur_data.country" outlined color="primary" map-options emit-value option-label="label" option-value="value" :label="$t('ui.entrepreneurDataForm.countryLabel')" :options="[{ label: $t('ui.entrepreneurDataForm.russiaOptionLabel'), value: 'Russia' }]" :rules="[val => notEmpty(val)]" autocomplete="off")
+    q-select(v-model="userData.entrepreneur_data.country" outlined dense no-error-icon color="primary" map-options emit-value option-label="label" option-value="value" :label="$t('ui.entrepreneurDataForm.countryLabel')" :options="[{ label: $t('ui.entrepreneurDataForm.russiaOptionLabel'), value: 'Russia' }]" :rules="[val => notEmpty(val)]" autocomplete="off")
 
-    q-input(v-model="userData.entrepreneur_data.city" :readonly="isLocked('city')" outlined color="primary" :label="$t('ui.entrepreneurDataForm.cityLabel')" :rules="[val => notEmpty(val)]" autocomplete="off")
-    AddressInput(v-model="userData.entrepreneur_data.full_address" v-model:address-id="userData.address_id" :country="userData.entrepreneur_data.country" :label="$t('ui.entrepreneurDataForm.addressLabel')")
+    q-input(v-model="userData.entrepreneur_data.city" :readonly="isLocked('city')" outlined dense no-error-icon color="primary" :label="$t('ui.entrepreneurDataForm.cityLabel')" :rules="[val => notEmpty(val)]" autocomplete="off")
+    AddressInput(v-model="userData.entrepreneur_data.full_address" v-model:address-id="userData.address_id" dense :country="userData.entrepreneur_data.country" :label="$t('ui.entrepreneurDataForm.addressLabel')")
 
     q-input(
       v-model="userData.entrepreneur_data.details.ogrn"
       :readonly="isLocked('ogrn')"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       mask="###############"
       :label="$t('ui.entrepreneurDataForm.ogrnipLabel')"
       :rules="[val => notEmpty(val), val => (val.length === 13 || val.length === 15) || $t('ui.entrepreneurDataForm.ogrnipError')]"
@@ -61,7 +61,7 @@
 
     q-input(
       v-model="userData.entrepreneur_data.bank_account.bank_name"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       :label="$t('ui.entrepreneurDataForm.bankNameLabel')"
       :placeholder='$t("ui.entrepreneurDataForm.bankNamePlaceholder")'
       :rules="[val => notEmpty(val)]"
@@ -70,7 +70,7 @@
 
     q-input(
       v-model="userData.entrepreneur_data.bank_account.details.corr"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       mask="####################"
       :label="$t('ui.entrepreneurDataForm.corrAccountLabel')"
       :rules="[val => notEmpty(val), val => val.length === 20 || $t('ui.entrepreneurDataForm.corrAccountError')]"
@@ -79,7 +79,7 @@
 
     q-input(
       v-model="userData.entrepreneur_data.bank_account.details.bik"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       mask="#########"
       :label="$t('ui.entrepreneurDataForm.bikLabel')"
       :rules="[val => notEmpty(val), val => val.length === 9 || $t('ui.entrepreneurDataForm.bikError')]"
@@ -87,7 +87,7 @@
 
     q-select(v-model="userData.entrepreneur_data.bank_account.currency"
       :label="$t('ui.entrepreneurDataForm.currencyLabel')"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       :options="[{ label: 'RUB', value: 'RUB' }]"
       emit-value
       map-options
@@ -95,7 +95,7 @@
 
     q-input(
       v-model="userData.entrepreneur_data.bank_account.account_number"
-      outlined color="primary"
+      outlined dense no-error-icon color="primary"
       mask="####################"
       :label="$t('ui.entrepreneurDataForm.accountNumberLabel')"
       :rules="[val => notEmpty(val), val => val.length === 20 || $t('ui.entrepreneurDataForm.accountNumberError')]"
@@ -171,7 +171,7 @@ onMounted(async () => {
 .user-data-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-  margin-top: var(--p-4, 16px);
+  gap: var(--p-2, 8px);
+  margin-top: var(--p-3, 12px);
 }
 </style>

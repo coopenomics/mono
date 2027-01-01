@@ -34,7 +34,7 @@ q-dialog(
         :aria-label='lt("common.action.close")',
         @click='close'
       )
-        q-icon(name='close', size='20px')
+        q-icon(name='close', size='18px')
 
     .details-drawer__body(:class='{ "details-drawer__body--flush": flush }')
       slot
@@ -135,12 +135,15 @@ function close(): void {
   flex-direction: column;
   height: calc(100vh - 16px);
   margin: 8px 8px 8px 0;
-  border-radius: var(--p-r-lg, 12px);
-  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md, 12px);
+  border: 1px solid var(--p-line-1);
   overflow: hidden;
   background: var(--p-surface);
   color: var(--p-ink);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.14), 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--p-shadow-modal);
+}
+:global([data-theme="dark"]) .details-drawer {
+  border-color: var(--p-line-2);
 }
 
 .details-drawer--mobile {
@@ -170,16 +173,17 @@ function close(): void {
 
 .details-drawer__resize-handle::after {
   content: '';
-  width: 3px;
-  height: 32px;
-  border-radius: 999px;
-  background: var(--p-line-strong, rgba(128, 128, 128, 0.35));
-  transition: background 140ms ease, height 140ms ease;
+  width: 2px;
+  height: 100%;
+  background: var(--p-line-2);
+  opacity: 0;
+  transition: opacity var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    background var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 
 .details-drawer__resize-handle:hover::after,
 .details-drawer--resizing .details-drawer__resize-handle::after {
-  height: 48px;
+  opacity: 1;
   background: var(--p-primary);
 }
 
@@ -195,7 +199,7 @@ function close(): void {
   display: flex;
   align-items: center;
   gap: var(--p-2, 8px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
+  padding: var(--p-4, 16px) var(--p-5, 20px);
   border-bottom: 1px solid var(--p-line);
   flex: 0 0 auto;
 }
@@ -203,8 +207,9 @@ function close(): void {
 .details-drawer__title {
   flex: 1 1 auto;
   margin: 0;
-  font-size: var(--p-fs-h6, 16px);
-  line-height: var(--p-lh-h6, 1.4);
+  font-size: var(--p-fs-h3);
+  line-height: var(--p-lh-h3, 1.4);
+  letter-spacing: var(--p-ls-h3);
   font-weight: 600;
   color: var(--p-ink);
   overflow: hidden;
@@ -226,25 +231,32 @@ function close(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin: -3px -4px -3px 0;
   padding: 0;
   border: 0;
   border-radius: var(--p-r-sm, 8px);
   background: transparent;
   color: var(--p-ink-2);
   cursor: pointer;
-  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard);
+  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    color var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 .details-drawer__close:hover {
   background: var(--p-surface-2);
   color: var(--p-ink);
 }
+.details-drawer__close:focus-visible {
+  outline: none;
+  box-shadow: var(--p-focus-ring);
+}
 
 .details-drawer__body {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: var(--p-4, 16px);
+  padding: var(--p-5, 20px);
 }
 .details-drawer__body--flush {
   display: flex;
@@ -253,9 +265,16 @@ function close(): void {
 }
 
 .details-drawer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--p-2, 8px);
   flex: 0 0 auto;
-  padding: var(--p-3, 12px) var(--p-4, 16px);
+  padding: var(--p-3, 12px) var(--p-5, 20px);
   border-top: 1px solid var(--p-line);
-  background: var(--p-surface);
+  background: var(--p-surface-2);
+}
+.details-drawer__footer > :only-child:not(button):not(.q-btn) {
+  width: 100%;
 }
 </style>

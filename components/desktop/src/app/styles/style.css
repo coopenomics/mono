@@ -168,34 +168,43 @@ pre {
   line-height: 1.4em;
 }
 
-/* Глобальный стиль ссылок для светлой и тёмной темы */
-a {
+/* Глобальный стиль ссылок для светлой и тёмной темы.
+   Обёрнут в :where(), чтобы иметь нулевую специфичность и никогда не перебивать
+   канонические стили ссылок в компонентах (.auth-link, .auth-split__brand,
+   .auth-split__legal, .agreements__link и т.д.). */
+:where(a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)) {
   color: #1c64f2;
   text-decoration: underline;
   transition: color 0.2s;
 }
-a:visited {
+:where(a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited) {
   color: #7c3aed;
 }
-.body--dark a,
-.q-dark a {
+:where(.body--dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)),
+:where(.q-dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)) {
   color: #ff9f43;
 }
-.body--dark a:visited,
-.q-dark a:visited {
+:where(.body--dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited),
+:where(.q-dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited) {
   color: #d97706;
 }
 
-/* Стили для псевдо-ссылок в чекбоксах согласий — единый accent-цвет
-   (тёплая терракота) и в light, и в dark. */
+/* Стили для псевдо-ссылок в чекбоксах согласий — единый канонический primary-цвет. */
 .agreement-link {
-  color: var(--p-accent);
-  text-decoration: underline;
+  color: var(--p-primary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--p-primary-line);
   cursor: pointer;
-  transition: color 0.2s;
+  transition:
+    color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease),
+    border-color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease);
 }
 .agreement-link:visited {
-  color: var(--p-accent);
+  color: var(--p-primary);
+}
+.agreement-link:hover {
+  color: var(--p-primary-hover);
+  border-bottom-color: var(--p-primary);
 }
 
 /* Стили для заголовков элементов списков (проекты, компоненты, задачи) */
@@ -216,27 +225,4 @@ a:visited {
 
 .q-stepper--vertical .q-stepper__step-inner {
   padding: 0 0px 31px 35px !important;
-}
-
-/* Современный минималистичный стиль для q-tooltip */
-.q-tooltip {
-  background: rgba(255, 255, 255, 0.95) !important;
-  color: #2c3e50 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-  border: 1px solid rgba(0, 0, 0, 0.05) !important;
-  backdrop-filter: blur(4px);
-  padding: 10px 14px !important;
-  border-radius: 8px !important;
-  font-size: 13px !important;
-  line-height: 1.5 !important;
-  max-width: 280px !important;
-  font-weight: 400 !important;
-}
-
-.body--dark .q-tooltip,
-.q-dark .q-tooltip {
-  background: rgba(30, 30, 30, 0.95) !important;
-  color: #ecf0f1 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }

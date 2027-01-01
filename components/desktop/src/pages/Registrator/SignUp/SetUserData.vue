@@ -6,22 +6,22 @@ div(v-show='store.isStep("SetUserData")')
       @type-cleared='onTypeCleared'
     )
       template(#bottom='{ userDataForm, detailsShown }')
-        q-checkbox.q-mt-lg(
-          v-if='isAccountTypeSelected && detailsShown',
-          v-model='store.state.agreements.condidential',
-          full-width,
-          standout='bg-teal text-white'
-        )
-          | {{ $t('registrator.setUserData.consentPrefix') }}
-          StaticPrivacyDialog(
-            v-model:agree='store.state.agreements.condidential',
-            :text='$t("registrator.setUserData.privacyLinkText")'
+        .set-user-data__consent(v-if='isAccountTypeSelected && detailsShown')
+          BaseCheckbox(
+            v-model='store.state.agreements.condidential',
+            block
           )
+            | {{ $t('registrator.setUserData.consentPrefix') }}
+            StaticPrivacyDialog(
+              v-model:agree='store.state.agreements.condidential',
+              :text='$t("registrator.setUserData.privacyLinkText")'
+            )
 
-        .row.q-gutter-md.q-mt-lg.q-mb-lg
+        .set-user-data__actions
           BaseButton(variant='ghost', @click='store.prev()')
-            q-icon(name='arrow_back')
-            span.q-ml-md {{ $t('registrator.setUserData.back') }}
+            template(#icon-left)
+              q-icon(name='arrow_back', size='16px')
+            | {{ $t('registrator.setUserData.back') }}
 
           BaseButton(
             variant='primary',
@@ -35,7 +35,7 @@ import { ref } from 'vue';
 import { UserDataForm } from 'src/shared/ui/UserDataForm/UserDataForm';
 import { useRegistratorStore } from 'src/entities/Registrator';
 import { StaticPrivacyDialog } from 'src/features/Agreementer/StaticPrivacyDialog';
-import { BaseButton } from '@coopenomics/ui-kit';
+import { BaseButton, BaseCheckbox } from '@coopenomics/ui-kit';
 
 const store = useRegistratorStore();
 
@@ -79,8 +79,16 @@ const setData = (userDataForm: any) => {
   });
 };
 </script>
-<style>
-.dataInput .q-btn-selected {
-  color: teal;
+
+<style scoped>
+.set-user-data__consent {
+  margin-top: var(--p-3, 12px);
+}
+.set-user-data__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-5, 20px);
 }
 </style>

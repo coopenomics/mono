@@ -14,7 +14,7 @@
     :error="!!error"
     :error-message="error"
     :placeholder="placeholder"
-    :type="type"
+    :type="resolvedType"
     :autogrow="autogrow"
     :mask="mask"
     :prefix="prefix"
@@ -37,8 +37,20 @@
     <template v-if="$slots.prepend" #prepend>
       <slot name="prepend" />
     </template>
-    <template v-if="$slots.append" #append>
-      <slot name="append" />
+    <template v-if="$slots.append || canTogglePassword" #append>
+      <slot name="append">
+        <button
+          v-if="canTogglePassword"
+          type="button"
+          class="base-input__eye"
+          tabindex="-1"
+          :aria-pressed="showPassword"
+          :aria-label="showPassword ? lt('uiKit.baseInput.hidePasswordAriaLabel') : lt('uiKit.baseInput.showPasswordAriaLabel')"
+          @click="showPassword = !showPassword"
+        >
+          <q-icon :name="showPassword ? 'visibility_off' : 'visibility'" size="18px" />
+        </button>
+      </slot>
     </template>
     <template v-if="$slots.before" #before>
       <slot name="before" />
@@ -53,8 +65,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, useSlots } from 'vue';
 import type { QInput } from 'quasar';
+import { lt } from '@coopenomics/i18n';
 import type { BaseInputProps } from './BaseInput.types';
 
 const props = withDefaults(defineProps<BaseInputProps>(), {
@@ -75,6 +88,15 @@ const emit = defineEmits<{
   blur: [event: Event];
   focus: [event: Event];
 }>();
+
+const slots = useSlots();
+const showPassword = ref(false);
+const canTogglePassword = computed(
+  () => props.type === 'password' && !slots.append && !props.disabled && !props.readonly,
+);
+const resolvedType = computed(() =>
+  props.type === 'password' && showPassword.value ? 'text' : props.type,
+);
 
 const autoId = useId();
 const resolvedId = computed(() => props.id ?? `base-input-${autoId}`);
@@ -120,6 +142,28 @@ defineExpose({ focus });
 .base-input :deep(.base-input__native--mono) {
   font-family: var(--p-mono);
   font-size: var(--p-fs-mono);
+}
+
+.base-input__eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  color: var(--p-ink-2);
+  cursor: pointer;
+  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
+}
+.base-input__eye :deep(.q-icon) {
+  color: inherit;
+}
+.base-input__eye:hover {
+  color: var(--p-ink);
+  background: var(--p-rail-item-hover, var(--p-surface-2));
 }
 
 /* Безрамочный (flat) режим: поле выглядит как текст в ячейке. В покое — едва

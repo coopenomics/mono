@@ -251,9 +251,8 @@ const tableStyle = computed(() => ({
 
 <style scoped lang="scss">
 .base-table {
-  // Канон flat-карточек: тонкая рамка и радиус, как у `.table-wrap` прежних
-  // реестров — без них таблица выглядела белым пятном без границ.
-  border: 1px solid var(--p-line);
+  // Канон flat-карточек: единая внешняя рамка контейнеров (--p-line-1), как у BaseCard.
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   overflow: hidden;
 
@@ -308,7 +307,7 @@ const tableStyle = computed(() => ({
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--p-surface);
+    background: var(--p-surface-2);
   }
 
   // Каркас: строки не кликаются и не подсвечиваются.

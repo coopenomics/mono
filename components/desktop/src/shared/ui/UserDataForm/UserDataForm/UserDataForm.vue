@@ -29,8 +29,9 @@ div
         )
 
     .user-data-form__change(v-else)
-      BaseButton(variant='ghost', @click='changeAccountType')
-        q-icon(name='arrow_back', size='16px').q-mr-sm
+      BaseButton(variant='ghost', size='sm', @click='changeAccountType')
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
         | {{ getSelectedTypeLabel() }}
 
     div(v-if='userData.type === "individual"')
@@ -108,14 +109,14 @@ const detailsShown = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--p-3, 12px);
-  margin: var(--p-4, 16px) 0;
+  margin: 0;
 }
 .user-data-form__type-title {
   font-size: var(--p-fs-body, 14px);
-  font-weight: 500;
-  color: var(--p-ink);
+  font-weight: 400;
+  color: var(--p-ink-2);
   margin: 0;
-  text-align: center;
+  text-align: left;
 }
 .user-data-form__type-list {
   display: flex;
@@ -124,7 +125,7 @@ const detailsShown = computed(() => {
 }
 .user-data-form__change {
   display: flex;
-  justify-content: center;
-  margin: 0 0 var(--p-3, 12px);
+  justify-content: flex-start;
+  margin: 0 0 var(--p-2, 8px);
 }
 </style>

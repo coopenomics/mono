@@ -1,5 +1,9 @@
 {
   "uiKit": {
+    "baseInput": {
+      "hidePasswordAriaLabel": "Скрыть пароль",
+      "showPasswordAriaLabel": "Показать пароль"
+    },
     "cardListSkeleton": {
       "loadingLabel": "Загрузка данных"
     },

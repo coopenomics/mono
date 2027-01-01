@@ -4,6 +4,8 @@ export type BaseDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 export interface BaseDialogProps {
   modelValue: boolean;
   title?: string;
+  /** Короткое пояснение под заголовком в шапке окна */
+  subtitle?: string;
   size?: BaseDialogSize;
   /** Закрытие по клику на backdrop */
   closeOnBackdrop?: boolean;

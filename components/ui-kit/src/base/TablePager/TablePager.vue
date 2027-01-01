@@ -50,6 +50,10 @@ function go(page: number): void {
   justify-content: space-between;
   gap: var(--p-3, 12px);
   width: 100%;
+  padding: var(--p-2, 8px) 0;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-2);
+  font-variant-numeric: tabular-nums;
 
   &__buttons {
     display: inline-flex;

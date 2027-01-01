@@ -29,8 +29,9 @@ div(v-show='store.isStep("GenerateAccount")')
 
       .generate__actions
         BaseButton(variant='ghost', @click='store.prev()')
-          q-icon(name='arrow_back')
-          span.q-ml-md {{ $t('registrator.generateAccount.backAction') }}
+          template(#icon-left)
+            q-icon(name='arrow_back', size='16px')
+          | {{ $t('registrator.generateAccount.backAction') }}
 
         BaseButton(
           variant='primary',
@@ -171,19 +172,19 @@ function onRepeatEnter(): void {
 .generate {
   display: flex;
   flex-direction: column;
-  gap: var(--p-4, 16px);
-  margin: var(--p-4, 16px) 0;
+  gap: var(--p-3, 12px);
 }
 .generate__hint {
   font-size: var(--p-fs-body, 14px);
   line-height: var(--p-lh-body, 1.55);
-  color: var(--p-ink);
-  margin: 0;
+  color: var(--p-ink-2);
+  margin: 0 0 var(--p-1, 4px);
 }
 .generate__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--p-3, 12px);
-  margin-top: var(--p-3, 12px);
+  margin-top: var(--p-2, 8px);
 }
 </style>
