@@ -28,12 +28,19 @@ export default async ({ page, context, shot, expect }) => {
   await loginAsChairman(page, context);
   await settleAfterLogin(page);
 
-  // Настоящий пакет документа из реестра: клик по иконке «Скачать пакет»
-  // собирает ZIP локально в браузере и отдаёт его как файл загрузки.
+  // Настоящий подписанный пакет документа из реестра: клик по иконке «Скачать пакет»
+  // собирает ZIP локально в браузере и отдаёт его как файл загрузки. Берём
+  // подписанное согласие с политикой обработки данных, а не первую строку:
+  // после вынесения редакции шаблона на совет вверху может лежать ещё не
+  // подписанный проект, который верификатор закономерно забракует.
   await openPage(page, SOVIET('documents'), 'Документы');
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  const downloadButton = page.locator('button[aria-label="Скачать пакет"]').first();
-  await expect(downloadButton, 'в реестре документов нет кнопки скачивания пакета').toBeVisible({ timeout: 30000 });
+  const signedRow = page
+    .locator('.document-row')
+    .filter({ hasText: 'политики обработки конфиденциальных данных' })
+    .first();
+  const downloadButton = signedRow.locator('button[aria-label="Скачать пакет"]').first();
+  await expect(downloadButton, 'в реестре документов нет подписанного согласия с кнопкой скачивания пакета').toBeVisible({ timeout: 30000 });
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     downloadButton.click(),
