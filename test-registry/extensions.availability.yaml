@@ -346,6 +346,11 @@ cases:
 # 14.12.2026: в AppRegistry добавлено встроенное расширение «Персональный помощник»
 # (ai-assistant, availability EVERYWHERE, defaults enabled=false) — правила
 # доступности расширений в сетях не менялись.
+#
+# 01.01.2027 (ночной аудит, решение владельца): установка закрытого в сети расширения
+# по-прежнему отвечает кодом EXTENSION_NOT_AVAILABLE_FOR_INSTALL, но HTTP 403 (forbidden)
+# вместо 500; проверки доступности и набор случаев не менялись, статус ошибки покрыт
+# случаем sys.ext.side.10 в system.extensions.
 
 # 29.12.2026 (13F-1): расширение sberpoll переведено из NOWHERE в NON_MAINNET_ONLY
 # с подключением Kysely-миграций sberpollDatabaseMigrations; логика проверки
