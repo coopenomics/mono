@@ -106,7 +106,7 @@
                 BaseBadge(:variant='paymentStatusVariant(pay.status)') {{ pay.status_label || pay.status }}
                 span.t-mono {{ formatAmount(paymentAmount(pay)) }}
             PaymentDetails(:payment='pay')
-            button.pay-item__link(type='button', @click='openInRegistry(pay)')
+            button.pay-item__link(v-if='canOpenPaymentsRegistry', type='button', @click='openInRegistry(pay)')
               q-icon(name='open_in_new', size='15px')
               span {{ $t('expenses.expenseDetailPage.openInPaymentsRegistryLabel') }}
 
@@ -334,12 +334,16 @@ function goBack(): void {
   });
 }
 
-// Клик по платежу → реестр платежей, отфильтрованный по владельцу платежа,
-// с фокусом на конкретный платёж (виджет раскроет его по hash). Кассир и
-// председатель попадают в реестр стола кассира, член совета — стола совета.
+// Реестр платежей перенесён на стол кассира (`cashier-payments`) под правом
+// чтения `Payment:read:all`: видят кассир, председатель, совет и ревизор.
+const canOpenPaymentsRegistry = computed(() => desktop.hasGrant('cashier', 'Payment:read:all'));
+
+// Клик по платежу → реестр платежей на столе кассира, отфильтрованный по
+// владельцу платежа, с фокусом на конкретный платёж (виджет раскроет его по hash).
 function openInRegistry(pay: IPayment): void {
+  if (!canOpenPaymentsRegistry.value) return;
   void router.push({
-    name: desktop.hasGrant('cashier', 'Payment:confirm') ? 'cashier-payments' : 'payments',
+    name: 'cashier-payments',
     params: { coopname: route.params.coopname, username: pay.username },
     query: { focus: pay.hash },
   });
