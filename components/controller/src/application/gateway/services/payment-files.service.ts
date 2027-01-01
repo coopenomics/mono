@@ -58,7 +58,7 @@ export class PaymentFilesService {
     }
 
     const payment = await this.payments.findByHash(input.payment_hash);
-    if (!payment) {
+    if (!payment || payment.coopname !== input.coopname) {
       throw DomainError.notFound('GATEWAY_PAYMENT_NOT_FOUND_BY_HASH', { hash: input.payment_hash });
     }
 
