@@ -112,6 +112,7 @@ async function copyValue(key: string, value?: string | null): Promise<void> {
     await copyToClipboard(value);
     copiedKey.value = key;
     if (copiedTimer) clearTimeout(copiedTimer);
+    // timing: ui — «скопировано» в карточке контактов гаснет через 1,5 с
     copiedTimer = setTimeout(() => {
       copiedKey.value = null;
       copiedTimer = null;
