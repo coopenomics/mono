@@ -16,7 +16,7 @@
     }
   },
   "errors": {
-    "SOVIET_DECISION_ALREADY_AUTHORIZED": "Решение №{decisionId} уже утверждено председателем совета",
+    "SOVIET_DECISION_ALREADY_AUTHORIZED": "Решение уже утверждено председателем совета",
     "SOVIET_DECISION_NOT_FOUND": "Решение №{decisionId} уже утверждено или снято с повестки"
   }
 }

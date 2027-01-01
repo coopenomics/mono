@@ -5,7 +5,7 @@
  * Без предпроверки повторный вызов или гонка с роботом совета доходили до цепи
  * и давали HTTP 500 «Документ не найден» в GlitchTip.
  */
-import { DomainError } from '@coopenomics/extension-kit';
+import { DomainError, domainErrorMessage } from '@coopenomics/extension-kit';
 import { DecisionInteractor } from '~/application/decision/use-cases/decision.interactor';
 
 function makeInteractor(decision: { id: number; authorized?: boolean } | null) {
@@ -87,5 +87,15 @@ describe('DecisionInteractor.authorizeDecision', () => {
     });
     expect(chain.authorizeDecision).not.toHaveBeenCalled();
     expect(utils.convertSignedDocumentToBlockchainFormat).not.toHaveBeenCalled();
+  });
+
+  it('текст отказа цепи об уже утверждённом решении не зависит от номера решения', () => {
+    // Отказ контракта приходит с params.message и без decisionId: словарь
+    // должен отдавать понятный текст, а не подстановку {decisionId}.
+    expect(
+      domainErrorMessage('SOVIET_DECISION_ALREADY_AUTHORIZED', {
+        message: 'Решение уже утверждено председателем совета',
+      }),
+    ).toBe('Решение уже утверждено председателем совета');
   });
 });
