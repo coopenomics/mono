@@ -144,14 +144,14 @@ function labelClass(step: StepperStep): Record<string, boolean> {
   cursor: default;
 }
 .vertical-stepper__circle--active {
-  border-color: var(--p-accent);
-  color: var(--p-accent);
-  box-shadow: 0 0 0 3px var(--p-accent-soft, rgba(217, 95, 89, 0.12));
+  border-color: var(--p-primary);
+  color: var(--p-primary);
+  box-shadow: var(--p-focus-ring);
 }
 .vertical-stepper__circle--completed {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
-  color: var(--p-on-accent, #fff);
+  background: var(--p-primary);
+  border-color: var(--p-primary);
+  color: var(--p-ink-on-primary);
 }
 .vertical-stepper__circle--errored {
   background: var(--p-neg);
@@ -164,11 +164,11 @@ function labelClass(step: StepperStep): Record<string, boolean> {
   width: 2px;
   margin-top: var(--p-1, 4px);
   margin-bottom: var(--p-1, 4px);
-  background: var(--p-line);
+  background: var(--p-line-1);
   min-height: 24px;
 }
 .vertical-stepper__line--past {
-  background: var(--p-accent);
+  background: var(--p-primary);
 }
 
 .vertical-stepper__body {
@@ -194,7 +194,7 @@ function labelClass(step: StepperStep): Record<string, boolean> {
   color: var(--p-ink-1);
 }
 .vertical-stepper__label--clickable:hover {
-  color: var(--p-accent);
+  color: var(--p-primary);
 }
 .vertical-stepper__label--active {
   color: var(--p-ink);

@@ -14,11 +14,18 @@
         size='sm'
       )
     .signature-card__status-row
-      BaseChip(:variant='statusVariant') {{ statusLabel }}
+      BaseBadge(:variant='statusVariant') {{ statusLabel }}
       span.signature-card__date(v-if='signature.signedAt') {{ signature.signedAt }}
 
   .signature-card__hash(v-if='signature.status === "signed" && signature.hash')
-    span.signature-card__hash-label {{ $t('ui.signatureCard.hashLabel') }}
+    .signature-card__hash-head
+      span.signature-card__hash-label {{ $t('ui.signatureCard.hashLabel') }}
+      button.signature-card__copy(
+        type='button',
+        :aria-label='$t("ui.contactSheet.copyValueAriaLabel")',
+        @click='copyHash'
+      )
+        q-icon(:name='copied ? "check" : "content_copy"', size='14px')
     span.signature-card__hash-value {{ signature.hash }}
 
   BaseBanner(
@@ -30,8 +37,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Avatar, BaseBanner, BaseChip } from '@coopenomics/ui-kit';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { copyToClipboard, Notify } from 'quasar';
+import { Avatar, BaseBadge, BaseBanner } from '@coopenomics/ui-kit';
 import { AccountBadge } from 'src/shared/ui/domain/AccountBadge';
 import type { SignatureCardProps, SignatureStatus } from './SignatureCard.types';
 import { t } from 'src/shared/i18n';
@@ -51,6 +59,29 @@ const STATUS_LABEL: Record<SignatureStatus, string> = {
 
 const statusVariant = computed(() => STATUS_VARIANT[props.signature.status]);
 const statusLabel = computed(() => STATUS_LABEL[props.signature.status]);
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function copyHash(): Promise<void> {
+  if (!props.signature.hash) return;
+  try {
+    await copyToClipboard(props.signature.hash);
+    copied.value = true;
+    if (copiedTimer) clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      copied.value = false;
+      copiedTimer = null;
+    }, 1500);
+    Notify.create({ type: 'positive', message: t('ui.contactSheet.copiedText'), timeout: 1200, position: 'top' });
+  } catch {
+    Notify.create({ type: 'negative', message: t('ui.contactSheet.copyErrorText'), timeout: 2000, position: 'top' });
+  }
+}
+
+onBeforeUnmount(() => {
+  if (copiedTimer) clearTimeout(copiedTimer);
+});
 </script>
 
 <style scoped>
@@ -60,8 +91,9 @@ const statusLabel = computed(() => STATUS_LABEL[props.signature.status]);
   gap: var(--p-3, 12px);
   padding: var(--p-4, 16px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink);
   font-size: var(--p-fs-body, 14px);
   line-height: var(--p-lh-body, 1.55);
@@ -97,6 +129,7 @@ const statusLabel = computed(() => STATUS_LABEL[props.signature.status]);
   color: var(--p-ink-2);
   font-size: var(--p-fs-body-sm, 13px);
   line-height: var(--p-lh-body-sm, 1.5);
+  font-variant-numeric: tabular-nums;
 }
 
 .signature-card__hash {
@@ -105,12 +138,41 @@ const statusLabel = computed(() => STATUS_LABEL[props.signature.status]);
   gap: var(--p-1, 4px);
   padding: var(--p-2, 8px) var(--p-3, 12px);
   background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
   border-radius: var(--p-r-sm, 8px);
+}
+.signature-card__hash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2, 8px);
 }
 .signature-card__hash-label {
   color: var(--p-ink-2);
   font-size: var(--p-fs-meta, 12px);
   line-height: var(--p-lh-meta, 1.4);
+}
+.signature-card__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  color: var(--p-ink-3);
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms) var(--p-ease-standard), color var(--p-dur-fast, 120ms) var(--p-ease-standard);
+}
+.signature-card__copy:hover {
+  background: var(--p-line-1);
+  color: var(--p-ink-1);
+}
+.signature-card__copy:focus-visible {
+  outline: none;
+  box-shadow: var(--p-focus-ring);
 }
 .signature-card__hash-value {
   font-family: var(--p-mono);

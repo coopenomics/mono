@@ -202,11 +202,11 @@ function onBalanceClick(event: MouseEvent): void {
   text-decoration: none;
   color: inherit;
   display: block;
-  transition: background var(--p-dur-fast, 120ms) ease;
+  transition: background var(--p-dur-fast, 120ms) ease, box-shadow var(--p-dur-fast, 120ms) ease;
 }
 .rail__balance--clickable:hover {
   background: var(--p-primary-soft);
-  filter: brightness(0.97);
+  box-shadow: inset 0 0 0 1px var(--p-primary-line);
 }
 
 /* === Signout reset ===
@@ -220,5 +220,6 @@ function onBalanceClick(event: MouseEvent): void {
   border-right: 0;
   border-bottom: 0;
   border-left: 0;
+  transition: background var(--p-dur-fast, 120ms) ease, color var(--p-dur-fast, 120ms) ease;
 }
 </style>

@@ -77,10 +77,10 @@ const emit = defineEmits<{ sign: []; retry: [] }>();
   /* На низком экране текст не сжимается в щель: тогда прокручивается страница. */
   min-height: 240px;
   overflow: auto;
-  padding: var(--p-4);
-  background: var(--p-surface);
+  padding: var(--p-5, 20px) var(--p-6, 24px);
+  background: var(--p-surface-2);
   border: 1px solid var(--p-line);
-  border-radius: var(--p-r-sm);
+  border-radius: var(--p-r-sm, 8px);
   color: var(--p-ink);
 }
 
@@ -104,8 +104,8 @@ const emit = defineEmits<{ sign: []; retry: [] }>();
   display: flex;
   justify-content: flex-end;
   gap: var(--p-3);
-  padding: var(--p-3) 0;
+  padding: var(--p-3, 12px) 0;
   background: var(--p-canvas);
-  border-top: 1px solid var(--p-line);
+  border-top: 1px solid var(--p-line-1);
 }
 </style>

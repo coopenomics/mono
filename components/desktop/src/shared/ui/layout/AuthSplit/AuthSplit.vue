@@ -292,21 +292,21 @@ function stepClass(key: string): Record<string, boolean> {
 }
 .auth-split__legal {
   width: 100%;
-  max-width: 680px;
-  margin: var(--p-6, 24px) auto 0;
-  padding-top: var(--p-4, 16px);
-  border-top: 1px solid var(--p-line);
+  max-width: 600px;
+  margin: var(--p-5, 20px) auto 0;
+  padding-top: var(--p-2, 8px);
 }
 .auth-split__legal :deep(a),
 .auth-split__legal :deep(a:visited) {
-  color: var(--p-ink-2);
+  color: var(--p-ink-3);
   text-decoration: none;
-  border-bottom: 1px solid var(--p-line-2);
-  transition: color var(--p-dur-fast), border-color var(--p-dur-fast);
+  transition: color var(--p-dur-fast) var(--p-ease-standard);
 }
 .auth-split__legal :deep(a:hover) {
-  color: var(--p-ink);
-  border-bottom-color: var(--p-ink-2);
+  color: var(--p-ink-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--p-line-2);
 }
 .auth-split__work-inner {
   width: 100%;

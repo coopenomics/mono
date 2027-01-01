@@ -1,6 +1,10 @@
 <template lang="pug">
 .otp-input(:class='{ "otp-input--error": !!error, "otp-input--disabled": disabled }')
-  .otp-input__cells(role='group', :aria-label='$t(`ui.otpInput.ariaLabel`, { length })')
+  .otp-input__cells(
+    role='group',
+    :class='{ "otp-input__cells--grouped": length === 6 }',
+    :aria-label='$t(`ui.otpInput.ariaLabel`, { length })'
+  )
     //- Одноразовый код не живёт в менеджере паролей — data-атрибуты глушат
     //- автозаполнение Bitwarden / 1Password / LastPass соответственно.
     input.otp-input__cell(
@@ -166,24 +170,35 @@ defineExpose({ focusCell });
   justify-content: center;
   gap: var(--p-2, 8px);
   width: 100%;
-  max-width: 328px; /* 6×48 + 5×8 — «родная» ширина шестизначного кода */
+  max-width: 340px; /* 6×48 + 5×8 + пауза 3+3 — «родная» ширина шестизначного кода */
+}
+
+/* Визуальная пауза 3 + 3 для шестизначных кодов (эталон Clerk 2FA):
+   код сканируется глазами вдвое быстрее без отдельного символа-разделителя. */
+.otp-input__cells--grouped .otp-input__cell:nth-child(3) {
+  margin-right: var(--p-2, 8px);
 }
 
 .otp-input__cell {
   flex: 1 1 0;
   min-width: 0;
   max-width: 48px;
-  height: 56px;
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
+  height: 52px;
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-sm, 8px);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink);
   font-family: var(--p-mono);
-  font-size: clamp(16px, 4.5vw, 22px);
+  font-size: clamp(16px, 4.5vw, 21px);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   outline: none;
-  transition: border-color var(--p-dur-fast, 120ms) var(--p-ease-standard), box-shadow var(--p-dur-fast, 120ms) var(--p-ease-standard);
+  transition:
+    border-color var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    box-shadow var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    background var(--p-dur-fast, 120ms) var(--p-ease-standard);
   caret-color: var(--p-primary);
 }
 .otp-input__cell:hover:not(:disabled) {
