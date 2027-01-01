@@ -1,7 +1,7 @@
 <template lang="pug">
 BaseButton(variant="danger" size="sm" @click="showDialog=true")
   template(#icon-left)
-    q-icon(name="cancel" size="14px").q-mr-xs
+    q-icon(name="cancel" size="15px")
   | {{ $t('payment.setOrderRefundedStatusButton.title') }}
 
 BaseDialog(
@@ -10,27 +10,26 @@ BaseDialog(
   size='sm',
   @update:model-value='(v) => !v && close()'
 )
-  Form(
-    :handler-submit="setRefund"
-    :is-submitting="isSubmitting"
-    :button-cancel-txt="$t('payment.setOrderRefundedStatusButton.cancel')"
-    :button-submit-txt="$t('payment.setOrderRefundedStatusButton.confirm')"
-    @cancel="close"
-  )
-    p {{ $t('payment.setOrderRefundedStatusButton.confirmText') }}
+  .status-dialog__body
+    p.status-dialog__text {{ $t('payment.setOrderRefundedStatusButton.confirmText') }}
     BaseInput(
       v-model='reason',
       :label='$t("payment.setOrderRefundedStatusButton.reasonLabel")',
       :placeholder='$t("payment.setOrderRefundedStatusButton.reasonPlaceholder")',
       :hint='$t("payment.setOrderRefundedStatusButton.reasonHint")'
     )
+
+  template(#footer)
+    BaseButton(variant='ghost', :disabled='isSubmitting', @click='close')
+      | {{ $t('payment.setOrderRefundedStatusButton.cancel') }}
+    BaseButton(variant='danger', :loading='isSubmitting', @click='setRefund')
+      | {{ $t('payment.setOrderRefundedStatusButton.confirm') }}
 </template>
 <script lang="ts" setup>
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSetStatus } from '../../model';
 import { ref } from 'vue';
 import { BaseDialog, BaseButton, BaseInput } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 const {setCancelledStatus} = useSetStatus()
 const isSubmitting = ref(false)
@@ -65,3 +64,16 @@ const setRefund = async() => {
   }
 }
 </script>
+
+<style scoped>
+.status-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+}
+.status-dialog__text {
+  margin: 0;
+  color: var(--p-ink-2);
+  line-height: var(--p-lh-body);
+}
+</style>

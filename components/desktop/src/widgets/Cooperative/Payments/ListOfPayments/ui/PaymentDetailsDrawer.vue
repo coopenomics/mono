@@ -390,9 +390,10 @@ const showPriorityIncomingPayment = computed(() => {
 }
 
 .pmt-drawer__amount {
-  font-size: 28px;
-  line-height: 1.15;
-  font-weight: 700;
+  font-size: var(--p-fs-h1);
+  line-height: var(--p-lh-h1);
+  font-weight: 600;
+  letter-spacing: -0.018em;
   color: var(--p-ink);
   font-variant-numeric: tabular-nums;
 }

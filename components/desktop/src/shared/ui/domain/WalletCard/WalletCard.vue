@@ -51,6 +51,13 @@
       <div v-if="$slots.actions" class="wallet__actions">
         <slot name="actions" />
       </div>
+      <q-icon
+        v-else-if="clickable && !stacked"
+        name="chevron_right"
+        size="18px"
+        class="wallet__chevron"
+        aria-hidden="true"
+      />
     </div>
   </div>
 </template>
@@ -109,3 +116,23 @@ const progStyle = computed<CSSProperties>(() => {
   } as CSSProperties;
 });
 </script>
+
+<style scoped>
+.wallet__chevron {
+  flex-shrink: 0;
+  color: var(--p-ink-3);
+  margin-left: var(--p-1, 4px);
+  transition: color var(--p-dur-fast, 120ms), transform var(--p-dur-fast, 120ms);
+}
+
+.wallet--clickable:hover .wallet__chevron {
+  color: var(--p-ink-1);
+  transform: translateX(2px);
+}
+
+@media (max-width: 600px) {
+  .wallet__chevron {
+    display: none;
+  }
+}
+</style>

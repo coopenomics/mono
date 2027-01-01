@@ -1,7 +1,7 @@
 <template lang="pug">
 BaseButton(variant="primary" size="sm" @click="showDialog=true")
   template(#icon-left)
-    q-icon(name="check_circle_outline" size="16px").q-mr-xs
+    q-icon(name="check_circle_outline" size="16px")
   | {{ $t('common.action.confirm') }}
 
 BaseDialog(
@@ -10,21 +10,19 @@ BaseDialog(
   size='sm',
   @update:model-value='(v) => !v && close()'
 )
-  Form(
-    :handler-submit="setPaid"
-    :is-submitting="isSubmitting"
-    :button-cancel-txt="$t('payment.setOrderPaidStatusButton.cancel')"
-    :button-submit-txt="$t('payment.setOrderPaidStatusButton.confirm')"
-    @cancel="close"
-  )
-    p {{ $t('payment.setOrderPaidStatusButton.confirmText') }}
+  p.status-dialog__text {{ $t('payment.setOrderPaidStatusButton.confirmText') }}
+
+  template(#footer)
+    BaseButton(variant='ghost', :disabled='isSubmitting', @click='close')
+      | {{ $t('payment.setOrderPaidStatusButton.cancel') }}
+    BaseButton(variant='primary', :loading='isSubmitting', @click='setPaid')
+      | {{ $t('payment.setOrderPaidStatusButton.confirm') }}
 </template>
 <script lang="ts" setup>
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSetStatus } from '../../model';
 import { ref } from 'vue';
 import { BaseDialog, BaseButton } from '@coopenomics/ui-kit';
-import { Form } from 'src/shared/ui/Form';
 import { t } from 'src/shared/i18n';
 
 const {setPaidStatus} = useSetStatus()
@@ -59,3 +57,11 @@ const setPaid = async() => {
   }
 }
 </script>
+
+<style scoped>
+.status-dialog__text {
+  margin: 0;
+  color: var(--p-ink-2);
+  line-height: var(--p-lh-body);
+}
+</style>

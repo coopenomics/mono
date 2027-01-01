@@ -427,6 +427,20 @@
   border-bottom: 1px solid var(--p-line);
   padding: 11px 16px;
 }
+.q-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.q-table__bottom {
+  border-top: 1px solid var(--p-line);
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+}
+.q-table__bottom > .table-foot {
+  padding: 0;
+  border-top: 0;
+}
 /* Отмеченная строка — мягкий акцент канона; ховер строки — спокойный
    нейтральный тинт (--p-row-hover), чтобы таблица не мигала цветом при
    движении мыши. Не красить q-tr--no-hover (строки-обёртки вложений). */

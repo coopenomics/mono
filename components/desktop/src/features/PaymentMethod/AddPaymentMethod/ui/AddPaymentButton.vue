@@ -313,6 +313,7 @@ async function handlerSubmit(): Promise<void> {
       background: var(--p-surface);
       color: var(--p-primary);
       border-color: var(--p-line-1);
+      box-shadow: var(--p-shadow-card);
       font-weight: 600;
     }
   }
