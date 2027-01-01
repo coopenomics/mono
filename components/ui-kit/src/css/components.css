@@ -3256,15 +3256,27 @@ body {
 }
 
 /* ── Ссылки на экранах входа и вступления (AuthSplit): текстовая ссылка без
-   кнопочной рамки; внутри тёмной панели цвет задаёт сама панель. ── */
-.auth-link {
+   кнопочной рамки; повышенная специфичность защищает цвет от глобального
+   `.body--dark a` (#ff9f43) в style.css. ── */
+a.auth-link,
+a.auth-link:visited,
+.body--dark a.auth-link,
+.body--dark a.auth-link:visited,
+.q-dark a.auth-link,
+.q-dark a.auth-link:visited {
   color: var(--p-primary);
+  font-weight: 500;
   text-decoration: none;
-  border-bottom: 1px solid var(--p-primary-line);
-  transition: border-color var(--p-dur-fast) var(--p-ease-standard);
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--p-dur-fast) var(--p-ease-standard),
+    border-color var(--p-dur-fast) var(--p-ease-standard);
 }
-.auth-link:hover {
-  border-bottom-color: var(--p-primary);
+a.auth-link:hover,
+.body--dark a.auth-link:hover,
+.q-dark a.auth-link:hover {
+  color: var(--p-primary-hover);
+  border-bottom-color: var(--p-primary-line);
 }
 
 /* Загрузка страницы, которой ещё нет в кэше (487-42): курсор «идёт загрузка»

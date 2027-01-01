@@ -11,12 +11,13 @@ div(v-show='store.isStep("SignStatement")')
         :class='{ "signature-started": signatureStarted }'
       )
         p.signature-hint {{ $t('registrator.signStatement.hint') }}
-      .row.q-gutter-md.q-mt-lg.q-mb-lg
+      .signature-actions
         BaseButton(variant='ghost', @click='store.prev()')
-          q-icon(name='arrow_back')
-          span.q-ml-md {{ $t('registrator.signStatement.back') }}
+          template(#icon-left)
+            q-icon(name='arrow_back', size='16px')
+          | {{ $t('registrator.signStatement.back') }}
 
-        BaseButton(variant='ghost', @click='clearCanvas') {{ $t('registrator.signStatement.clear') }}
+        BaseButton(variant='secondary', @click='clearCanvas') {{ $t('registrator.signStatement.clear') }}
 
         BaseButton(variant='primary', @click='setSignature') {{ $t('registrator.signStatement.submit') }}
 </template>
@@ -171,15 +172,23 @@ const setSignature = async () => {
 .signature-container {
   min-height: 220px;
   padding: var(--p-4, 16px);
-  border: 1px dashed var(--p-line-2, var(--p-line));
-  border-radius: var(--p-radius-lg, 12px);
-  background: var(--p-canvas-2, var(--p-canvas));
+  border: 1.5px dashed var(--p-line-2, var(--p-line));
+  border-radius: var(--p-r-sm, 8px);
+  background: var(--p-surface-2);
   position: relative;
   transition: border-color 0.2s ease;
 }
 
 .signature-container:hover {
   border-color: var(--p-primary);
+}
+
+.signature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-5, 20px);
 }
 
 /* Подсказка-метка по центру, спокойный canon-fill.

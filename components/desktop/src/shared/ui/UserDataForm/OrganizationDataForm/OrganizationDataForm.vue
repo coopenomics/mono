@@ -4,7 +4,7 @@
     ref='firstInput'
     :autofocus="!$slots.top"
     v-model='userData.organization_data.details.inn',
-    outlined color='primary',
+    outlined dense no-error-icon color='primary',
     mask='############',
     :label='$t("ui.organizationDataForm.innLabel")',
     :rules='[(val) => notEmpty(val), (val) => val.length === 10 || val.length === 12 || $t("ui.organizationDataForm.innError")]',
@@ -26,7 +26,7 @@
     q-input(
       v-model='userData.organization_data.short_name',
       :readonly='isLocked("short_name")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.shortNameLabel")',
       :placeholder='$t("ui.organizationDataForm.shortNamePlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -36,7 +36,7 @@
     q-input(
       v-model='userData.organization_data.full_name',
       :readonly='isLocked("full_name")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.fullNameLabel")',
       :placeholder='$t("ui.organizationDataForm.fullNamePlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -47,16 +47,16 @@
       v-model='userData.organization_data.type',
       :readonly='isLocked("type")',
       :label='$t("ui.organizationDataForm.typeLabel")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :options='[ { label: $t("ui.organizationDataForm.typeConsumerOption"), value: Zeus.OrganizationType.COOP }, { label: $t("ui.organizationDataForm.typeProductionOption"), value: Zeus.OrganizationType.PRODCOOP }, { label: $t("ui.organizationDataForm.typeLlcOption"), value: Zeus.OrganizationType.OOO }, ]',
       emit-value,
       map-options
-    ).q-mb-md
+    )
 
     q-input(
       v-model='userData.organization_data.represented_by.last_name',
       :readonly='isLocked("last_name")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.repLastNameLabel")',
       :rules='[(val) => notEmpty(val), (val) => validatePersonalName(val)]',
       autocomplete='off'
@@ -64,7 +64,7 @@
     q-input(
       v-model='userData.organization_data.represented_by.first_name',
       :readonly='isLocked("first_name")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.repFirstNameLabel")',
       :rules='[(val) => notEmpty(val), (val) => validatePersonalName(val)]',
       autocomplete='off'
@@ -72,7 +72,7 @@
     q-input(
       v-model='userData.organization_data.represented_by.middle_name',
       :readonly='isLocked("middle_name")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.repMiddleNameLabel")',
       :rules='[(val) => validatePersonalName(val)]',
       autocomplete='off'
@@ -80,7 +80,7 @@
 
     q-input(
       v-model='userData.organization_data.represented_by.based_on',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.basisLabel")',
       :placeholder='$t("ui.organizationDataForm.basisPlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -89,7 +89,7 @@
     q-input(
       v-model='userData.organization_data.represented_by.position',
       :readonly='isLocked("position")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.repPositionLabel")',
       :placeholder='$t("ui.organizationDataForm.repPositionPlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -98,7 +98,7 @@
 
     q-input(
       v-model='userData.organization_data.phone',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.repPhoneLabel")',
       mask='+7 (###) ###-##-##',
       fill-mask,
@@ -108,7 +108,7 @@
 
     q-select(
       v-model='userData.organization_data.country',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       map-options,
       emit-value,
       option-label='label',
@@ -121,7 +121,7 @@
     q-input(
       v-model='userData.organization_data.city',
       :readonly='isLocked("city")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.cityLabel")',
       :rules='[(val) => notEmpty(val)]',
       autocomplete='off'
@@ -130,12 +130,13 @@
       v-model='userData.organization_data.full_address',
       v-model:address-id='userData.address_id',
       :readonly='isLocked("full_address")',
+      dense,
       :country='userData.organization_data.country',
       :label='$t("ui.organizationDataForm.legalAddressLabel")'
     )
     q-input(
       v-model='userData.organization_data.fact_address',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.actualAddressLabel")',
       :rules='[(val) => notEmpty(val)]',
       autocomplete='off'
@@ -152,7 +153,7 @@
     q-input(
       v-model='userData.organization_data.details.ogrn',
       :readonly='isLocked("ogrn")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       mask='###############',
       :label='$t("ui.organizationDataForm.ogrnLabel")',
       :rules='[(val) => notEmpty(val), (val) => val.length === 13 || val.length === 15 || $t("ui.organizationDataForm.ogrnError")]',
@@ -162,7 +163,7 @@
     q-input(
       v-model='userData.organization_data.details.kpp',
       :readonly='isLocked("kpp")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       mask='#########',
       :label='$t("ui.organizationDataForm.kppLabel")',
       :rules='[(val) => notEmpty(val), (val) => val.length === 9 || $t("ui.organizationDataForm.kppError")]',
@@ -171,7 +172,7 @@
 
     q-input(
       v-model='userData.organization_data.bank_account.bank_name',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :label='$t("ui.organizationDataForm.bankNameLabel")',
       :placeholder='$t("ui.organizationDataForm.bankNamePlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -180,7 +181,7 @@
 
     q-input(
       v-model='userData.organization_data.bank_account.details.corr',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       mask='####################',
       :label='$t("ui.organizationDataForm.corrAccountLabel")',
       :rules='[(val) => notEmpty(val), (val) => val.length === 20 || $t("ui.organizationDataForm.corrAccountError")]',
@@ -188,7 +189,7 @@
     )
     q-input(
       v-model='userData.organization_data.bank_account.details.bik',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       mask='#########',
       :label='$t("ui.organizationDataForm.bikLabel")',
       :rules='[(val) => notEmpty(val), (val) => val.length === 9 || $t("ui.organizationDataForm.bikError")]',
@@ -197,7 +198,7 @@
 
     q-input(
       v-model='userData.organization_data.bank_account.account_number',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       mask='####################',
       :label='$t("ui.organizationDataForm.accountNumberLabel")',
       :rules='[(val) => notEmpty(val), (val) => val.length === 20 || $t("ui.organizationDataForm.accountNumberError")]',
@@ -207,7 +208,7 @@
     q-select(
       v-model='userData.organization_data.bank_account.currency',
       :label='$t("ui.organizationDataForm.currencyLabel")',
-      outlined color='primary',
+      outlined dense no-error-icon color='primary',
       :options='[{ label: "RUB", value: "RUB" }]',
       emit-value,
       :rules='[(val) => notEmpty(val)]',
@@ -320,7 +321,7 @@ onMounted(async () => {
 .user-data-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-  margin-top: var(--p-4, 16px);
+  gap: var(--p-2, 8px);
+  margin-top: var(--p-3, 12px);
 }
 </style>

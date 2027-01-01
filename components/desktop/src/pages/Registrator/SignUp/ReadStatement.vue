@@ -31,10 +31,11 @@ div(v-show='registratorStore.isStep("ReadStatement")')
         a(v-if='hasStatuteLink' @click.stop='(event) => event.stopPropagation()' :href='statuteLink' target='_blank').agreements__link {{ $t('registrator.readStatement.statuteLinkText') }}
         span(v-else).agreements__link {{ $t('registrator.readStatement.statuteLinkText') }}
 
-    .row.q-gutter-md.q-mt-lg.q-mb-lg(v-if='!isLoading')
+    .statement-actions(v-if='!isLoading')
       BaseButton(variant='ghost', @click='back')
-        q-icon(name='arrow_back')
-        span.q-ml-md {{ $t('registrator.readStatement.back') }}
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
+        | {{ $t('registrator.readStatement.back') }}
 
       BaseButton(
         variant='primary',
@@ -146,7 +147,11 @@ const hasStatuteLink = computed(() => {
   color: var(--p-ink);
   font-size: var(--p-fs-body, 14px);
   line-height: var(--p-lh-body, 1.55);
-  margin: var(--p-4, 16px) 0;
+  margin: 0 0 var(--p-4, 16px);
+  padding: var(--p-5, 20px) var(--p-6, 24px);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-sm, 8px);
 }
 .statement :deep(h1),
 .statement :deep(.text-h1),
@@ -246,10 +251,22 @@ const hasStatuteLink = computed(() => {
 }
 .agreements__link {
   margin-left: var(--p-1, 4px);
-  color: var(--p-accent);
+  color: var(--p-primary);
   text-decoration: none;
+  border-bottom: 1px solid var(--p-primary-line);
+  transition:
+    color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease),
+    border-color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease);
 }
 .agreements__link:hover {
-  text-decoration: underline;
+  color: var(--p-primary-hover);
+  border-bottom-color: var(--p-primary);
+}
+.statement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-5, 20px);
 }
 </style>

@@ -263,19 +263,17 @@ function onVerified(): void {
 </script>
 
 <style lang="scss" scoped>
-/* Форма шага — одна колонка: поле и обе кнопки одной ширины, зазоры одинаковые.
-   Ширина ограничена: на широкой карточке растянутое во всю ширину поле ввода почты
-   читается хуже. */
+/* Форма шага — одна колонка: поле и кнопки одной ширины, зазоры одинаковые.
+   Ширину задаёт оболочка AuthSplit (size='sm' → 420px), как на входе. */
 .email-input {
   display: flex;
   flex-direction: column;
   gap: var(--p-3);
-  max-width: 360px;
-  margin-top: var(--p-4);
+  width: 100%;
 }
 
 .email-input__lead {
-  margin: 0;
+  margin: 0 0 var(--p-1);
   color: var(--p-ink-2);
 }
 
@@ -311,7 +309,7 @@ function onVerified(): void {
 .email-input__divider-word {
   position: relative;
   padding: 0 var(--p-3);
-  background: var(--p-canvas);
+  background: var(--p-surface);
 }
 
 .email-input__note {

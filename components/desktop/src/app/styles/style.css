@@ -168,34 +168,43 @@ pre {
   line-height: 1.4em;
 }
 
-/* Глобальный стиль ссылок для светлой и тёмной темы */
-a {
+/* Глобальный стиль ссылок для светлой и тёмной темы.
+   Обёрнут в :where(), чтобы иметь нулевую специфичность и никогда не перебивать
+   канонические стили ссылок в компонентах (.auth-link, .auth-split__brand,
+   .auth-split__legal, .agreements__link и т.д.). */
+:where(a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)) {
   color: #1c64f2;
   text-decoration: underline;
   transition: color 0.2s;
 }
-a:visited {
+:where(a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited) {
   color: #7c3aed;
 }
-.body--dark a,
-.q-dark a {
+:where(.body--dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)),
+:where(.q-dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand)) {
   color: #ff9f43;
 }
-.body--dark a:visited,
-.q-dark a:visited {
+:where(.body--dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited),
+:where(.q-dark a:not(.auth-link):not(.agreements__link):not(.auth-split__brand):visited) {
   color: #d97706;
 }
 
-/* Стили для псевдо-ссылок в чекбоксах согласий — единый accent-цвет
-   (тёплая терракота) и в light, и в dark. */
+/* Стили для псевдо-ссылок в чекбоксах согласий — единый канонический primary-цвет. */
 .agreement-link {
-  color: var(--p-accent);
-  text-decoration: underline;
+  color: var(--p-primary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--p-primary-line);
   cursor: pointer;
-  transition: color 0.2s;
+  transition:
+    color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease),
+    border-color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease);
 }
 .agreement-link:visited {
-  color: var(--p-accent);
+  color: var(--p-primary);
+}
+.agreement-link:hover {
+  color: var(--p-primary-hover);
+  border-bottom-color: var(--p-primary);
 }
 
 /* Стили для заголовков элементов списков (проекты, компоненты, задачи) */

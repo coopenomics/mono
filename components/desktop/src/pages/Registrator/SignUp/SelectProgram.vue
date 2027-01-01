@@ -17,10 +17,11 @@ div(v-show='registratorStore.isStep("SelectProgram")')
     .programs--empty(v-else)
       p {{ $t('registrator.selectProgram.empty') }}
 
-    .row.q-gutter-md.q-mt-lg.q-mb-lg
+    .programs__actions
       BaseButton(variant='ghost', @click='registratorStore.prev()')
-        q-icon(name='arrow_back')
-        span.q-ml-md {{ $t('registrator.selectProgram.back') }}
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
+        | {{ $t('registrator.selectProgram.back') }}
 
       BaseButton(
         variant='primary',
@@ -49,7 +50,7 @@ const selectProgram = (key: string) => {
 
 <style scoped>
 .programs {
-  margin: var(--p-4, 16px) 0;
+  margin: 0;
 }
 .programs__hint {
   font-size: var(--p-fs-body, 14px);
@@ -65,5 +66,12 @@ const selectProgram = (key: string) => {
   text-align: center;
   color: var(--p-ink-2);
   margin: var(--p-6, 24px) 0;
+}
+.programs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-5, 20px);
 }
 </style>

@@ -4,10 +4,11 @@ div(v-if='store', v-show='store.isStep("SelectBranch")')
       v-model:selectedBranch="store.state.selectedBranch"
       :branches="branches"
     )
-    .row.q-gutter-md.q-mt-lg.q-mb-lg
+    .select-branch__actions
       BaseButton(variant='ghost', @click='store.prev()')
-        q-icon(name='arrow_back')
-        span.q-ml-md {{ $t('registrator.selectBranch.back') }}
+        template(#icon-left)
+          q-icon(name='arrow_back', size='16px')
+        | {{ $t('registrator.selectBranch.back') }}
 
       BaseButton(
         variant='primary',
@@ -60,3 +61,13 @@ useLiveReload([liveTable(BranchContract, BranchContract.Tables.Branches)], load)
 const branches = computed(() => branchStore.publicBranches.filter((branch) => branch.is_available))
 
 </script>
+
+<style scoped>
+.select-branch__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-5, 20px);
+}
+</style>

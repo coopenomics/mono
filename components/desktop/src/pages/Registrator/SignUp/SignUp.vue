@@ -13,7 +13,7 @@
     :completed-keys='completedStepKeys',
     :step-eyebrow='workEyebrow',
     :heading='workHeading',
-    size='lg'
+    :size='workSize'
   )
     template(#actions)
       AuthActions
@@ -294,6 +294,23 @@ const activeStepName = computed<StepName>(
   () => (visibleStepNames.value.find((name) => steps[name] === store.step) ?? 'EmailInput'),
 );
 const activeStepKey = computed(() => activeStepName.value);
+const COMPACT_STEPS: ReadonlySet<StepName> = new Set([
+  'EmailInput',
+  'GenerateAccount',
+  'SelectBranch',
+  'WaitingRegistration',
+  'Welcome',
+]);
+const MEDIUM_STEPS: ReadonlySet<StepName> = new Set([
+  'SetUserData',
+  'SelectProgram',
+  'IntakeStep',
+]);
+const workSize = computed<'sm' | 'md' | 'lg'>(() => {
+  if (COMPACT_STEPS.has(activeStepName.value)) return 'sm';
+  if (MEDIUM_STEPS.has(activeStepName.value)) return 'md';
+  return 'lg';
+});
 const completedStepKeys = computed(() =>
   paneStepNames.value.filter((name) => steps[name] < store.step),
 );

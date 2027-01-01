@@ -122,6 +122,7 @@ function stepClass(key: string): Record<string, boolean> {
   flex-direction: column;
   padding: var(--p-8, 40px);
   background: var(--p-pane-bg);
+  border-right: 1px solid var(--p-pane-line);
   color: var(--p-pane-ink);
 }
 .auth-split__pane-scroll {
@@ -137,12 +138,13 @@ function stepClass(key: string): Record<string, boolean> {
   position: relative;
   z-index: 1;
 }
-.auth-split__brand {
+.auth-split__brand,
+.auth-split__brand:visited {
   display: flex;
   align-items: center;
   gap: var(--p-3, 12px);
   width: fit-content;
-  color: inherit;
+  color: var(--p-pane-ink);
   text-decoration: none;
   cursor: pointer;
   user-select: none;
@@ -254,12 +256,22 @@ function stepClass(key: string): Record<string, boolean> {
   z-index: 1;
   margin-top: auto;
   padding-top: var(--p-8, 40px);
-  font-size: var(--p-fs-meta);
-  color: var(--p-pane-ink-3);
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-pane-ink-2);
 }
 .auth-split__pane-foot :deep(a),
+.auth-split__pane-foot :deep(a.auth-link),
 .auth-split__pane-foot :deep(button) {
-  color: var(--p-pane-ink);
+  color: var(--p-pane-accent);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.auth-split__pane-foot :deep(a:hover),
+.auth-split__pane-foot :deep(a.auth-link:hover),
+.auth-split__pane-foot :deep(button:hover) {
+  color: var(--p-pane-accent);
+  border-bottom-color: var(--p-pane-accent);
 }
 
 /* ── Рабочая область ── */
@@ -267,37 +279,55 @@ function stepClass(key: string): Record<string, boolean> {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--p-9, 56px) var(--p-10, 72px);
+  padding: var(--p-9, 56px) var(--p-8, 40px) var(--p-6, 24px);
 }
 .auth-split__actions {
   position: absolute;
-  top: var(--p-3, 12px);
-  right: var(--p-4, 16px);
+  top: var(--p-4, 16px);
+  right: var(--p-5, 20px);
   display: flex;
   align-items: center;
   gap: var(--p-2, 8px);
   z-index: 2;
 }
 .auth-split__legal {
-  margin-top: var(--p-8, 40px);
+  width: 100%;
+  max-width: 680px;
+  margin: var(--p-6, 24px) auto 0;
   padding-top: var(--p-4, 16px);
   border-top: 1px solid var(--p-line);
 }
+.auth-split__legal :deep(a),
+.auth-split__legal :deep(a:visited) {
+  color: var(--p-ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--p-line-2);
+  transition: color var(--p-dur-fast), border-color var(--p-dur-fast);
+}
+.auth-split__legal :deep(a:hover) {
+  color: var(--p-ink);
+  border-bottom-color: var(--p-ink-2);
+}
 .auth-split__work-inner {
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
+  margin: auto;
+  padding: var(--p-7, 32px);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   display: flex;
   flex-direction: column;
-  flex: 1;
 }
 .auth-split--md .auth-split__work-inner {
-  max-width: 560px;
+  max-width: 580px;
 }
 .auth-split--lg .auth-split__work-inner {
-  max-width: 720px;
+  max-width: 700px;
 }
 .auth-split__heading {
-  margin-bottom: var(--p-7, 32px);
+  margin-bottom: var(--p-6, 24px);
 }
 .auth-split__step-eyebrow {
   font-size: var(--p-fs-eyebrow);
@@ -309,14 +339,14 @@ function stepClass(key: string): Record<string, boolean> {
 }
 .auth-split__h {
   margin: var(--p-2, 8px) 0 0;
-  font-size: var(--p-fs-display);
-  line-height: var(--p-lh-display);
+  font-size: 28px;
+  line-height: 1.2;
   letter-spacing: var(--p-ls-display);
   font-weight: 600;
   color: var(--p-ink);
 }
 .auth-split__text {
-  margin: var(--p-3, 12px) 0 0;
+  margin: var(--p-2, 8px) 0 0;
   color: var(--p-ink-2);
 }
 /*
@@ -326,15 +356,30 @@ function stepClass(key: string): Record<string, boolean> {
 .auth-split__body {
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
+  gap: var(--p-4, 16px);
 }
 .auth-split__foot {
-  margin-top: var(--p-6, 24px);
+  margin-top: var(--p-5, 20px);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--p-2, 8px) var(--p-5, 20px);
+  justify-content: space-between;
+  gap: var(--p-2, 8px) var(--p-4, 16px);
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-2);
+}
+.auth-split__foot :deep(a.auth-link),
+.auth-split__foot :deep(a.auth-link:visited) {
+  color: var(--p-primary);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--p-dur-fast) var(--p-ease-standard),
+    border-color var(--p-dur-fast) var(--p-ease-standard);
+}
+.auth-split__foot :deep(a.auth-link:hover) {
+  color: var(--p-primary-hover);
+  border-bottom-color: var(--p-primary-line);
 }
 
 /* ── Планшет: панель уже, отступы меньше ── */
@@ -360,6 +405,8 @@ function stepClass(key: string): Record<string, boolean> {
     height: auto;
     overflow: hidden;
     padding: var(--p-5, 20px);
+    border-right: 0;
+    border-bottom: 1px solid var(--p-pane-line);
   }
   .auth-split__pane-scroll {
     flex: none;
@@ -440,6 +487,8 @@ function stepClass(key: string): Record<string, boolean> {
   .auth-split--md .auth-split__work-inner,
   .auth-split--lg .auth-split__work-inner {
     max-width: none;
+    margin: 0;
+    padding: var(--p-5, 20px);
   }
   .auth-split__heading {
     margin-bottom: var(--p-6, 24px);
