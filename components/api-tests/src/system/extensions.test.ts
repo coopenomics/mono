@@ -175,7 +175,9 @@ describe('каталог расширений и рабочие столы', () 
     // умолчанию, выключенной (9dbe50ff876). Случай проверяет, что отказ схемы
     // ничего не пишет: конфиг и состояние до и после совпадают.
     const before = await extension('yookassa')
-    expectCode(await gqlError(chairToken, UPDATE, { d: { name: 'yookassa', enabled: false, config: { client: 1 } } }), 'EXTENSION_CONFIG_VALIDATION_FAILED')
+    const invalid = await gqlError(chairToken, UPDATE, { d: { name: 'yookassa', enabled: false, config: { client: 1 } } })
+    expectCode(invalid, 'EXTENSION_CONFIG_VALIDATION_FAILED')
+    expect(invalid?.httpStatus, 'отказ схемы настроек — деловой статус 400, а не 500').toBe(400)
     expect((await extension(PROBE_EXT)).is_installed).toBe(false)
     const after = await extension('yookassa')
     expect(after.config).toEqual(before.config)
