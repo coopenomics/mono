@@ -27,6 +27,8 @@ const { isMobile } = useWindowSize();
 
 <style lang="scss" scoped>
 .wallet-page {
+  width: 100%;
+  max-width: 960px;
   padding: var(--p-6, 24px);
 }
 

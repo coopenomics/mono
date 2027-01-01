@@ -216,9 +216,10 @@ async function copyValue(value: string): Promise<void> {
   flex-direction: column;
   gap: var(--p-3, 12px);
   padding: var(--p-4, 16px) var(--p-5, 20px);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   transition: border-color var(--p-dur-base, 180ms);
 
   &:hover {

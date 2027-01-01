@@ -615,9 +615,10 @@ useLiveReload(
   align-items: flex-start;
   gap: var(--p-3);
   padding: var(--p-3) var(--p-4);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
 }
 
 /* Значок кошелька — акцентом, одним цветом без плитки (канон значков). */

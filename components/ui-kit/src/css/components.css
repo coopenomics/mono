@@ -339,6 +339,7 @@ body {
   background: var(--p-surface);
   border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-4) var(--p-5);
   transition: border-color var(--p-dur-base), background var(--p-dur-base);
 }

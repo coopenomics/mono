@@ -24,6 +24,8 @@ const username = computed(() => session.username);
 
 <style lang="scss" scoped>
 .payment-methods-page {
+  width: 100%;
+  max-width: 880px;
   padding: var(--p-6, 24px);
   display: flex;
   flex-direction: column;

@@ -41,7 +41,12 @@
       @sort='onTableSort'
     )
       template(#cell-username='{ row }')
-        span.cell-name {{ getShortNameFromCertificate(row.username_certificate) || row.username }}
+        .cell-person-row
+          Avatar(
+            :name='getShortNameFromCertificate(row.username_certificate) || row.username',
+            size='sm'
+          )
+          span.cell-name {{ getShortNameFromCertificate(row.username_certificate) || row.username }}
 
       template(#cell-created_at='{ row }')
         span.cell-date {{ formatDateToHumanDateTime(row.created_at) }}
@@ -89,12 +94,12 @@
           ) {{ $t('cooperative.listOfPaymentsWidget.payActionLabel') }}
           span.no-actions(v-else) —
 
-      template(#footer)
+      template(v-if='!firstLoad && items.length', #footer)
         .table-foot
           span {{ rangeLabel }}
           BaseButton(
             v-if='hasMore',
-            variant='ghost',
+            variant='secondary',
             size='sm',
             :loading='onLoading',
             @click='loadMore'
@@ -158,7 +163,7 @@
           span {{ rangeLabel }}
           BaseButton(
             v-if='hasMore',
-            variant='ghost',
+            variant='secondary',
             size='sm',
             :loading='onLoading',
             @click='loadMore'
@@ -198,7 +203,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import { Avatar, BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
 import { FailAlert } from 'src/shared/api';
 import { usePaymentStore } from 'src/entities/Payment/model';
@@ -623,8 +628,9 @@ watch(
 /* ─── Блок «Требуют вашего действия» (личный стол пайщика) ──────────────── */
 .action-queue {
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
 }
 
@@ -740,8 +746,9 @@ watch(
   flex-direction: column;
   gap: var(--p-2);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md);
+  box-shadow: var(--p-shadow-card);
   padding: var(--p-3) var(--p-4);
   cursor: pointer;
 }
@@ -797,8 +804,15 @@ watch(
 }
 
 /* ─── Ячейки таблицы ────────────────────────────────────────────────────── */
+.cell-person-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .cell-name {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--p-ink);
   overflow-wrap: break-word;
 }
@@ -816,6 +830,7 @@ watch(
 }
 
 .cell-type__main {
+  font-weight: 500;
   color: var(--p-ink);
   overflow-wrap: break-word;
 }
@@ -849,7 +864,7 @@ watch(
 
 .dir__amount {
   color: var(--p-ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .dir--in {
