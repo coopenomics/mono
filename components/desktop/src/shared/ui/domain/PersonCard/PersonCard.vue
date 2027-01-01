@@ -48,8 +48,9 @@ const hasHeadMeta = computed((): boolean => Boolean(props.person.role || props.p
 .person-card--comfortable {
   padding: var(--p-4, 16px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
 }
 
 .person-card__head {

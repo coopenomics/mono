@@ -49,11 +49,9 @@ body {
   text-rendering: optimizeLegibility;
   font-feature-settings: "cv11", "ss01", "ss03";
 }
-/* Выделение текста — solid accent + белый текст: видно на любом фоне (вкл.
-   тёмную поверхность тоста). Раньше --p-primary-soft (teal 10% alpha) —
-   болотно и почти невидимо. */
-::selection { background: var(--p-accent); color: #fff; }
-::-moz-selection { background: var(--p-accent); color: #fff; }
+/* Выделение текста — фирменный primary + контрастный текст: читается на любом фоне. */
+::selection { background: var(--p-primary); color: var(--p-ink-on-primary); }
+::-moz-selection { background: var(--p-primary); color: var(--p-ink-on-primary); }
 
 /* ---- Typography utilities ---- */
 .t-display { font-family: var(--p-display); font-size: var(--p-fs-display); line-height: var(--p-lh-display); letter-spacing: var(--p-ls-display); font-weight: 600; }

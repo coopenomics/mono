@@ -11,7 +11,8 @@
     @keydown.enter='openPicker',
     @keydown.space.prevent='openPicker'
   )
-    q-icon.file-uploader__icon(name='cloud_upload', size='28px')
+    .file-uploader__icon-tile
+      q-icon.file-uploader__icon(name='cloud_upload', size='20px')
     .file-uploader__title {{ title ?? $t('ui.fileUploader.dropzoneText') }}
     .file-uploader__hint(v-if='resolvedHint') {{ resolvedHint }}
     input.file-uploader__native(
@@ -192,9 +193,10 @@ function iconFor(f: File): string {
   justify-content: center;
   gap: var(--p-2, 8px);
   padding: var(--p-6, 24px);
-  border: 1px dashed var(--p-line-2);
+  border: 1.5px dashed var(--p-line-2);
   border-radius: var(--p-r-md, 12px);
   background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink-2);
   text-align: center;
   cursor: pointer;
@@ -219,6 +221,17 @@ function iconFor(f: File): string {
   opacity: 0.55;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+.file-uploader__icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--p-r-sm, 8px);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line-1);
 }
 
 .file-uploader__icon {
@@ -254,8 +267,9 @@ function iconFor(f: File): string {
   gap: var(--p-3, 12px);
   padding: var(--p-2, 8px) var(--p-3, 12px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-sm, 8px);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink);
 }
 

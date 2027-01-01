@@ -22,6 +22,7 @@
     BaseBadge(:variant='document.badge.variant ?? "pos"') {{ document.badge.label }}
   .document-row__actions(v-if='$slots.actions', @click.stop)
     slot(name='actions')
+  q-icon.document-row__chevron(v-else-if='clickable', name='chevron_right', size='18px')
 </template>
 
 <script setup lang="ts">
@@ -86,8 +87,9 @@ function onActivate(): void {
   gap: var(--p-3, 12px);
   padding: var(--p-3, 12px) var(--p-4, 16px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   color: var(--p-ink);
   font-size: var(--p-fs-body, 14px);
   line-height: var(--p-lh-body, 1.55);
@@ -100,6 +102,10 @@ function onActivate(): void {
 .document-row--clickable:hover {
   background: var(--p-surface-2);
   border-color: var(--p-line-2);
+}
+.document-row--clickable:hover .document-row__chevron {
+  color: var(--p-ink-1);
+  transform: translateX(2px);
 }
 .document-row--clickable:focus-visible {
   outline: none;
@@ -116,7 +122,7 @@ function onActivate(): void {
   flex-shrink: 0;
   border-radius: var(--p-r-sm, 8px);
   background: var(--p-surface-2);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   color: var(--p-ink-2);
 }
 
@@ -181,6 +187,12 @@ function onActivate(): void {
   align-items: center;
   gap: var(--p-2, 8px);
   flex-shrink: 0;
+}
+
+.document-row__chevron {
+  grid-area: actions;
+  color: var(--p-ink-3);
+  transition: color var(--p-dur-fast, 120ms) var(--p-ease-standard), transform var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 
 @media (max-width: 600px) {

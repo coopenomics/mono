@@ -88,16 +88,18 @@ const hasFullMeta = computed((): boolean => {
   gap: var(--p-2, 8px);
   padding: var(--p-2, 8px) var(--p-3, 12px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
 }
 
 .identity-panel--full {
   gap: var(--p-3, 12px);
   padding: var(--p-4, 16px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
 }
 
 .identity-panel--flat {
