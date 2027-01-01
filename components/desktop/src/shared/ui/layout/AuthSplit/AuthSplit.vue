@@ -279,7 +279,7 @@ function stepClass(key: string): Record<string, boolean> {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--p-9, 56px) var(--p-8, 40px) var(--p-6, 24px);
+  padding: var(--p-8, 40px) var(--p-8, 40px) var(--p-3, 12px);
 }
 .auth-split__actions {
   position: absolute;
@@ -292,9 +292,8 @@ function stepClass(key: string): Record<string, boolean> {
 }
 .auth-split__legal {
   width: 100%;
-  max-width: 600px;
-  margin: var(--p-5, 20px) auto 0;
-  padding-top: var(--p-2, 8px);
+  margin: var(--p-4, 16px) 0 0;
+  padding: 0;
 }
 .auth-split__legal :deep(a),
 .auth-split__legal :deep(a:visited) {

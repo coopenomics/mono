@@ -14,6 +14,7 @@ import { RecoverRequestPage, RecoverConfirmPage } from 'src/pages/Registrator/Re
 import { InvitePage } from 'src/pages/Registrator/Invite';
 import { LoginRedirectPage } from 'src/features/User/LoginRedirect';
 import { NotMePage } from 'src/pages/Security/NotMe';
+import { ContactsPage } from 'src/pages/Contacts';
 import { PrivacyPage } from 'src/pages/Privacy';
 import { TermsPage } from 'src/pages/Terms';
 import { CoopidFlowPage } from 'src/pages/Registrator/CoopidFlow';
@@ -241,6 +242,15 @@ const baseRoutes: RouteRecordRaw[] = [
             title: t('app.routes.contentAccessAuthorization'),
             hideHeader: false,
           },
+        },
+      },
+      {
+        path: '/contacts',
+        name: 'public-contacts',
+        component: ContactsPage,
+        meta: {
+          title: t('app.routes.contacts'),
+          icon: 'contact_mail',
         },
       },
       {

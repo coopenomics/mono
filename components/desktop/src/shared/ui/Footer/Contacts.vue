@@ -1,49 +1,56 @@
 <template lang='pug'>
-.contact-footer.text-center
-  .contact-footer__text(v-if='text') {{ text }}
-  .contact-footer__links
-    router-link.contact-footer__link(to='/privacy') {{ $t('ui.contacts.privacyPolicyLabel') }}
-    span.contact-footer__sep(aria-hidden='true') ·
-    router-link.contact-footer__link(to='/terms') {{ $t('ui.contacts.termsLabel') }}
+.contact-footer
+  span.contact-footer__brand(v-if='brandName') {{ brandName }}
+  span.contact-footer__sep(v-if='brandName', aria-hidden='true') ·
+  router-link.contact-footer__link(to='/contacts') {{ $t('ui.contacts.contactsLabel') }}
+  span.contact-footer__sep(aria-hidden='true') ·
+  router-link.contact-footer__link(to='/privacy') {{ $t('ui.contacts.privacyPolicyLabel') }}
+  span.contact-footer__sep(aria-hidden='true') ·
+  router-link.contact-footer__link(to='/terms') {{ $t('ui.contacts.termsLabel') }}
 </template>
 
 <script setup lang='ts'>
-defineProps({
+import { computed } from 'vue';
+import { useSystemStore } from 'src/entities/System/model';
+
+const props = defineProps({
   text: {
     type: String,
     required: false,
     default: '',
   },
 });
+
+const system = useSystemStore();
+
+const brandName = computed(
+  () => system.cooperativeDisplayName || system.info?.contacts?.full_name || props.text || '',
+);
 </script>
 
 <style scoped>
 .contact-footer {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: var(--p-2, 8px) var(--p-3, 12px);
-  font-size: 11.5px;
-  line-height: 1.55;
-  font-variant-numeric: tabular-nums;
-  color: var(--p-ink-3);
-}
-
-.contact-footer__text {
-  margin-bottom: var(--p-1, 4px);
-}
-
-.contact-footer__links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: var(--p-2, 8px);
+  gap: var(--p-1, 4px) var(--p-2, 8px);
+  padding: 6px var(--p-3, 12px);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--p-ink-3);
+}
+
+.contact-footer__brand {
+  color: var(--p-ink-3);
+  font-weight: 500;
 }
 
 .contact-footer__link,
 .contact-footer__link:visited {
   color: var(--p-ink-3);
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--p-dur-fast, 120ms) var(--p-ease-standard, ease);
 }
 
