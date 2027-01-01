@@ -102,6 +102,7 @@
       "websiteLabel": "Сайт"
     },
     "contacts": {
+      "contactsLabel": "Контакты",
       "privacyPolicyLabel": "Политика конфиденциальности",
       "termsLabel": "Пользовательское соглашение"
     },

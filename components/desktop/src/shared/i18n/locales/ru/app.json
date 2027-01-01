@@ -23,6 +23,7 @@
     "routes": {
       "accessRecovery": "Восстановление доступа",
       "cardLogin": "Вход по карте",
+      "contacts": "Контакты",
       "contentAccessAuthorization": "Авторизация",
       "contentAccessLogin": "Вход для доступа к содержимому",
       "devUiShowcase": "MONO v2 — базовые компоненты",
