@@ -13,6 +13,7 @@
       :subtitle='verificationSubtitle'
       :balance='verificationValue'
       symbol=''
+      stacked
       :loading='loadingConfig'
     )
     WalletCard(
@@ -22,6 +23,7 @@
       :subtitle='$t("chairman.dataExportPage.metric.readySubtitle")'
       :balance='String(readyCount)'
       symbol=''
+      stacked
       :loading='firstLoad'
     )
     WalletCard(
@@ -31,6 +33,7 @@
       :subtitle='$t("chairman.dataExportPage.metric.totalSubtitle")'
       :balance='String(totalJobsCount)'
       symbol=''
+      stacked
       :loading='firstLoad'
     )
 
@@ -55,7 +58,7 @@
     row-key='id'
     :loading='firstLoad'
     :clickable-rows='true'
-    min-width='1040px'
+    min-width='800px'
     @row-click='openDrawer'
   )
     template(#cell-createdAt='{ row }')
@@ -80,9 +83,6 @@
 
     template(#cell-sizeBytes='{ row }')
       span.t-mono-sm {{ row.sizeBytes ? formatSize(row.sizeBytes) : '—' }}
-
-    template(#cell-expiresAt='{ row }')
-      span.t-mono-sm {{ row.expiresAt && row.status === Zeus.DataExportJobStatus.READY ? formatDate(row.expiresAt) : '—' }}
 
     template(#cell-actions='{ row }')
       .export-history__actions(@click.stop)
@@ -251,10 +251,9 @@ const columns = computed<BaseTableColumn<IDataExportJob>[]>(() => [
   { key: 'createdAt', label: t('chairman.dataExportPage.column.createdAt'), width: '140px', nowrap: true },
   { key: 'sections', label: t('chairman.dataExportPage.column.sections') },
   { key: 'tableFormat', label: t('chairman.dataExportPage.column.format'), width: '105px', nowrap: true },
-  { key: 'status', label: t('chairman.dataExportPage.column.status'), width: '130px', nowrap: true },
-  { key: 'sizeBytes', label: t('chairman.dataExportPage.column.size'), width: '90px', numeric: true, nowrap: true },
-  { key: 'expiresAt', label: t('chairman.dataExportPage.column.expiresAt'), width: '140px', nowrap: true },
-  { key: 'actions', label: t('chairman.dataExportPage.column.actions'), width: '220px', align: 'right', nowrap: true },
+  { key: 'status', label: t('chairman.dataExportPage.column.status'), width: '105px', nowrap: true },
+  { key: 'sizeBytes', label: t('chairman.dataExportPage.column.size'), width: '85px', numeric: true, nowrap: true },
+  { key: 'actions', label: t('chairman.dataExportPage.column.actions'), width: '200px', align: 'right', nowrap: true },
 ]);
 
 function openBuilderDialog(): void {
