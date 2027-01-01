@@ -1,150 +1,133 @@
 <template lang="pug">
-q-form.settings-page(@submit.prevent='save' @validation-error='onValidationError' greedy)
+BaseForm.settings-page(@submit='save' @validation-error='onValidationError' greedy)
   //- Реквизиты организации (read-only — берутся из профиля кооператива)
-  q-card.q-mt-md(flat)
-    q-card-section.q-py-sm
-      .text-h6 {{ $t('reports.settingsPage.orgRequisitesTitle') }}
-      .text-caption.t-muted {{ $t('reports.settingsPage.orgRequisitesHint') }}
-
-    q-separator
-
-    q-card-section
-      .row.q-col-gutter-sm
-        RequisiteField(
-          v-for='f in orgFields'
-          :key='f.key'
-          :class='f.key === "address" ? "col-12" : "col-md-6 col-12"'
-          :id='`field-${f.key}`'
-          :label='f.label'
-          :value='getValue(f.key)'
-          :autogrow='f.key === "address"'
-          read-only
-        )
+  BaseCard(
+    :title='$t("reports.settingsPage.orgRequisitesTitle")'
+    :subtitle='$t("reports.settingsPage.orgRequisitesHint")'
+  )
+    .row.q-col-gutter-sm
+      RequisiteField(
+        v-for='f in orgFields'
+        :key='f.key'
+        :class='f.key === "address" ? "col-12" : "col-md-6 col-12"'
+        :id='`field-${f.key}`'
+        :label='f.label'
+        :value='getValue(f.key)'
+        :autogrow='f.key === "address"'
+        read-only
+      )
 
   //- Классификаторы (ручной ввод, обязательные)
-  q-card.q-mt-md(flat)
-    q-card-section.q-py-sm
-      .text-h6 {{ $t('reports.settingsPage.classifiersTitle') }}
-      .text-caption.t-muted {{ $t('reports.settingsPage.classifiersHint') }}
-
-    q-separator
-
-    q-card-section
-      .row.q-col-gutter-sm
-        RequisiteField.col-md-4.col-12(
-          v-for='f in classifierFields'
-          :key='f.key'
-          :id='`field-${f.key}`'
-          :label='f.label'
-          :value='manualInput[f.key]'
-          :placeholder='f.placeholder'
-          :mask='f.mask'
-          :digits-extra-chars='f.digitsExtraChars'
-          :max-length='f.maxLength'
-          :exact-lengths='f.exactLengths'
-          :pattern='f.pattern'
-          :pattern-message='f.patternMessage'
-          required
-          @update:value='v => (manualInput[f.key] = v)'
-        )
+  BaseCard(
+    :title='$t("reports.settingsPage.classifiersTitle")'
+    :subtitle='$t("reports.settingsPage.classifiersHint")'
+  )
+    .row.q-col-gutter-sm
+      RequisiteField.col-md-4.col-12(
+        v-for='f in classifierFields'
+        :key='f.key'
+        :id='`field-${f.key}`'
+        :label='f.label'
+        :value='manualInput[f.key]'
+        :placeholder='f.placeholder'
+        :mask='f.mask'
+        :digits-extra-chars='f.digitsExtraChars'
+        :max-length='f.maxLength'
+        :exact-lengths='f.exactLengths'
+        :pattern='f.pattern'
+        :pattern-message='f.patternMessage'
+        required
+        @update:value='v => (manualInput[f.key] = v)'
+      )
 
   //- СФР/ПФР (ЕФС-1)
-  q-card.q-mt-md(flat)
-    q-card-section.q-py-sm
-      .text-h6 {{ $t('reports.settingsPage.sfrTitle') }}
-      .text-caption.t-muted {{ $t('reports.settingsPage.sfrHint') }}
-
-    q-separator
-
-    q-card-section
-      .row.q-col-gutter-sm
-        RequisiteField.col-md-6.col-12(
-          id='field-sfrRegNumber'
-          :label='$t("reports.settingsPage.sfrNumberLabel")'
-          :value='manualInput.sfrRegNumber'
-          :placeholder='$t("reports.settingsPage.sfrNumberPlaceholder")'
-          mask='##########'
-          :max-length='10'
-          :exact-lengths='[10]'
-          :pattern='SFR_REG_PATTERN'
-          :pattern-message='$t("reports.settingsPage.sfrNumberFormatError")'
-          required
-          @update:value='v => (manualInput.sfrRegNumber = v)'
-        )
-        RequisiteField.col-md-6.col-12(
-          id='field-pfrRegNumber'
-          :label='$t("reports.settingsPage.pfrNumberLabel")'
-          :value='manualInput.pfrRegNumber'
-          placeholder='XXX-XXX-XXXXXX'
-          mask='###-###-######'
-          :max-length='14'
-          :pattern='PFR_REG_PATTERN'
-          :pattern-message='$t("reports.settingsPage.pfrNumberFormatError")'
-          required
-          @update:value='v => (manualInput.pfrRegNumber = v)'
-        )
-        RequisiteField.col-md-6.col-12(
-          id='field-chairmanPosition'
-          :label='$t("reports.settingsPage.chairmanPositionLabel")'
-          :value='manualInput.chairmanPosition'
-          :placeholder='$t("reports.settingsPage.chairmanPositionPlaceholder")'
-          :max-length='100'
-          required
-          @update:value='v => (manualInput.chairmanPosition = v)'
-        )
+  BaseCard(
+    :title='$t("reports.settingsPage.sfrTitle")'
+    :subtitle='$t("reports.settingsPage.sfrHint")'
+  )
+    .row.q-col-gutter-sm
+      RequisiteField.col-md-6.col-12(
+        id='field-sfrRegNumber'
+        :label='$t("reports.settingsPage.sfrNumberLabel")'
+        :value='manualInput.sfrRegNumber'
+        :placeholder='$t("reports.settingsPage.sfrNumberPlaceholder")'
+        mask='##########'
+        :max-length='10'
+        :exact-lengths='[10]'
+        :pattern='SFR_REG_PATTERN'
+        :pattern-message='$t("reports.settingsPage.sfrNumberFormatError")'
+        required
+        @update:value='v => (manualInput.sfrRegNumber = v)'
+      )
+      RequisiteField.col-md-6.col-12(
+        id='field-pfrRegNumber'
+        :label='$t("reports.settingsPage.pfrNumberLabel")'
+        :value='manualInput.pfrRegNumber'
+        placeholder='XXX-XXX-XXXXXX'
+        mask='###-###-######'
+        :max-length='14'
+        :pattern='PFR_REG_PATTERN'
+        :pattern-message='$t("reports.settingsPage.pfrNumberFormatError")'
+        required
+        @update:value='v => (manualInput.pfrRegNumber = v)'
+      )
+      RequisiteField.col-md-6.col-12(
+        id='field-chairmanPosition'
+        :label='$t("reports.settingsPage.chairmanPositionLabel")'
+        :value='manualInput.chairmanPosition'
+        :placeholder='$t("reports.settingsPage.chairmanPositionPlaceholder")'
+        :max-length='100'
+        required
+        @update:value='v => (manualInput.chairmanPosition = v)'
+      )
 
   //- Подписант
-  q-card.q-mt-md(flat)
-    q-card-section.q-py-sm
-      .text-h6 {{ $t('reports.settingsPage.signerTitle') }}
-      .text-caption.t-muted {{ $t('reports.settingsPage.signerHint') }}
-
-    q-separator
-
-    q-card-section
-      .row.q-col-gutter-sm
-        .col-md-6.col-12
-          q-select(
-            v-model='signerType'
-            :options='signerTypeOptions'
-            :label='$t("reports.settingsPage.signerTypeLabel")'
-            dense outlined
-            emit-value map-options
-          )
-        RequisiteField.col-md-6.col-12(
-          id='field-signerSnils'
-          :label='$t("reports.settingsPage.signerSnilsLabel")'
-          :value='manualInput.signerSnils'
-          placeholder='XXX-XXX-XXX XX'
-          mask='###-###-### ##'
-          :pattern='SNILS_PATTERN'
-          :pattern-message='$t("reports.settingsPage.signerSnilsFormatError")'
-          required
-          @update:value='v => (manualInput.signerSnils = v)'
+  BaseCard(
+    :title='$t("reports.settingsPage.signerTitle")'
+    :subtitle='$t("reports.settingsPage.signerHint")'
+  )
+    .row.q-col-gutter-sm
+      .col-md-6.col-12
+        BaseSelect(
+          :model-value='signerType'
+          :options='signerTypeOptions'
+          :label='$t("reports.settingsPage.signerTypeLabel")'
+          @update:model-value='onSignerTypeChange'
         )
-        RequisiteField.col-md-6.col-12(
-          id='field-signerInn'
-          :label='$t("reports.settingsPage.signerInnLabel")'
-          :value='manualInput.signerInn'
-          :placeholder='$t("reports.settingsPage.signerInnPlaceholder")'
-          mask='############'
-          :max-length='12'
-          :exact-lengths='[12]'
-          :pattern='INN_FL_PATTERN'
-          :pattern-message='$t("reports.settingsPage.signerInnFormatError")'
-          required
-          @update:value='v => (manualInput.signerInn = v)'
-        )
-        RequisiteField.col-12(
-          v-if='signerType === "representative"'
-          id='field-signerRepDoc'
-          :label='$t("reports.settingsPage.signerRepDocLabel")'
-          :value='manualInput.signerRepDoc'
-          :placeholder='$t("reports.settingsPage.signerRepDocPlaceholder")'
-          :max-length='200'
-          required
-          @update:value='v => (manualInput.signerRepDoc = v)'
-        )
+      RequisiteField.col-md-6.col-12(
+        id='field-signerSnils'
+        :label='$t("reports.settingsPage.signerSnilsLabel")'
+        :value='manualInput.signerSnils'
+        placeholder='XXX-XXX-XXX XX'
+        mask='###-###-### ##'
+        :pattern='SNILS_PATTERN'
+        :pattern-message='$t("reports.settingsPage.signerSnilsFormatError")'
+        required
+        @update:value='v => (manualInput.signerSnils = v)'
+      )
+      RequisiteField.col-md-6.col-12(
+        id='field-signerInn'
+        :label='$t("reports.settingsPage.signerInnLabel")'
+        :value='manualInput.signerInn'
+        :placeholder='$t("reports.settingsPage.signerInnPlaceholder")'
+        mask='############'
+        :max-length='12'
+        :exact-lengths='[12]'
+        :pattern='INN_FL_PATTERN'
+        :pattern-message='$t("reports.settingsPage.signerInnFormatError")'
+        required
+        @update:value='v => (manualInput.signerInn = v)'
+      )
+      RequisiteField.col-12(
+        v-if='signerType === "representative"'
+        id='field-signerRepDoc'
+        :label='$t("reports.settingsPage.signerRepDocLabel")'
+        :value='manualInput.signerRepDoc'
+        :placeholder='$t("reports.settingsPage.signerRepDocPlaceholder")'
+        :max-length='200'
+        required
+        @update:value='v => (manualInput.signerRepDoc = v)'
+      )
 
   //- Sticky save-bar внизу страницы. Единственная точка сохранения —
   //- кнопка ниже. Валидация срабатывает перед отправкой на сервер: если
@@ -171,7 +154,7 @@ q-form.settings-page(@submit.prevent='save' @validation-error='onValidationError
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { BaseButton } from '@coopenomics/ui-kit'
+import { BaseButton, BaseCard, BaseForm, BaseSelect } from '@coopenomics/ui-kit'
 import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { useReportStore } from 'src/entities/Report'
 import type { IReportRequisitesView, IUpdateReportRequisitesInput } from 'src/entities/Report'
@@ -295,6 +278,10 @@ const signerTypeOptions = [
   { label: t('reports.settingsPage.signerType.representative'), value: 'representative' },
 ]
 
+function onSignerTypeChange(value: string | number | null): void {
+  signerType.value = value === 'representative' ? 'representative' : 'chairman'
+}
+
 // Паттерны полных значений под фиксированные маски — ловят случай, когда
 // пользователь прожал пару цифр и нажал «Сохранить»: mask не мешает
 // сохранить частичный ввод, паттерн-правило блокирует.
@@ -331,7 +318,7 @@ async function loadRequisites() {
 }
 
 async function save() {
-  // @submit у q-form сам не вызывается, если валидация не прошла (greedy
+  // @submit у BaseForm сам не вызывается, если валидация не прошла (greedy
   // прогоняет все поля за раз, подсветит всё разом). Значит здесь мы уже
   // гарантированно валидны.
   saveStatus.value = 'saving'
@@ -352,7 +339,7 @@ async function save() {
 }
 
 function onValidationError() {
-  // q-form нашёл поле с ошибкой — фокусит первое красное сам.
+  // Форма нашла поле с ошибкой — фокусит первое красное сама.
   FailAlert(new Error(t('reports.error.requisitesValidationFailed')))
 }
 

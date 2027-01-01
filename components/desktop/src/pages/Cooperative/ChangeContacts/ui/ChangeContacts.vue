@@ -1,42 +1,37 @@
 <template lang="pug">
 .contacts-page
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      | {{ $t('cooperative.changeContacts.bannerLine1') }}
-      | {{ $t('cooperative.changeContacts.bannerLine2') }}
-      | {{ $t('cooperative.changeContacts.bannerLine3') }}
+  PageHint(storage-key='chairman:change-contacts:banner-dismissed')
+    | {{ $t('cooperative.changeContacts.bannerLine1') }}
+    | {{ $t('cooperative.changeContacts.bannerLine2') }}
+    | {{ $t('cooperative.changeContacts.bannerLine3') }}
 
-  q-card.surface-card(flat)
-    .section-title {{ $t('cooperative.changeContacts.sectionTitle') }}
-    .section-note {{ $t('cooperative.changeContacts.sectionNote') }}
-
-    q-input(
-      v-model="phone"
-      outlined
-      color="primary"
-      dense
-      :label="$t('cooperative.changeContacts.phoneLabel')"
-      type="tel"
-    )
-    q-input(
-      v-model="email"
-      outlined
-      color="primary"
-      dense
-      :label="$t('cooperative.changeContacts.emailLabel')"
-      type="email"
-    )
+  BaseCard(
+    :title='$t("cooperative.changeContacts.sectionTitle")'
+    :subtitle='$t("cooperative.changeContacts.sectionNote")'
+  )
+    .contacts-card__fields
+      BaseInput(
+        v-model="phone"
+        :label="$t('cooperative.changeContacts.phoneLabel')"
+        type="tel"
+      )
+      BaseInput(
+        v-model="email"
+        :label="$t('cooperative.changeContacts.emailLabel')"
+        type="email"
+      )
 
     .action-row
-      q-btn(@click='update' color="primary" unelevated size="md")
-        q-icon(name="save").q-mr-sm
-        span {{ $t('cooperative.changeContacts.submitLabel') }}
+      BaseButton(variant='primary' @click='update')
+        template(#icon-left)
+          q-icon(name='save', size='18px')
+        | {{ $t('cooperative.changeContacts.submitLabel') }}
 </template>
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 import { RegistratorContract } from 'cooptypes';
+import { BaseButton, BaseCard, BaseInput, PageHint } from '@coopenomics/ui-kit';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { useUpdateMeta } from 'src/features/User/UpdateMeta';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
@@ -94,24 +89,10 @@ const update = async () => {
   }
 }
 
-.surface-card {
-  border-radius: var(--p-r-md, 12px);
-  padding: var(--p-5, 20px);
+.contacts-card__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-}
-
-.section-title {
-  font-size: var(--p-fs-h3);
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.section-note {
-  font-size: var(--p-fs-body-sm);
-  line-height: 1.45;
-  color: var(--p-ink-2);
+  gap: 0;
 }
 
 .action-row {

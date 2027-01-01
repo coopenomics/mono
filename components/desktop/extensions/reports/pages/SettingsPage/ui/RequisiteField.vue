@@ -1,11 +1,11 @@
 <template lang="pug">
-q-input(
+BaseInput(
   :id='id'
   :label='labelText'
   :model-value='value'
   :placeholder='placeholder'
   :readonly='readOnly'
-  :disable='readOnly'
+  :disabled='readOnly'
   :autogrow='autogrow'
   :mask='mask'
   :fill-mask='fillMask'
@@ -14,8 +14,6 @@ q-input(
   :hint='hint'
   :rules='rules'
   lazy-rules
-  dense
-  outlined
   @update:model-value='onInput'
   @keydown='onKeydown'
   @paste='onPaste'
@@ -24,6 +22,7 @@ q-input(
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BaseInput } from '@coopenomics/ui-kit'
 import { t } from '../../../i18n';
 
 const props = defineProps<{
@@ -140,7 +139,7 @@ const rules = computed(() => {
 
 function onInput(raw: string | number | null): void {
   // Фоллбек-фильтр на случай programmatic ввода (drop/autofill). Для ручного
-  // набора актуальна либо mask (q-input сам режет), либо keydown-блокер.
+  // набора актуальна либо mask (BaseInput сам режет), либо keydown-блокер.
   let s = String(raw ?? '')
   if (props.digitsExtraChars) {
     const re = new RegExp(`[^\\d${escapeForCharClass(props.digitsExtraChars)}]+`, 'g')

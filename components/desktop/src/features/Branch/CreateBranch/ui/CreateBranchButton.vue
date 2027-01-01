@@ -27,23 +27,18 @@ BaseDialog(
       v-model='createBranchInput.trustee',
       :label='$t("branch.createBranchButton.trusteeLabel")',
       :rules='[(val) => notEmpty(val)]',
-      dense,
-      standout='bg-teal text-white'
+      outlined
     )
 
-    q-input(
-      dense,
+    BaseInput(
       v-model='createBranchInput.short_name',
-      standout='bg-teal text-white',
       :placeholder='$t("branch.createBranchButton.namePlaceholder")',
       :label='$t("branch.createBranchButton.nameLabel")',
       :rules='[(val) => notEmpty(val)]',
       autocomplete='off'
     )
-    q-input(
-      dense,
+    BaseInput(
       v-model='createBranchInput.phone',
-      standout='bg-teal text-white',
       :label='$t("branch.createBranchButton.phoneLabel")',
       mask='+7 (###) ###-##-##',
       fill-mask,
@@ -51,29 +46,22 @@ BaseDialog(
       :rules='[(val) => notEmpty(val), (val) => notEmptyPhone(val)]',
       autocomplete='off'
     )
-    q-input(
-      dense,
+    BaseInput(
       v-model='createBranchInput.fact_address',
-      standout='bg-teal text-white',
       placeholder='',
       :label='$t("branch.createBranchButton.addressLabel")',
       :rules='[(val) => notEmpty(val)]',
       autocomplete='off'
     )
-    q-input(
-      dense,
+    BaseInput(
       v-model='createBranchInput.email',
-      standout='bg-teal text-white',
       type='email',
       :label='$t("branch.createBranchButton.emailLabel")',
-      color='primary',
       :rules='[validEmail, notEmpty]'
     )
 
-    q-input(
-      dense,
+    BaseInput(
       v-model='createBranchInput.based_on',
-      standout='bg-teal text-white',
       :label='$t("branch.createBranchButton.basedOnLabel")',
       :placeholder='$t("branch.createBranchButton.basedOnPlaceholder")',
       :rules='[(val) => notEmpty(val)]',
@@ -82,7 +70,7 @@ BaseDialog(
 </template>
 
 <script lang="ts" setup>
-import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { UserSearchSelector } from 'src/shared/ui';
 import { ref } from 'vue';
