@@ -222,7 +222,7 @@
       "emptyTitle": "Нет кошельков",
       "minBalanceSubtitle": "Возвращается при выходе из кооператива",
       "minBalanceTitle": "Минимальный неснижаемый остаток",
-      "otherWalletsTitle": "Остальные кошельки программ"
+      "otherWalletsTitle": "Другие кошельки программ"
     },
     "walletWidget": {
       "availableLabel": "Доступно",
