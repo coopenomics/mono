@@ -33,7 +33,6 @@ import { PasswordCard } from 'src/features/Security/SetPassword';
   flex-direction: column;
   gap: var(--p-4);
   width: 100%;
-  max-width: 880px;
   padding: var(--p-6, 24px);
 }
 

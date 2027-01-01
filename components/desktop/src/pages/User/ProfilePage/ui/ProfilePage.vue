@@ -551,7 +551,6 @@ const getRepresentativeName = (representative: any) => {
   flex-direction: column;
   gap: var(--p-4, 16px);
   width: 100%;
-  max-width: 880px;
   padding: var(--p-6, 24px);
 }
 

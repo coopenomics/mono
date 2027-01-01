@@ -221,7 +221,8 @@
       "emptyBody": "У вас пока нет кошельков на столе пайщика.",
       "emptyTitle": "Нет кошельков",
       "minBalanceSubtitle": "Возвращается при выходе из кооператива",
-      "minBalanceTitle": "Минимальный неснижаемый остаток"
+      "minBalanceTitle": "Минимальный неснижаемый остаток",
+      "otherWalletsTitle": "Остальные кошельки программ"
     },
     "walletWidget": {
       "availableLabel": "Доступно",

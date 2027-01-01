@@ -46,7 +46,6 @@ const onError = (error: Error) => {
 <style scoped lang="scss">
 .payment-provider-page {
   width: 100%;
-  max-width: 880px;
   display: flex;
   flex-direction: column;
   gap: var(--p-4, 16px);
