@@ -115,3 +115,11 @@ cases:
     external: unreachable
     external_reason: проверка запрета доступа второго председателя и удаления в момент RUNNING требует управляемого состояния задания
     status: passing
+
+  - id: data-export.ui.layout.01
+    level: ui
+    kind: happy
+    scenario: "Страница «Экспорт данных»: карточки показателей не накладываются, в таблице видны действия"
+    expect: "карточки показателей в stacked-раскладке без наложений, таблица умещается на 1120px и показывает кнопки «Скачать» и «Удалить»"
+    test: components/docs-harness/scenarios/chairman/data-export.mjs
+    status: passing
