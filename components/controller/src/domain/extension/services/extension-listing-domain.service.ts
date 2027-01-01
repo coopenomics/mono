@@ -83,7 +83,7 @@ export class ExtensionDomainListingService<TConfig = any> {
     const ext = AppRegistry[name];
     if (!ext) throw DomainError.notFound('EXTENSION_NOT_FOUND', { name });
     if (!isExtensionAvailable(ext.availability, appConfig.blockchain.is_mainnet, appConfig.env !== 'production')) {
-      throw DomainError.internal('EXTENSION_NOT_AVAILABLE_FOR_INSTALL', { name });
+      throw DomainError.forbidden('EXTENSION_NOT_AVAILABLE_FOR_INSTALL', { name });
     }
   }
 
@@ -116,7 +116,7 @@ export class ExtensionDomainListingService<TConfig = any> {
     const result = ext.schema.safeParse(config);
     if (!result.success) {
       const errors = result.error.errors.map((err) => `${err.path.join('.')}: ${err.message}`).join('; ');
-      throw DomainError.internal('EXTENSION_CONFIG_VALIDATION_FAILED', { errors });
+      throw DomainError.badRequest('EXTENSION_CONFIG_VALIDATION_FAILED', { errors });
     }
   }
 

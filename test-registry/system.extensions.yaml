@@ -187,6 +187,22 @@ cases:
     external: unreachable
     external_reason: "отказ инициализации расширения при фоновом перезапуске — внутренний сбой, через API стенда его не подложить"
 
+  # 01.01.2027 (решение владельца): невалидный конфиг расширения и установка закрытого
+  # в сети расширения отвечают деловыми статусами 400 и 403 (C28-80), а не 500.
+  - id: sys.ext.side.10
+    level: backend
+    kind: side
+    scenario: >
+      Председатель сохраняет настройки расширения, не прошедшие схему, или пытается установить
+      расширение, закрытое в этой сети
+    expect: >
+      невалидный конфиг — 400 EXTENSION_CONFIG_VALIDATION_FAILED, недоступное расширение —
+      403 EXTENSION_NOT_AVAILABLE_FOR_INSTALL; коды и тексты ошибок прежние
+    test: components/controller/tests/unit/extension/extension-install-gate.test.ts
+    status: written
+    external: unreachable
+    external_reason: "на тестовом контуре все встроенные расширения доступны, а HTTP-статус ошибки внешний слой проверяет в своём клиенте; подмена доступности и проверка статуса — юнитом"
+
   # 24.11.2026 (487-28): мягкое удаление расширения
   - id: ext.soft.happy.01
     level: backend
