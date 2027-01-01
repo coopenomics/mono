@@ -85,7 +85,6 @@ const save = async () => {
   flex-direction: column;
   gap: var(--p-4);
   padding: var(--p-6);
-  max-width: 880px;
   @media (max-width: 768px) {
     padding: var(--p-4);
   }

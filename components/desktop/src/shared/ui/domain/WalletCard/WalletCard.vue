@@ -2,63 +2,111 @@
   <div
     :class="[
       'wallet',
-      { 'wallet--row': compact, 'wallet--stacked': stacked, 'wallet--empty': empty, 'wallet--clickable': clickable, 'wallet--selected': selected },
+      { 'wallet--tile': tile, 'wallet--row': compact, 'wallet--stacked': stacked, 'wallet--empty': empty, 'wallet--clickable': clickable, 'wallet--selected': selected },
     ]"
     :style="progStyle"
     :role="clickable ? 'button' : undefined"
     :tabindex="clickable ? 0 : undefined"
     :aria-pressed="clickable ? selected : undefined"
   >
-    <span class="wallet__icon">
-      <q-icon :name="resolvedIcon" />
-    </span>
-
-    <div class="wallet__body">
-      <div class="wallet__main">
-        <div class="wallet__title" :title="hint ? undefined : resolvedTitle">
-          {{ resolvedTitle }}
-          <q-icon v-if="hint" name="help_outline" class="wallet__hint">
-            <q-tooltip max-width="320px">{{ hint }}</q-tooltip>
-          </q-icon>
-        </div>
-        <div v-if="subtitle" class="wallet__sub" :title="subtitle">{{ subtitle }}</div>
+    <template v-if="tile">
+      <div class="wallet-tile__top">
+        <span class="wallet__icon wallet-tile__icon">
+          <q-icon :name="resolvedIcon" size="20px" />
+        </span>
+        <q-icon
+          v-if="clickable && !$slots.actions"
+          name="chevron_right"
+          size="18px"
+          class="wallet__chevron"
+          aria-hidden="true"
+        />
       </div>
 
-      <div class="wallet__amount">
-        <div class="wallet__metric">
-          <div class="wallet__metric-val">
-            <template v-if="loading">—</template>
-            <template v-else-if="empty">0,00<span class="ccy">{{ sign }}</span></template>
-            <template v-else>{{ balance }}<span class="ccy">{{ sign }}</span></template>
-          </div>
-          <!-- Пустая строка снимает подпись: у суммы без условия («сейчас») подпись не нужна. -->
-          <!-- Подпись под суммой — только заданная страницей: «Доступно» по
-               умолчанию снято (слово владельца 08.12.2026) — кошелёк «В заказах»
-               как раз недоступен, название кошелька и так говорит, что в нём. -->
-          <div v-if="balanceLabel" class="wallet__metric-label">{{ balanceLabel }}</div>
+      <div class="wallet-tile__amount">
+        <div class="wallet-tile__val">
+          <template v-if="loading">—</template>
+          <template v-else>
+            <span class="wallet-tile__int">{{ balanceParts.integer }}</span>
+            <span v-if="balanceParts.fraction" class="wallet-tile__frac">{{ balanceParts.fraction }}</span>
+            <span v-if="sign" class="wallet-tile__ccy">{{ sign }}</span>
+          </template>
         </div>
-
-        <div v-if="lockedBalance !== undefined" class="wallet__locked-line">
+        <div v-if="balanceLabel" class="wallet__metric-label">{{ balanceLabel }}</div>
+        <div v-if="lockedBalance !== undefined" class="wallet__locked-line wallet-tile__locked">
           <q-icon name="lock" />
           {{ lockedLabel ?? $t('ui.walletCard.blockedLabel') }}: <b>{{ lockedBalance }}</b>
           <span class="ccy">&nbsp;{{ sign }}</span>
         </div>
       </div>
 
-      <!-- Действие кошелька («конвертировать», «пополнить») живёт внутри
-           карточки: снаружи кнопка выглядит потерянной, а плитка перестаёт
-           читаться как законченный объект. -->
+      <div class="wallet-tile__foot">
+        <div class="wallet-tile__title" :title="hint ? undefined : resolvedTitle">
+          {{ resolvedTitle }}
+          <q-icon v-if="hint" name="help_outline" class="wallet__hint">
+            <q-tooltip max-width="320px">{{ hint }}</q-tooltip>
+          </q-icon>
+        </div>
+        <div v-if="subtitle" class="wallet-tile__sub" :title="subtitle">{{ subtitle }}</div>
+      </div>
+
       <div v-if="$slots.actions" class="wallet__actions">
         <slot name="actions" />
       </div>
-      <q-icon
-        v-else-if="clickable && !stacked"
-        name="chevron_right"
-        size="18px"
-        class="wallet__chevron"
-        aria-hidden="true"
-      />
-    </div>
+    </template>
+
+    <template v-else>
+      <span class="wallet__icon">
+        <q-icon :name="resolvedIcon" />
+      </span>
+
+      <div class="wallet__body">
+        <div class="wallet__main">
+          <div class="wallet__title" :title="hint ? undefined : resolvedTitle">
+            {{ resolvedTitle }}
+            <q-icon v-if="hint" name="help_outline" class="wallet__hint">
+              <q-tooltip max-width="320px">{{ hint }}</q-tooltip>
+            </q-icon>
+          </div>
+          <div v-if="subtitle" class="wallet__sub" :title="subtitle">{{ subtitle }}</div>
+        </div>
+
+        <div class="wallet__amount">
+          <div class="wallet__metric">
+            <div class="wallet__metric-val">
+              <template v-if="loading">—</template>
+              <template v-else-if="empty">0,00<span class="ccy">{{ sign }}</span></template>
+              <template v-else>{{ balance }}<span class="ccy">{{ sign }}</span></template>
+            </div>
+            <!-- Пустая строка снимает подпись: у суммы без условия («сейчас») подпись не выводится. -->
+            <!-- Подпись под суммой — только заданная страницей: «Доступно» по
+                 умолчанию снято (слово владельца 08.12.2026) — кошелёк «В заказах»
+                 как раз недоступен, название кошелька и так говорит, что в нём. -->
+            <div v-if="balanceLabel" class="wallet__metric-label">{{ balanceLabel }}</div>
+          </div>
+
+          <div v-if="lockedBalance !== undefined" class="wallet__locked-line">
+            <q-icon name="lock" />
+            {{ lockedLabel ?? $t('ui.walletCard.blockedLabel') }}: <b>{{ lockedBalance }}</b>
+            <span class="ccy">&nbsp;{{ sign }}</span>
+          </div>
+        </div>
+
+        <!-- Действие кошелька («конвертировать», «пополнить») живёт внутри
+             карточки: снаружи кнопка выглядит потерянной, а плитка перестаёт
+             читаться как законченный объект. -->
+        <div v-if="$slots.actions" class="wallet__actions">
+          <slot name="actions" />
+        </div>
+        <q-icon
+          v-else-if="clickable && !stacked"
+          name="chevron_right"
+          size="18px"
+          class="wallet__chevron"
+          aria-hidden="true"
+        />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -76,10 +124,19 @@ const props = withDefaults(defineProps<WalletCardProps>(), {
   compact: false,
   stacked: false,
   empty: false,
+  tile: false,
 });
 
 /** Код токена из цепи — знаком валюты: RUB → ₽, USD → $ (formatMoney в ui-kit). */
 const sign = computed(() => currencySign(props.symbol, uiLocale()));
+
+/** Разделяет сумму на целую и дробную часть для акцента на сумме в плиточном виде. */
+const balanceParts = computed(() => {
+  const raw = props.empty ? '0,00' : String(props.balance ?? '0,00').trim();
+  const match = raw.match(/^([^.,]+)([.,]\d+)?$/);
+  if (!match) return { integer: raw, fraction: '' };
+  return { integer: match[1] ?? raw, fraction: match[2] ?? '' };
+});
 
 const DEFAULT_TITLES: Record<WalletProgram, string> = {
   blagorost: t('ui.walletCard.blagorostName'),
@@ -130,9 +187,143 @@ const progStyle = computed<CSSProperties>(() => {
   transform: translateX(2px);
 }
 
+/* ─── Плиточный банковский вид (Revolut + Mercury) ──────────────────────── */
+.wallet.wallet--tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: var(--p-4, 16px);
+  min-height: 176px;
+  padding: var(--p-5, 20px);
+  border-radius: var(--p-r-lg, 16px);
+  transition:
+    border-color var(--p-dur-base, 180ms),
+    background var(--p-dur-base, 180ms),
+    box-shadow var(--p-dur-base, 180ms),
+    transform var(--p-dur-fast, 120ms);
+}
+
+.wallet.wallet--tile.wallet--clickable:hover {
+  border-color: var(--p-line-2);
+  box-shadow: var(--p-shadow-pop);
+  transform: translateY(-1px);
+}
+
+.wallet.wallet--tile.wallet--selected,
+.wallet.wallet--tile.wallet--selected:hover {
+  border-color: var(--p-primary);
+  background: var(--p-surface);
+  box-shadow: 0 0 0 1px var(--p-primary-line), var(--p-shadow-card);
+  transform: none;
+}
+
+.wallet-tile__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3, 12px);
+}
+
+.wallet-tile__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--p-r-sm, 8px);
+}
+
+.wallet-tile__amount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1, 4px);
+}
+
+.wallet-tile__val {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.wallet-tile__int {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+  color: var(--p-ink);
+}
+
+.wallet-tile__frac {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.014em;
+  color: var(--p-ink-2);
+}
+
+.wallet-tile__ccy {
+  margin-left: 5px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--p-ink-3);
+}
+
+.wallet--empty .wallet-tile__int {
+  color: var(--p-ink-2);
+}
+
+.wallet-tile__locked {
+  justify-content: flex-start;
+  margin-top: var(--p-1, 4px);
+}
+
+.wallet-tile__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: var(--p-2, 8px);
+}
+
+.wallet-tile__title {
+  font-size: var(--p-fs-h3, 15px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: var(--p-ls-h3, -0.005em);
+  color: var(--p-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--p-1, 4px);
+}
+
+.wallet-tile__sub {
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: 1.4;
+  color: var(--p-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 @media (max-width: 600px) {
-  .wallet__chevron {
+  .wallet:not(.wallet--tile) .wallet__chevron {
     display: none;
+  }
+
+  .wallet.wallet--tile {
+    align-items: stretch;
+    min-height: 148px;
+    padding: var(--p-4, 16px);
+    gap: var(--p-4, 16px);
+  }
+
+  .wallet-tile__int {
+    font-size: 26px;
+  }
+
+  .wallet-tile__frac,
+  .wallet-tile__ccy {
+    font-size: 18px;
   }
 }
 </style>

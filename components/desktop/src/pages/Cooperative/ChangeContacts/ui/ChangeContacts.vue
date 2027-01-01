@@ -80,7 +80,6 @@ const update = async () => {
 <style scoped lang="scss">
 .contacts-page {
   width: 100%;
-  max-width: 880px;
   display: flex;
   flex-direction: column;
   gap: var(--p-4, 16px);

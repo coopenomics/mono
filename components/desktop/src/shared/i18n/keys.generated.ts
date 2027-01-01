@@ -5955,6 +5955,7 @@ export type MessageKey =
   | 'wallet.walletProgramWidget.emptyTitle'
   | 'wallet.walletProgramWidget.minBalanceSubtitle'
   | 'wallet.walletProgramWidget.minBalanceTitle'
+  | 'wallet.walletProgramWidget.otherWalletsTitle'
   | 'wallet.walletWidget.availableLabel'
   | 'wallet.walletWidget.minBalanceLabel'
   | 'wallet.withdrawButton.amountExceedsBalanceError'
