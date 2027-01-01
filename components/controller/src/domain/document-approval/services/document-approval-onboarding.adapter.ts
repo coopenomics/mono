@@ -50,7 +50,7 @@ export class DocumentApprovalOnboardingAdapter implements IDocumentApprovalPort 
       return { hash: null, registry_ids: stepTemplates.map((t) => t.registry_id), approved: true };
     }
 
-    const result = await this.proposal.propose({
+    const result = await this.proposal.proposeOnboarding({
       coopname: config.coopname,
       registry_ids: waiting.map((t) => t.registry_id),
       username: input.username,

@@ -1878,6 +1878,9 @@ export const AllTypesProps: Record<string,any> = {
 		payWithheldTax:{
 			data:"PayWithheldTaxInput"
 		},
+		prepareDocumentApproval:{
+			data:"ProposeDocumentApprovalInput"
+		},
 		proposeDocumentApproval:{
 			data:"ProposeDocumentApprovalInput"
 		},
@@ -2245,7 +2248,7 @@ export const AllTypesProps: Record<string,any> = {
 	ProjectPriority: "enum" as const,
 	ProjectStatus: "enum" as const,
 	ProposeDocumentApprovalInput:{
-
+		document:"ProjectFreeDecisionSignedDocumentInput"
 	},
 	ProviderAppSubscriptionStatus: "enum" as const,
 	ProviderBillingPeriod: "enum" as const,
@@ -6096,6 +6099,11 @@ export const ReturnTypes: Record<string,any> = {
 		html:"String",
 		meta:"JSON"
 	},
+	PreparedDocumentApproval:{
+		already_pending:"Boolean",
+		document:"GeneratedDocument",
+		project_id:"String"
+	},
 	GeneratedRegistrationDocument:{
 		agreement_type:"String",
 		checkbox_text:"String",
@@ -6695,6 +6703,7 @@ export const ReturnTypes: Record<string,any> = {
 		overspendExpenseItem:"Transaction",
 		payExpenseItem:"Transaction",
 		payWithheldTax:"String",
+		prepareDocumentApproval:"PreparedDocumentApproval",
 		proposeDocumentApproval:"DocumentTemplate",
 		publishPackage:"PublishPackageResultDTO",
 		publishProjectOfFreeDecision:"AgendaWithDocuments",

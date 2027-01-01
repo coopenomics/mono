@@ -1597,6 +1597,7 @@ export type MessageKey =
   | 'cooperative.documentTemplatesPage.notOnChainLabel'
   | 'cooperative.documentTemplatesPage.openButtonLabel'
   | 'cooperative.documentTemplatesPage.openTextLabel'
+  | 'cooperative.documentTemplatesPage.prepareDocumentMissing'
   | 'cooperative.documentTemplatesPage.proposeBundleLabel'
   | 'cooperative.documentTemplatesPage.proposeBundleSuccess'
   | 'cooperative.documentTemplatesPage.proposeLabel'

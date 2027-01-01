@@ -36,7 +36,7 @@ function build(templates: DocumentTemplateView[]) {
   } as any;
   const state = { getTemplates: jest.fn(async () => templates) } as any;
   const proposal = {
-    propose: jest.fn(async (input: any) => templates.filter((t) => input.registry_ids.includes(t.registry_id)).map((t) => ({ ...t, state: DocumentApprovalState.Pending, pending_hash: 'HASH9' }))),
+    proposeOnboarding: jest.fn(async (input: any) => templates.filter((t) => input.registry_ids.includes(t.registry_id)).map((t) => ({ ...t, state: DocumentApprovalState.Pending, pending_hash: 'HASH9' }))),
   } as any;
   return { adapter: new DocumentApprovalOnboardingAdapter(declarations, state, proposal), proposal };
 }
@@ -52,7 +52,7 @@ describe('DocumentApprovalOnboardingAdapter', () => {
     const { adapter, proposal } = build([template(R.ParticipantApplication.registry_id), template(R.SelectBranchStatement.registry_id)]);
     const result = await adapter.proposeOnboardingStep({ extension_name: 'chairman', step_key: 'participant_application', username: 'ant', title: 'Формы' });
 
-    expect(proposal.propose).toHaveBeenCalledWith({
+    expect(proposal.proposeOnboarding).toHaveBeenCalledWith({
       coopname: 'voskhod',
       registry_ids: [R.ParticipantApplication.registry_id, R.SelectBranchStatement.registry_id],
       username: 'ant',
@@ -66,7 +66,7 @@ describe('DocumentApprovalOnboardingAdapter', () => {
     const { adapter, proposal } = build([template(R.ParticipantApplication.registry_id, { state: DocumentApprovalState.Pending, pending_hash: 'OLD' }), template(R.SelectBranchStatement.registry_id, { state: DocumentApprovalState.Pending, pending_hash: 'OLD' })]);
     const result = await adapter.proposeOnboardingStep({ extension_name: 'chairman', step_key: 'participant_application', username: 'ant' });
     expect(result?.hash).toBe('OLD');
-    expect(proposal.propose).not.toHaveBeenCalled();
+    expect(proposal.proposeOnboarding).not.toHaveBeenCalled();
   });
 
   it('документы шага утверждены (в том числе устаревшей редакцией) — шаг закрыт без решения', async () => {
@@ -76,7 +76,7 @@ describe('DocumentApprovalOnboardingAdapter', () => {
     ]);
     const result = await adapter.proposeOnboardingStep({ extension_name: 'chairman', step_key: 'participant_application', username: 'ant' });
     expect(result).toEqual({ hash: null, registry_ids: [R.ParticipantApplication.registry_id, R.SelectBranchStatement.registry_id], approved: true });
-    expect(proposal.propose).not.toHaveBeenCalled();
+    expect(proposal.proposeOnboarding).not.toHaveBeenCalled();
     expect(await adapter.isStepApproved('chairman', 'participant_application')).toBe(true);
   });
 
@@ -88,6 +88,6 @@ describe('DocumentApprovalOnboardingAdapter', () => {
   it('шаги приложений ищут документы под именем самого приложения', async () => {
     const { adapter, proposal } = build([template(R.MarketplaceOffer.registry_id, { extension_name: 'market', bundle: 'marketplace_offer_template', kind: DocumentKind.Agreement })]);
     await adapter.proposeOnboardingStep({ extension_name: 'market', step_key: 'marketplace_offer_template', username: 'ant' });
-    expect(proposal.propose.mock.calls[0][0].onboarding).toEqual({ extension: 'market', step: 'marketplace_offer_template' });
+    expect(proposal.proposeOnboarding.mock.calls[0][0].onboarding).toEqual({ extension: 'market', step: 'marketplace_offer_template' });
   });
 });

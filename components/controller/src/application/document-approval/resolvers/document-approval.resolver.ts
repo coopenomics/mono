@@ -1,7 +1,7 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser, DomainError, GqlJwtAuthGuard, RequireRight, RightsGuard } from '@coopenomics/extension-kit';
-import type { IMonoAccount } from '@coopenomics/innercoop';
+import type { IMonoAccount, ISignedDocument } from '@coopenomics/innercoop';
 import config from '~/config/config';
 import { DocumentApprovalStateService } from '~/domain/document-approval/services/document-approval-state.service';
 import { DocumentApprovalRequirement, DocumentApprovalState } from '~/domain/document-approval/enums/document-approval.enums';
@@ -11,6 +11,7 @@ import { ProposeDocumentApprovalInputDTO } from '../dto/propose-document-approva
 import { DocumentTemplateBlankDTO, DocumentTemplateEdition } from '../dto/document-template-blank.dto';
 import { DocumentApprovalSeedItemDTO, DocumentApprovalSeedResultDTO } from '../dto/document-approval-seed.dto';
 import { DocumentApprovalSeedService } from '~/domain/document-approval/services/document-approval-seed.service';
+import { PreparedDocumentApprovalDTO } from '../dto/prepared-document-approval.dto';
 
 /**
  * Реестр шаблонов документов кооператива для стола совета: состав документов
@@ -73,10 +74,35 @@ export class DocumentApprovalResolver {
     return this.proposalService.renderBlankHtml(coopname, registry_id, edition, doc_data_hash ?? undefined);
   }
 
+  @Mutation(() => PreparedDocumentApprovalDTO, {
+    name: 'prepareDocumentApproval',
+    description:
+      'Подготовить проект решения об утверждении редакции документа: создать проект и сгенерировать документ для подписи председателем',
+  })
+  @UseGuards(GqlJwtAuthGuard, RightsGuard)
+  @RequireRight('DocumentTemplate', 'propose')
+  async prepareDocumentApproval(
+    @Args('data', { type: () => ProposeDocumentApprovalInputDTO }) data: ProposeDocumentApprovalInputDTO,
+    @CurrentUser() currentUser: IMonoAccount
+  ): Promise<PreparedDocumentApprovalDTO> {
+    assertServedCoopname(data.coopname);
+    const prepared = await this.proposalService.prepare({
+      coopname: data.coopname,
+      registry_ids: data.registry_ids,
+      title: data.title,
+      username: currentUser.username,
+    });
+    return {
+      project_id: prepared.project_id,
+      document: prepared.document as unknown as PreparedDocumentApprovalDTO['document'],
+      already_pending: prepared.already_pending,
+    };
+  }
+
   @Mutation(() => [DocumentTemplateDTO], {
     name: 'proposeDocumentApproval',
     description:
-      'Вынести редакцию документа или пакет документов на утверждение совета: проект решения с текстом редакции публикуется в повестку',
+      'Вынести редакцию документа или пакет документов на утверждение совета: подписанный председателем проект решения публикуется в повестку',
   })
   @UseGuards(GqlJwtAuthGuard, RightsGuard)
   @RequireRight('DocumentTemplate', 'propose')
@@ -90,6 +116,8 @@ export class DocumentApprovalResolver {
       registry_ids: data.registry_ids,
       title: data.title,
       username: currentUser.username,
+      project_id: data.project_id,
+      document: data.document as unknown as ISignedDocument | undefined,
     });
   }
 

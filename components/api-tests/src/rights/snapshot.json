@@ -4733,6 +4733,24 @@
     "accountant": "pass",
     "auditor": "deny"
   },
+  "prepareDocumentApproval": {
+    "guest": "deny",
+    "member": "deny",
+    "supplier": "deny",
+    "branchChairman": "deny",
+    "council": "deny",
+    "chairman": "pass",
+    "candidate": "deny",
+    "newcomer": "deny",
+    "supplierPending": "deny",
+    "supplierRejected": "deny",
+    "branchTrusted": "deny",
+    "capitalMember": "deny",
+    "exited": "deny",
+    "cashier": "deny",
+    "accountant": "deny",
+    "auditor": "deny"
+  },
   "proposeDocumentApproval": {
     "guest": "deny",
     "member": "deny",

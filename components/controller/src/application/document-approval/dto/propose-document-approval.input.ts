@@ -1,5 +1,7 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { ProjectFreeDecisionSignedDocumentInputDTO } from '../../document/documents-dto/project-free-decision-document.dto';
 
 @InputType('ProposeDocumentApprovalInput')
 export class ProposeDocumentApprovalInputDTO {
@@ -17,4 +19,21 @@ export class ProposeDocumentApprovalInputDTO {
   @IsOptional()
   @IsString()
   title?: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Идентификатор проекта решения из prepareDocumentApproval; обязателен для публикации',
+  })
+  @IsOptional()
+  @IsString()
+  project_id?: string;
+
+  @Field(() => ProjectFreeDecisionSignedDocumentInputDTO, {
+    nullable: true,
+    description: 'Документ проекта решения, подписанный ключом председателя; обязателен для публикации',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProjectFreeDecisionSignedDocumentInputDTO)
+  document?: ProjectFreeDecisionSignedDocumentInputDTO;
 }

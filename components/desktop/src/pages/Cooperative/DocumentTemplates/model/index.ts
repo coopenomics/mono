@@ -8,6 +8,7 @@ export type IDocumentTemplateBlank =
   Queries.DocumentApprovals.DocumentTemplateBlank.IOutput[typeof Queries.DocumentApprovals.DocumentTemplateBlank.name];
 export type IDocumentTemplateBlankInput = Queries.DocumentApprovals.DocumentTemplateBlank.IInput;
 export type IProposeDocumentApprovalInput = Mutations.DocumentApprovals.ProposeDocumentApproval.IInput['data'];
+export type IPreparedDocumentApproval = Mutations.DocumentApprovals.PrepareDocumentApproval.IOutput[typeof Mutations.DocumentApprovals.PrepareDocumentApproval.name];
 export type IDocumentTemplateEdition = Zeus.ModelTypes['DocumentTemplateEdition'];
 
 // Значения приходят из схемы GraphQL именами перечислений (`NotRequired`,

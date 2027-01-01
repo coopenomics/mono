@@ -144,7 +144,8 @@
       "textHashLabel": "Хэш текста:",
       "toAgendaLabel": "К повестке",
       "underReviewLabel": "На рассмотрении",
-      "viewerTitle": "{blankTitle} — редакция № {version}"
+      "viewerTitle": "{blankTitle} — редакция № {version}",
+      "prepareDocumentMissing": "Не удалось подготовить документ проекта решения"
     },
     "documentsTable": {
       "actionsHeader": "Действия",

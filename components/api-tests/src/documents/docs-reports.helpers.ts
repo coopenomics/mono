@@ -64,8 +64,23 @@ export async function waitTemplate(token: string, registryId: number, ok: (t: Te
 
 export const PROPOSE = `mutation($d:ProposeDocumentApprovalInput!){ proposeDocumentApproval(data:$d){ ${TEMPLATE_FIELDS} } }`
 
+export const PREPARE_PROPOSAL = `mutation($d:ProposeDocumentApprovalInput!){
+  prepareDocumentApproval(data:$d){ project_id already_pending document{ full_title html hash meta binary } }
+}`
+
 export async function propose(registryIds: number[], title?: string): Promise<TemplateRow[]> {
-  const d = await gql<any>(await tokenOf(CHAIRMAN), PROPOSE, { d: { coopname: COOP, registry_ids: registryIds, ...(title ? { title } : {}) } })
+  const token = await tokenOf(CHAIRMAN)
+  const base = { coopname: COOP, registry_ids: registryIds, ...(title ? { title } : {}) }
+  const prepared = await gql<any>(token, PREPARE_PROPOSAL, { d: base })
+  const { already_pending, project_id, document } = prepared.prepareDocumentApproval
+  if (already_pending) {
+    const d = await gql<any>(token, PROPOSE, { d: base })
+    return d.proposeDocumentApproval as TemplateRow[]
+  }
+  if (!project_id || !document)
+    throw new Error('prepareDocumentApproval вернул пустой проект или документ')
+  const signed = await signDocument(CHAIRMAN.wif, document, CHAIRMAN.account, 1)
+  const d = await gql<any>(token, PROPOSE, { d: { ...base, project_id, document: signed } })
   return d.proposeDocumentApproval as TemplateRow[]
 }
 

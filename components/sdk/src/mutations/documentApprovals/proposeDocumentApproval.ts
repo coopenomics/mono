@@ -3,7 +3,7 @@ import { $, type GraphQLTypes, type InputType, type ModelTypes, Selector } from 
 
 export const name = 'proposeDocumentApproval'
 
-/** Вынести редакцию документа или пакет документов на утверждение совета. */
+/** Вынести подписанный председателем проект решения об утверждении редакции на совет. */
 export const mutation = Selector('Mutation')({
   [name]: [
     { data: $('data', 'ProposeDocumentApprovalInput!') },

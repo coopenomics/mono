@@ -17,6 +17,8 @@ import config from '~/config/config';
 import { sha256 } from '~/utils/sha256';
 import { WinstonLoggerService } from '~/application/logger/logger-app.service';
 import { DocumentDomainService } from '~/domain/document/services/document-domain.service';
+import { DocumentDomainEntity } from '~/domain/document/entity/document-domain.entity';
+import { DocumentValidationService } from '~/domain/document/services/document-validation.service';
 import { BLOCKCHAIN_PORT, type BlockchainPort } from '~/domain/common/ports/blockchain.port';
 import { DRAFT_BLOCKCHAIN_PORT, type DraftBlockchainPort } from '~/domain/common/ports/draft-blockchain.port';
 import { SOVIET_BLOCKCHAIN_PORT, type SovietBlockchainPort } from '~/domain/common/ports/soviet-blockchain.port';
@@ -24,6 +26,7 @@ import type { ActionDomainInterface } from '~/domain/parser/interfaces/action-do
 import { DOCUMENT_DECLARATION_QUERY_PORT, type DocumentDeclarationQueryPort } from '../ports/document-declaration-query.port';
 import { DocumentApprovalRequirement, DocumentApprovalState } from '../enums/document-approval.enums';
 import type { DocumentTemplateView } from '../interfaces/document-template-view.interface';
+import { PROJECT_FREE_DECISION_REPOSITORY, type ProjectFreeDecisionRepository } from '~/domain/common/repositories/project-free-decision.repository';
 import { DocumentApprovalStateService } from './document-approval-state.service';
 import { nowChainTimePoint, toChainTimePoint } from './decision-date';
 import { onboardingExtensionOf } from '../constants/core-document-declarations';
@@ -55,6 +58,17 @@ export interface ProposeDocumentApprovalInput {
   onboarding?: { extension: string; step: string };
   /** Хэш приватных параметров документов, если шаблон их требует (параметры ЦПП). */
   doc_data_hash?: string;
+  /** Проект из `prepare`; вместе с подписанным документом завершает публикацию. */
+  project_id?: string;
+  /** Документ проекта, подписанный ключом председателя. */
+  document?: ISignedDocument;
+}
+
+/** Подготовленный к подписи проект решения об утверждении редакции. */
+export interface PreparedDocumentApproval {
+  project_id: string | null;
+  document: DocumentDomainEntity | null;
+  already_pending: boolean;
 }
 
 interface RuleMetadata {
@@ -74,6 +88,18 @@ interface RenderedBlank {
   title: string;
   html: string;
   text_hash: string;
+}
+
+/**
+ * Снимок подготовленного вынесения на совет. Хранится в записи проекта
+ * (`document_approval`): совет голосует именно за этот текст, поэтому правило
+ * отслеживания после подписания должно ссылаться на те же редакции и хэши,
+ * даже если состояние между prepare и propose успело измениться.
+ */
+interface PreparedApprovalSnapshot {
+  title: string;
+  vars_field: string;
+  metadata: RuleMetadata;
 }
 
 /** Повторы записи утверждения в цепь, если она не прошла с первого раза. */
@@ -99,6 +125,8 @@ export class DocumentApprovalProposalService {
     private readonly declarations: DocumentDeclarationQueryPort,
     @Inject(FREE_DECISION_PORT)
     private readonly freeDecision: IFreeDecisionPort,
+    @Inject(PROJECT_FREE_DECISION_REPOSITORY)
+    private readonly projects: ProjectFreeDecisionRepository,
     @Inject(DECISION_TRACKING_PORT)
     private readonly tracking: IDecisionTrackingPort,
     @Inject(DRAFT_BLOCKCHAIN_PORT)
@@ -108,6 +136,7 @@ export class DocumentApprovalProposalService {
     @Inject(BLOCKCHAIN_PORT)
     private readonly blockchain: BlockchainPort,
     private readonly documents: DocumentDomainService,
+    private readonly documentValidation: DocumentValidationService,
     private readonly eventEmitter: EventEmitter2,
     private readonly logger: WinstonLoggerService
   ) {
@@ -115,10 +144,137 @@ export class DocumentApprovalProposalService {
   }
 
   /**
-   * Вынести документ или пакет на совет. Повторный вызов при активной повестке
-   * ничего не создаёт и возвращает текущее состояние.
+   * Подготовить проект решения об утверждении редакции: создать проект и
+   * сгенерировать документ, не публикуя его. Председатель подписывает документ
+   * своим ключом на клиенте, после чего вызывает `propose` с `project_id` и
+   * подписанным документом. Повторный вызов при активной повестке ничего не
+   * создаёт и сообщает `already_pending`.
+   */
+  public async prepare(input: ProposeDocumentApprovalInput): Promise<PreparedDocumentApproval> {
+    const { selected, alreadyPending, allTemplates } = await this.selectTemplates(input);
+    if (alreadyPending.length > 0) {
+      this.logger.info(
+        `Документы ${alreadyPending.map((t) => t.registry_id).join(', ')} уже в повестке — подготовка пропущена`
+      );
+      return { project_id: null, document: null, already_pending: true };
+    }
+
+    const blanks = await this.renderBlanks(input.coopname, selected, input.doc_data_hash);
+    const project_id = uuid();
+    const title = resolveTitle(input, selected, blanks);
+    const snapshot: PreparedApprovalSnapshot = {
+      title,
+      vars_field: sharedVarsField(selected),
+      metadata: buildRuleMetadata(input, selected, blanks, undefined, allTemplates),
+    };
+    const project = {
+      id: project_id,
+      title,
+      question: buildQuestion(selected, blanks),
+      decision: buildDecision(selected, blanks),
+      document_approval: snapshot,
+    };
+
+    await this.freeDecision.createProjectOfFreeDecision(project);
+
+    const document = await this.freeDecision.generateProjectOfFreeDecisionDocument(
+      {
+        project_id,
+        coopname: input.coopname,
+        username: input.username,
+        registry_id: Registry.ProjectFreeDecision.registry_id,
+        title,
+      },
+      {}
+    );
+
+    return { project_id, document: document as unknown as DocumentDomainEntity, already_pending: false };
+  }
+
+  /**
+   * Вынести документ или пакет на совет подписанным документом проекта.
+   * Повторный вызов при активной повестке ничего не создаёт и возвращает
+   * текущее состояние.
    */
   public async propose(input: ProposeDocumentApprovalInput): Promise<DocumentTemplateView[]> {
+    const { selected, alreadyPending } = await this.selectTemplates(input);
+    if (alreadyPending.length > 0) {
+      this.logger.info(
+        `Документы ${alreadyPending.map((t) => t.registry_id).join(', ')} уже в повестке — повторное вынесение пропущено`
+      );
+      return selected;
+    }
+
+    if (!input.project_id || !input.document) {
+      throw DomainError.badRequest('DOCUMENT_APPROVAL_SIGNED_DOCUMENT_REQUIRED');
+    }
+
+    const signedDocument = input.document;
+    const validation = await this.documentValidation.validateSignedDocument('free_decision', signedDocument);
+    if (!validation.is_valid) {
+      if (!validation.original_found && validation.signatures_valid) {
+        throw DomainError.badRequest('DOCUMENT_NOT_FOUND');
+      }
+      throw DomainError.badRequest('DOCUMENT_APPROVAL_DOCUMENT_INVALID', {
+        reason: validation.error_message ?? '',
+      });
+    }
+
+    const meta = (signedDocument.meta ?? {}) as Record<string, unknown>;
+    if (String(meta.project_id ?? '') !== input.project_id) {
+      throw DomainError.badRequest('DOCUMENT_APPROVAL_PROJECT_MISMATCH');
+    }
+
+    const project = await this.projects.findById(input.project_id).catch(() => null);
+    const snapshot = (project as unknown as { document_approval?: PreparedApprovalSnapshot } | null)?.document_approval;
+    if (!snapshot) {
+      throw DomainError.badRequest('DOCUMENT_APPROVAL_PROJECT_NOT_FOUND');
+    }
+    if (!sameRegistryIds(snapshot.metadata.registry_ids, [...new Set(input.registry_ids)])) {
+      throw DomainError.badRequest('DOCUMENT_APPROVAL_PROJECT_MISMATCH');
+    }
+
+    await this.freeDecision.publishProjectOfFreeDecision({
+      coopname: input.coopname,
+      username: input.username,
+      meta: JSON.stringify({
+        kind: DOCUMENT_APPROVAL_RULE_KIND,
+        project_id: input.project_id,
+        title: snapshot.title,
+        registry_ids: snapshot.metadata.registry_ids,
+      }),
+      document: signedDocument,
+    });
+
+    const hash = String(signedDocument.hash);
+    const decision_id = await this.lookupDecisionId(input.coopname, hash);
+    const metadata: RuleMetadata = {
+      ...snapshot.metadata,
+      ...(decision_id ? { decision_id } : {}),
+    };
+
+    await this.tracking.registerTrackingRule({
+      hash,
+      event_type: DecisionEventType.SOVIET_DECISION,
+      vars_field: snapshot.vars_field,
+      metadata,
+    });
+
+    this.logger.info(
+      `Редакции документов ${metadata.registry_ids.join(', ')} вынесены на совет: hash=${hash}, decision_id=${decision_id ?? '—'}`
+    );
+
+    const ids = new Set(metadata.registry_ids);
+    return (await this.state.getTemplates(input.coopname)).filter((t) => ids.has(t.registry_id));
+  }
+
+  /**
+   * Служебный путь шагов подключения расширений: проект собирает бэкенд и
+   * публикует без клиентской подписи (у шага онбординга нет отдельного
+   * действия подписи документа на столе). Для вынесения редакции шаблонов из
+   * реестра используется только `prepare` + `propose` с подписью председателя.
+   */
+  public async proposeOnboarding(input: ProposeDocumentApprovalInput): Promise<DocumentTemplateView[]> {
     const { selected, alreadyPending, allTemplates } = await this.selectTemplates(input);
     if (alreadyPending.length > 0) {
       this.logger.info(
@@ -127,12 +283,18 @@ export class DocumentApprovalProposalService {
       return selected;
     }
 
-    const blanks: RenderedBlank[] = [];
-    for (const template of selected) {
-      blanks.push(await this.renderBlank(input.coopname, template, 'current', input.doc_data_hash));
-    }
+    const blanks = await this.renderBlanks(input.coopname, selected, input.doc_data_hash);
+    const hash = await this.publishSystemProject(input, selected, blanks);
+    return this.finalizeProposal(input, selected, blanks, allTemplates, hash);
+  }
 
-    const hash = await this.publishProject(input, selected, blanks);
+  private async finalizeProposal(
+    input: ProposeDocumentApprovalInput,
+    selected: DocumentTemplateView[],
+    blanks: RenderedBlank[],
+    allTemplates: DocumentTemplateView[],
+    hash: string
+  ): Promise<DocumentTemplateView[]> {
     const decision_id = await this.lookupDecisionId(input.coopname, hash);
     const metadata = buildRuleMetadata(input, selected, blanks, decision_id, allTemplates);
 
@@ -149,6 +311,18 @@ export class DocumentApprovalProposalService {
 
     const ids = new Set(metadata.registry_ids);
     return (await this.state.getTemplates(input.coopname)).filter((t) => ids.has(t.registry_id));
+  }
+
+  private async renderBlanks(
+    coopname: string,
+    selected: DocumentTemplateView[],
+    doc_data_hash?: string
+  ): Promise<RenderedBlank[]> {
+    const blanks: RenderedBlank[] = [];
+    for (const template of selected) {
+      blanks.push(await this.renderBlank(coopname, template, 'current', doc_data_hash));
+    }
+    return blanks;
   }
 
   /** Проверяет вход и находит документы; все они обязаны быть одного приложения. */
@@ -326,13 +500,13 @@ export class DocumentApprovalProposalService {
     }
   }
 
-  private async publishProject(
+  private async publishSystemProject(
     input: ProposeDocumentApprovalInput,
     selected: DocumentTemplateView[],
     blanks: RenderedBlank[]
   ): Promise<string> {
     const project_id = uuid();
-    const title = (input.title?.trim() || buildTitle(selected, blanks)).substring(0, 200);
+    const title = resolveTitle(input, selected, blanks);
 
     await this.freeDecision.createProjectOfFreeDecision({
       id: project_id,
@@ -467,6 +641,14 @@ function buildRuleMetadata(
     ...(decision_id ? { decision_id } : {}),
     ...(onboarding ? { onboarding_step: onboarding.step } : {}),
   };
+}
+
+function sameRegistryIds(left: number[], right: number[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+function resolveTitle(input: ProposeDocumentApprovalInput, selected: DocumentTemplateView[], blanks: RenderedBlank[]): string {
+  return (input.title?.trim() || buildTitle(selected, blanks)).substring(0, 200);
 }
 
 function buildTitle(selected: DocumentTemplateView[], blanks: RenderedBlank[]): string {

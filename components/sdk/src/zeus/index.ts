@@ -6800,6 +6800,17 @@ export type ValueTypes = {
 }>;
 	/** Редакция документа для просмотра: утверждённая советом кооператива или текущая в сети */
 ["DocumentTemplateEdition"]:DocumentTemplateEdition;
+	/** Подготовленный к подписанию документ проекта решения об утверждении редакции */
+["PreparedDocumentApproval"]: AliasType<{
+	/** Редакция уже в повестке — подписывать и публиковать нечего */
+	already_pending?:boolean | `@${string}`,
+	/** Сгенерированный документ проекта решения для подписи председателем */
+	document?:ValueTypes["GeneratedDocument"],
+	/** Идентификатор проекта решения; пусто, если редакция уже стоит в повестке */
+	project_id?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`,
+	['...on PreparedDocumentApproval']?: Omit<ValueTypes["PreparedDocumentApproval"], "...on PreparedDocumentApproval">
+}>;
 	["DocumentsAggregatePaginationResult"]: AliasType<{
 	/** Текущая страница */
 	currentPage?:boolean | `@${string}`,
@@ -10998,6 +11009,7 @@ notifyOnAnnualGeneralMeet?: [{	data: ValueTypes["NotifyOnAnnualGeneralMeetInput"
 overspendExpenseItem?: [{	data: ValueTypes["OverspendExpenseItemInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 payExpenseItem?: [{	data: ValueTypes["PayExpenseItemInput"] | Variable<any, string>},ValueTypes["Transaction"]],
 payWithheldTax?: [{	data: ValueTypes["PayWithheldTaxInput"] | Variable<any, string>},boolean | `@${string}`],
+prepareDocumentApproval?: [{	data: ValueTypes["ProposeDocumentApprovalInput"] | Variable<any, string>},ValueTypes["PreparedDocumentApproval"]],
 proposeDocumentApproval?: [{	data: ValueTypes["ProposeDocumentApprovalInput"] | Variable<any, string>},ValueTypes["DocumentTemplate"]],
 publishPackage?: [{	data: ValueTypes["PublishPackageInputDTO"] | Variable<any, string>},ValueTypes["PublishPackageResultDTO"]],
 publishProjectOfFreeDecision?: [{	data: ValueTypes["PublishProjectFreeDecisionInput"] | Variable<any, string>},ValueTypes["AgendaWithDocuments"]],
@@ -12841,6 +12853,10 @@ sberpollUploadCertificate?: [{	data: ValueTypes["SberpollUploadCertificateInput"
 	["ProposeDocumentApprovalInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string | Variable<any, string>,
+	/** Документ проекта решения, подписанный ключом председателя; обязателен для публикации */
+	document?: ValueTypes["ProjectFreeDecisionSignedDocumentInput"] | undefined | null | Variable<any, string>,
+	/** Идентификатор проекта решения из prepareDocumentApproval; обязателен для публикации */
+	project_id?: string | undefined | null | Variable<any, string>,
 	/** Документы, выносимые на совет одним решением: один документ или пакет одного приложения */
 	registry_ids: Array<number> | Variable<any, string>,
 	/** Заголовок вопроса повестки; по умолчанию собирается из названий документов */
@@ -21675,6 +21691,16 @@ export type ResolverInputTypes = {
 }>;
 	/** Редакция документа для просмотра: утверждённая советом кооператива или текущая в сети */
 ["DocumentTemplateEdition"]:DocumentTemplateEdition;
+	/** Подготовленный к подписанию документ проекта решения об утверждении редакции */
+["PreparedDocumentApproval"]: AliasType<{
+	/** Редакция уже в повестке — подписывать и публиковать нечего */
+	already_pending?:boolean | `@${string}`,
+	/** Сгенерированный документ проекта решения для подписи председателем */
+	document?:ResolverInputTypes["GeneratedDocument"],
+	/** Идентификатор проекта решения; пусто, если редакция уже стоит в повестке */
+	project_id?:boolean | `@${string}`,
+		__typename?: boolean | `@${string}`
+}>;
 	["DocumentsAggregatePaginationResult"]: AliasType<{
 	/** Текущая страница */
 	currentPage?:boolean | `@${string}`,
@@ -25755,6 +25781,7 @@ notifyOnAnnualGeneralMeet?: [{	data: ResolverInputTypes["NotifyOnAnnualGeneralMe
 overspendExpenseItem?: [{	data: ResolverInputTypes["OverspendExpenseItemInput"]},ResolverInputTypes["Transaction"]],
 payExpenseItem?: [{	data: ResolverInputTypes["PayExpenseItemInput"]},ResolverInputTypes["Transaction"]],
 payWithheldTax?: [{	data: ResolverInputTypes["PayWithheldTaxInput"]},boolean | `@${string}`],
+prepareDocumentApproval?: [{	data: ResolverInputTypes["ProposeDocumentApprovalInput"]},ResolverInputTypes["PreparedDocumentApproval"]],
 proposeDocumentApproval?: [{	data: ResolverInputTypes["ProposeDocumentApprovalInput"]},ResolverInputTypes["DocumentTemplate"]],
 publishPackage?: [{	data: ResolverInputTypes["PublishPackageInputDTO"]},ResolverInputTypes["PublishPackageResultDTO"]],
 publishProjectOfFreeDecision?: [{	data: ResolverInputTypes["PublishProjectFreeDecisionInput"]},ResolverInputTypes["AgendaWithDocuments"]],
@@ -27513,6 +27540,10 @@ sberpollUploadCertificate?: [{	data: ResolverInputTypes["SberpollUploadCertifica
 	["ProposeDocumentApprovalInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
+	/** Документ проекта решения, подписанный ключом председателя; обязателен для публикации */
+	document?: ResolverInputTypes["ProjectFreeDecisionSignedDocumentInput"] | undefined | null,
+	/** Идентификатор проекта решения из prepareDocumentApproval; обязателен для публикации */
+	project_id?: string | undefined | null,
 	/** Документы, выносимые на совет одним решением: один документ или пакет одного приложения */
 	registry_ids: Array<number>,
 	/** Заголовок вопроса повестки; по умолчанию собирается из названий документов */
@@ -36061,6 +36092,15 @@ export type ModelTypes = {
 	title: string
 };
 	["DocumentTemplateEdition"]:DocumentTemplateEdition;
+	/** Подготовленный к подписанию документ проекта решения об утверждении редакции */
+["PreparedDocumentApproval"]: {
+		/** Редакция уже в повестке — подписывать и публиковать нечего */
+	already_pending: boolean,
+	/** Сгенерированный документ проекта решения для подписи председателем */
+	document?: ModelTypes["GeneratedDocument"] | undefined | null,
+	/** Идентификатор проекта решения; пусто, если редакция уже стоит в повестке */
+	project_id?: string | undefined | null
+};
 	["DocumentsAggregatePaginationResult"]: {
 		/** Текущая страница */
 	currentPage: number,
@@ -40219,6 +40259,7 @@ export type ModelTypes = {
 	/** Отправить удержанный налог на оплату кассиру. Возвращает отправленную сумму */
 	payWithheldTax: string,
 	/** Вынести редакцию документа или пакет документов на утверждение совета: проект решения с текстом редакции публикуется в повестку */
+	prepareDocumentApproval: ModelTypes["PreparedDocumentApproval"],
 	proposeDocumentApproval: Array<ModelTypes["DocumentTemplate"]>,
 	/** Регистрирует пакет в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishPackage: ModelTypes["PublishPackageResultDTO"],
@@ -41929,6 +41970,10 @@ export type ModelTypes = {
 	["ProposeDocumentApprovalInput"]: {
 	/** Имя аккаунта кооператива */
 	coopname: string,
+	/** Документ проекта решения, подписанный ключом председателя; обязателен для публикации */
+	document?: ModelTypes["ProjectFreeDecisionSignedDocumentInput"] | undefined | null,
+	/** Идентификатор проекта решения из prepareDocumentApproval; обязателен для публикации */
+	project_id?: string | undefined | null,
 	/** Документы, выносимые на совет одним решением: один документ или пакет одного приложения */
 	registry_ids: Array<number>,
 	/** Заголовок вопроса повестки; по умолчанию собирается из названий документов */
@@ -50901,6 +50946,17 @@ export type GraphQLTypes = {
 };
 	/** Редакция документа для просмотра: утверждённая советом кооператива или текущая в сети */
 ["DocumentTemplateEdition"]: DocumentTemplateEdition;
+	/** Подготовленный к подписанию документ проекта решения об утверждении редакции */
+["PreparedDocumentApproval"]: {
+	__typename: "PreparedDocumentApproval",
+	/** Редакция уже в повестке — подписывать и публиковать нечего */
+	already_pending: boolean,
+	/** Сгенерированный документ проекта решения для подписи председателем */
+	document?: GraphQLTypes["GeneratedDocument"] | undefined | null,
+	/** Идентификатор проекта решения; пусто, если редакция уже стоит в повестке */
+	project_id?: string | undefined | null,
+	['...on PreparedDocumentApproval']: Omit<GraphQLTypes["PreparedDocumentApproval"], "...on PreparedDocumentApproval">
+};
 	["DocumentsAggregatePaginationResult"]: {
 	__typename: "DocumentsAggregatePaginationResult",
 	/** Текущая страница */
@@ -55349,6 +55405,7 @@ export type GraphQLTypes = {
 	/** Отправить удержанный налог на оплату кассиру. Возвращает отправленную сумму */
 	payWithheldTax: string,
 	/** Вынести редакцию документа или пакет документов на утверждение совета: проект решения с текстом редакции публикуется в повестку */
+	prepareDocumentApproval: GraphQLTypes["PreparedDocumentApproval"],
 	proposeDocumentApproval: Array<GraphQLTypes["DocumentTemplate"]>,
 	/** Регистрирует пакет в каталоге приложений через catalog-operator. Подписывает chairman кооператива-оператора каталога. Доступно только chairman'у (стол разработчика). */
 	publishPackage: GraphQLTypes["PublishPackageResultDTO"],
@@ -57263,6 +57320,10 @@ export type GraphQLTypes = {
 	["ProposeDocumentApprovalInput"]: {
 		/** Имя аккаунта кооператива */
 	coopname: string,
+	/** Документ проекта решения, подписанный ключом председателя; обязателен для публикации */
+	document?: GraphQLTypes["ProjectFreeDecisionSignedDocumentInput"] | undefined | null,
+	/** Идентификатор проекта решения из prepareDocumentApproval; обязателен для публикации */
+	project_id?: string | undefined | null,
 	/** Документы, выносимые на совет одним решением: один документ или пакет одного приложения */
 	registry_ids: Array<number>,
 	/** Заголовок вопроса повестки; по умолчанию собирается из названий документов */
@@ -62253,6 +62314,7 @@ type ZEUS_VARIABLES = {
 	["ProjectGenerationContractGenerateDocumentInput"]: ValueTypes["ProjectGenerationContractGenerateDocumentInput"];
 	["ProjectPriority"]: ValueTypes["ProjectPriority"];
 	["ProjectStatus"]: ValueTypes["ProjectStatus"];
+	["PreparedDocumentApproval"]: ValueTypes["PreparedDocumentApproval"];
 	["ProposeDocumentApprovalInput"]: ValueTypes["ProposeDocumentApprovalInput"];
 	["ProviderAppSubscriptionStatus"]: ValueTypes["ProviderAppSubscriptionStatus"];
 	["ProviderBillingPeriod"]: ValueTypes["ProviderBillingPeriod"];

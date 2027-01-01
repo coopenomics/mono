@@ -38,10 +38,24 @@ const template = (registry_id: number, over: Partial<DocumentTemplateView> = {})
 function build(templates: DocumentTemplateView[]) {
   const state = { getTemplates: jest.fn(async () => templates) } as any;
   const declarations = {} as any;
+  const projectRecords = new Map<string, any>();
   const freeDecision = {
-    createProjectOfFreeDecision: jest.fn(async () => ({})),
+    createProjectOfFreeDecision: jest.fn(async (data: any) => {
+      projectRecords.set(data.id, data);
+      return data;
+    }),
     generateProjectOfFreeDecisionDocument: jest.fn(async () => ({ hash: 'HASH1', meta: { title: 'Проект', version: '1.0' } })),
     publishProjectOfFreeDecision: jest.fn(async () => true),
+  } as any;
+  const projects = {
+    findById: jest.fn(async (id: string) => {
+      const record = projectRecords.get(id);
+      if (!record) throw new Error('not found');
+      return record;
+    }),
+    create: jest.fn(async (data: any) => {
+      projectRecords.set(data.id, data);
+    }),
   } as any;
   const rules: any[] = [];
   const tracking = {
@@ -57,33 +71,65 @@ function build(templates: DocumentTemplateView[]) {
     }),
   } as any;
   const draftChain = { approveDraft: jest.fn(async () => ({})) } as any;
-  const sovietChain = { getDecisions: jest.fn(async () => [{ id: 55, hash: 'hash1' }]) } as any;
+  const sovietChain = { getDecisions: jest.fn(async () => [{ id: 55, hash: 'signedhash' }]) } as any;
   const blockchain = { getInfo: jest.fn(async () => ({ head_block_num: 12345 })) } as any;
   const documents = {
     generateDocument: jest.fn(async ({ data }: any) => ({ html: `<p>текст ${data.registry_id}</p>`, meta: { title: `Документ ${data.registry_id}` } })),
     generateBlank: jest.fn(async ({ registry_id }: any) => ({ title: `Форма ${registry_id}`, html: `<p>бланк ${registry_id}: ______</p>`, meta: {} })),
+  } as any;
+  const validation = {
+    validateSignedDocument: jest.fn(async () => ({
+      id: 'free_decision',
+      is_valid: true,
+      original_found: true,
+      hash_matches: true,
+      signatures_valid: true,
+    })),
   } as any;
   const eventEmitter = { emit: jest.fn() } as any;
   const service = new DocumentApprovalProposalService(
     state,
     declarations,
     freeDecision,
+    projects,
     tracking,
     draftChain,
     sovietChain,
     blockchain,
     documents,
+    validation,
     eventEmitter,
     logger
   );
-  return { service, state, freeDecision, tracking, draftChain, sovietChain, documents, eventEmitter, rules };
+  return { service, state, freeDecision, projects, tracking, draftChain, sovietChain, documents, validation, eventEmitter, rules };
+}
+
+const SIGNED_HASH = 'SIGNEDHASH';
+
+function signedProjectDocument(project_id: string) {
+  return {
+    version: '1.1.0',
+    hash: SIGNED_HASH,
+    doc_hash: 'HASH1',
+    meta_hash: 'META1',
+    meta: { project_id, registry_id: R.ProjectFreeDecision.registry_id, title: 'Проект' },
+    signatures: [{ id: 1, signer: 'ant', public_key: 'PUB', signature: 'SIG', signed_at: '2027-01-01T00:00:00', signed_hash: 'SH', meta: '{}' }],
+  } as any;
+}
+
+/** Полный путь: подготовить проект, подписать документ и опубликовать. */
+async function proposeSigned(service: DocumentApprovalProposalService, input: any) {
+  const prepared = await service.prepare(input);
+  if (prepared.already_pending) return service.propose(input);
+  if (!prepared.project_id) throw new Error('prepare не вернул project_id');
+  return service.propose({ ...input, project_id: prepared.project_id, document: signedProjectDocument(prepared.project_id) });
 }
 
 describe('DocumentApprovalProposalService.propose', () => {
   it('выносит документ на совет: бланк из цепи, проект решения с хэшем текста, правило отслеживания с номером решения', async () => {
     const { service, freeDecision, tracking, documents } = build([template(R.PrivacyPolicy.registry_id)]);
 
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
 
     expect(documents.generateDocument).toHaveBeenCalledWith({
       data: { coopname: 'voskhod', username: 'voskhod', registry_id: R.PrivacyPolicy.registry_id, block_num: 12345 },
@@ -93,10 +139,23 @@ describe('DocumentApprovalProposalService.propose', () => {
     expect(project.question).toContain('редакции № 4');
     expect(project.decision).toContain(`<p>текст ${R.PrivacyPolicy.registry_id}</p>`);
     expect(project.decision).toMatch(/хэш текста [0-9a-f]{64}/);
+    expect(freeDecision.generateProjectOfFreeDecisionDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ project_id: project.id, coopname: 'voskhod', username: 'ant' }),
+      {}
+    );
     expect(freeDecision.publishProjectOfFreeDecision).toHaveBeenCalledTimes(1);
+    const published = freeDecision.publishProjectOfFreeDecision.mock.calls[0][0];
+    expect(published.document.hash).toBe(SIGNED_HASH);
+    expect(published.document.meta.project_id).toBe(project.id);
+    expect(JSON.parse(published.meta)).toEqual({
+      kind: DOCUMENT_APPROVAL_RULE_KIND,
+      project_id: project.id,
+      title: expect.any(String),
+      registry_ids: [R.PrivacyPolicy.registry_id],
+    });
 
     const rule = tracking.registerTrackingRule.mock.calls[0][0];
-    expect(rule.hash).toBe('HASH1');
+    expect(rule.hash).toBe(SIGNED_HASH);
     expect(rule.vars_field).toBe('privacy_agreement');
     expect(rule.metadata.kind).toBe(DOCUMENT_APPROVAL_RULE_KIND);
     expect(rule.metadata.registry_ids).toEqual([R.PrivacyPolicy.registry_id]);
@@ -111,7 +170,7 @@ describe('DocumentApprovalProposalService.propose', () => {
       template(R.SelectBranchStatement.registry_id, { bundle: 'participant_application', vars_field: 'other_field', kind: DocumentKind.Form, current_version: 4, approved_version: null, state: DocumentApprovalState.NotApproved }),
     ]);
 
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.ParticipantApplication.registry_id, R.SelectBranchStatement.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.ParticipantApplication.registry_id, R.SelectBranchStatement.registry_id], username: 'ant' });
 
     expect(freeDecision.publishProjectOfFreeDecision).toHaveBeenCalledTimes(1);
     const rule = tracking.registerTrackingRule.mock.calls[0][0];
@@ -126,7 +185,7 @@ describe('DocumentApprovalProposalService.propose', () => {
       template(R.SelectBranchStatement.registry_id, { bundle: 'participant_application', vars_field: 'participant_application', kind: DocumentKind.Form, current_version: 4, approved_version: null, state: DocumentApprovalState.NotApproved }),
     ]);
 
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.ParticipantApplication.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.ParticipantApplication.registry_id], username: 'ant' });
 
     const rule = tracking.registerTrackingRule.mock.calls[0][0];
     expect(rule.metadata.onboarding_step).toBeUndefined();
@@ -134,7 +193,7 @@ describe('DocumentApprovalProposalService.propose', () => {
 
   it('документ уже в повестке — повторное вынесение ничего не создаёт', async () => {
     const { service, freeDecision } = build([template(R.PrivacyPolicy.registry_id, { state: DocumentApprovalState.Pending, pending_hash: 'x' })]);
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
     expect(freeDecision.publishProjectOfFreeDecision).not.toHaveBeenCalled();
   });
 
@@ -148,6 +207,78 @@ describe('DocumentApprovalProposalService.propose', () => {
     await expect(service.propose({ coopname: 'voskhod', registry_ids: [R.FreeDecision.registry_id], username: 'ant' })).rejects.toThrow(/не требует утверждения/);
     await expect(service.propose({ coopname: 'voskhod', registry_ids: [R.BlagorostOffer.registry_id, R.UserAgreement.registry_id], username: 'ant' })).rejects.toThrow(/одного приложения|не объявлен/);
     await expect(service.propose({ coopname: 'other', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' })).rejects.toThrow(/не обслуживается/);
+  });
+});
+
+describe('DocumentApprovalProposalService: подпись проекта', () => {
+  it('prepare создаёт проект и отдаёт документ для подписи, а propose без подписи документ не публикует', async () => {
+    const { service, freeDecision } = build([template(R.PrivacyPolicy.registry_id)]);
+    const prepared = await service.prepare({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    expect(prepared.already_pending).toBe(false);
+    expect(prepared.project_id).toBeTruthy();
+    expect(prepared.document?.hash).toBe('HASH1');
+
+    const err = await service
+      .propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' })
+      .catch((e) => e);
+    expect(err?.code).toBe('DOCUMENT_APPROVAL_SIGNED_DOCUMENT_REQUIRED');
+    expect(freeDecision.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+  });
+
+  it('невалидная подпись или подмена meta отклоняются до публикации в цепь', async () => {
+    const invalid = build([template(R.PrivacyPolicy.registry_id)]);
+    invalid.validation.validateSignedDocument.mockResolvedValueOnce({
+      id: 'free_decision',
+      is_valid: false,
+      original_found: true,
+      hash_matches: false,
+      signatures_valid: true,
+      error_message: 'meta mismatch',
+    });
+    const err = await invalid.service
+      .propose({
+        coopname: 'voskhod',
+        registry_ids: [R.PrivacyPolicy.registry_id],
+        username: 'ant',
+        project_id: 'proj-1',
+        document: signedProjectDocument('proj-1'),
+      })
+      .catch((e) => e);
+    expect(err?.code).toBe('DOCUMENT_APPROVAL_DOCUMENT_INVALID');
+    expect(invalid.freeDecision.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+
+    const mismatch = build([template(R.PrivacyPolicy.registry_id)]);
+    const err2 = await mismatch.service
+      .propose({
+        coopname: 'voskhod',
+        registry_ids: [R.PrivacyPolicy.registry_id],
+        username: 'ant',
+        project_id: 'proj-1',
+        document: signedProjectDocument('proj-other'),
+      })
+      .catch((e) => e);
+    expect(err2?.code).toBe('DOCUMENT_APPROVAL_PROJECT_MISMATCH');
+    expect(mismatch.freeDecision.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+
+    const missing = build([template(R.PrivacyPolicy.registry_id)]);
+    const err3 = await missing.service
+      .propose({
+        coopname: 'voskhod',
+        registry_ids: [R.PrivacyPolicy.registry_id],
+        username: 'ant',
+        project_id: 'unknown-project',
+        document: signedProjectDocument('unknown-project'),
+      })
+      .catch((e) => e);
+    expect(err3?.code).toBe('DOCUMENT_APPROVAL_PROJECT_NOT_FOUND');
+    expect(missing.freeDecision.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+  });
+
+  it('prepare при активной повестке не создаёт новый проект и сообщает already_pending', async () => {
+    const { service, freeDecision } = build([template(R.PrivacyPolicy.registry_id, { state: DocumentApprovalState.Pending, pending_hash: 'x' })]);
+    const prepared = await service.prepare({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    expect(prepared).toEqual({ project_id: null, document: null, already_pending: true });
+    expect(freeDecision.createProjectOfFreeDecision).not.toHaveBeenCalled();
   });
 });
 
@@ -222,7 +353,7 @@ describe('DocumentApprovalProposalService: решение совета', () => {
 
   it('отклонение решения снимает правило и сообщает об этом', async () => {
     const { service, tracking, eventEmitter } = build([template(R.PrivacyPolicy.registry_id)]);
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
 
     await service.handleDeclined({ data: { coopname: 'voskhod', decision_id: '55' } } as any);
 
@@ -236,7 +367,7 @@ describe('DocumentApprovalProposalService: решение совета', () => {
 
   it('отклонение чужого решения правило не трогает', async () => {
     const { service, tracking } = build([template(R.PrivacyPolicy.registry_id)]);
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.PrivacyPolicy.registry_id], username: 'ant' });
     await service.handleExpired({ data: { coopname: 'voskhod', decision_id: '999' } } as any);
     expect(tracking.deactivateRule).not.toHaveBeenCalled();
   });
@@ -257,7 +388,7 @@ describe('DocumentApprovalProposalService: документ без данных 
     const { service, documents, freeDecision, tracking } = build([template(R.ReturnByMoney.registry_id, { bundle: 'core_forms', vars_field: undefined, kind: DocumentKind.Form })]);
     documents.generateDocument.mockRejectedValueOnce(new Error('Платежный метод с ID undefined не найден'));
 
-    await service.propose({ coopname: 'voskhod', registry_ids: [R.ReturnByMoney.registry_id], username: 'ant' });
+    await proposeSigned(service, { coopname: 'voskhod', registry_ids: [R.ReturnByMoney.registry_id], username: 'ant' });
 
     expect(documents.generateBlank).toHaveBeenCalledWith({ coopname: 'voskhod', registry_id: R.ReturnByMoney.registry_id, block_num: 12345 });
     const project = freeDecision.createProjectOfFreeDecision.mock.calls[0][0];

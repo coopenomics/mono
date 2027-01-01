@@ -587,3 +587,18 @@ cases:
     status: written
     external: unreachable
     external_reason: "повреждённая запись metadata в правиле отслеживания — внутренняя запись БД узла, через API её не создать"
+
+  # 01.01.2027: вынесение редакций шаблонов — только подписанным председателем проектом решения
+  - id: doc.appr.side.36
+    level: backend
+    kind: side
+    scenario: >
+      Председатель выносит редакцию шаблона на совет: prepare готовит проект и документ для подписи,
+      propose получает подписанный документ и тот же project_id
+    expect: >
+      без подписи DOCUMENT_APPROVAL_SIGNED_DOCUMENT_REQUIRED, при подмене project_id DOCUMENT_APPROVAL_PROJECT_MISMATCH,
+      невалидная подпись DOCUMENT_APPROVAL_DOCUMENT_INVALID, неизвестный проект DOCUMENT_APPROVAL_PROJECT_NOT_FOUND;
+      подписанный документ публикуется, правило отслеживания получает хэши текста из prepare и хэш подписанного документа
+    test: components/controller/tests/unit/document-approval/document-approval-proposal.service.test.ts
+    api: components/api-tests/src/documents/approvals.test.ts
+    status: passing

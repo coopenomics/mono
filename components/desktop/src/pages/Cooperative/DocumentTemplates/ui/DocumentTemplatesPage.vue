@@ -174,6 +174,7 @@ import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useSystemStore } from 'src/entities/System/model';
 import { useSessionStore } from 'src/entities/Session';
+import { signDocument } from 'src/shared/lib/document';
 import { api } from '../api';
 import { DOCUMENT_TEMPLATES_LIVE_TABLES } from '../model';
 import { useLiveReload } from 'src/shared/lib/realtime';
@@ -407,10 +408,23 @@ const submitBatchProposal = async (
     proposingBatch.value = mode;
     let proposedCount = 0;
     for (const batch of grouped) {
-      await api.proposeDocumentApproval({
+      const registryIds = batch.templates.map((t) => t.registry_id);
+      const prepared = await api.prepareDocumentApproval({
         coopname: info.coopname,
-        registry_ids: batch.templates.map((t) => t.registry_id),
+        registry_ids: registryIds,
       });
+      if (!prepared.already_pending) {
+        if (!prepared.project_id || !prepared.document) {
+          throw new Error(i18nT('cooperative.documentTemplatesPage.prepareDocumentMissing'));
+        }
+        const signedDocument = await signDocument(prepared.document, session.username);
+        await api.proposeDocumentApproval({
+          coopname: info.coopname,
+          registry_ids: registryIds,
+          project_id: prepared.project_id,
+          document: signedDocument,
+        });
+      }
       proposedCount += batch.templates.length;
     }
     selectedIds.value = new Set();

@@ -4,6 +4,7 @@ import type {
   IDocumentTemplate,
   IDocumentTemplateBlank,
   IDocumentTemplateBlankInput,
+  IPreparedDocumentApproval,
   IProposeDocumentApprovalInput,
 } from '../model';
 
@@ -36,7 +37,16 @@ async function loadDocumentTemplateBlank(data: IDocumentTemplateBlankInput): Pro
   return blank;
 }
 
-/** Вынести документ или пакет на утверждение совета. */
+/** Подготовить проект решения об утверждении редакции: вернуть документ для подписи. */
+async function prepareDocumentApproval(data: IProposeDocumentApprovalInput): Promise<IPreparedDocumentApproval> {
+  const { [Mutations.DocumentApprovals.PrepareDocumentApproval.name]: prepared } = await client.Mutation(
+    Mutations.DocumentApprovals.PrepareDocumentApproval.mutation,
+    { variables: { data } },
+  );
+  return prepared;
+}
+
+/** Вынести подписанный документ проекта на утверждение совета. */
 async function proposeDocumentApproval(data: IProposeDocumentApprovalInput): Promise<IDocumentTemplate[]> {
   const { [Mutations.DocumentApprovals.ProposeDocumentApproval.name]: rows } = await client.Mutation(
     Mutations.DocumentApprovals.ProposeDocumentApproval.mutation,
@@ -49,5 +59,6 @@ export const api = {
   loadDocumentTemplates,
   loadDocumentTemplatesAttention,
   loadDocumentTemplateBlank,
+  prepareDocumentApproval,
   proposeDocumentApproval,
 };

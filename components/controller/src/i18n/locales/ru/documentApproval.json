@@ -18,6 +18,10 @@
   },
   "errors": {
     "DOCUMENT_APPROVAL_ALREADY_APPROVED": "Редакция документа {registryId} уже утверждена советом",
+    "DOCUMENT_APPROVAL_DOCUMENT_INVALID": "Документ проекта решения об утверждении редакции не прошёл проверку: {reason}",
+    "DOCUMENT_APPROVAL_PROJECT_MISMATCH": "Подписанный документ относится к другому проекту решения",
+    "DOCUMENT_APPROVAL_PROJECT_NOT_FOUND": "Подготовленный проект решения об утверждении редакции не найден — подготовьте его заново",
+    "DOCUMENT_APPROVAL_SIGNED_DOCUMENT_REQUIRED": "Не передан подписанный председателем документ проекта решения",
     "DOCUMENT_APPROVAL_COOPERATIVE_NOT_SERVED": "Указанное имя аккаунта кооператива не обслуживается здесь",
     "DOCUMENT_APPROVAL_MIXED_EXTENSIONS": "Одним решением утверждаются документы одного приложения",
     "DOCUMENT_APPROVAL_NOT_REQUIRED": "Документ {registryId} не требует утверждения советом",

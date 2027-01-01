@@ -68,6 +68,7 @@ describe('операции совета', () => {
     [FILES.meet, 'restartAnnualGeneralMeet'],
     [FILES.decision, 'authorizeDecision'],
     [FILES.decision, 'declineDecision'],
+    [FILES.templates, 'prepareDocumentApproval'],
     [FILES.templates, 'proposeDocumentApproval'],
     [FILES.templates, 'applyDocumentApprovalsSeed'],
   ];
