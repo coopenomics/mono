@@ -1,74 +1,71 @@
 <template lang="pug">
-q-dialog(
+BaseDialog(
   :model-value='modelValue'
   @update:model-value='$emit("update:modelValue", $event)'
-  persistent
-  maximized
-  transition-show='slide-up'
-  transition-hide='slide-down'
+  :maximized='true'
+  :close-on-backdrop='false'
+  :close-on-escape='false'
 )
-  q-card.column.no-wrap
-    q-bar.bg-primary.text-white
-      .text-subtitle1.ellipsis
+  template(#head)
+    .report-editor__head
+      span.report-editor__head-title
         | {{ $t('reports.reportEditorDialog.title', { reportTitle, year, periodSuffix }) }}
-      q-space
       BaseBadge(v-if='readonly', variant='neutral') {{ $t('reports.reportEditorDialog.readonlyLabel') }}
-      q-chip(
-        v-else
-        :color='saveStatusColor'
-        text-color='white'
-        dense
-      ) {{ saveStatusLabel }}
+      BaseBadge(v-else, :variant='saveStatusVariant') {{ saveStatusLabel }}
       //- Mobile-only: открыть панель действий (на десктопе она всегда видна справа).
-      q-btn.q-ml-xs(
+      BaseButton.report-editor__tune(
         v-if='$q.screen.lt.md'
-        flat dense
-        icon='tune'
+        variant='ghost'
+        size='sm'
+        icon-only
+        :aria-label='$t("reports.reportEditorDialog.actionsLabel")'
         @click='showActionsPanel = true'
       )
-        q-tooltip {{ $t('reports.reportEditorDialog.actionsLabel') }}
-      q-btn(flat dense icon='close' @click='close')
-        q-tooltip {{ $t('common.action.close') }}
+        template(#icon-left)
+          q-icon(name='tune' size='18px')
+          q-tooltip {{ $t('reports.reportEditorDialog.actionsLabel') }}
 
+  .report-editor
     //- Баннер ошибок генерации
-    q-card-section.q-pa-sm(v-if='generationErrors.length')
-      q-banner.bg-negative.text-white(dense)
-        .text-caption(v-for='err in generationErrors' :key='err') {{ err }}
+    BaseBanner.report-editor__errors(v-if='generationErrors.length', variant='neg')
+      .text-caption(v-for='err in generationErrors' :key='err') {{ err }}
 
-    //- Тело
-    .row.no-wrap.col.overflow-hidden
+    //- Тело: слева редактируемая форма, справа панель действий
+    .report-editor__workspace.row.no-wrap
       //- Центр — редактируемая форма
-      .col.editor-container
-        q-inner-loading(:showing='isLoading || readinessLoading')
-          q-spinner(size='40px' color='primary')
+      .col.report-editor__editor
+        .report-editor__loading(v-if='isLoading || readinessLoading')
+          q-skeleton(type='rect' height='32px' width='40%')
+          q-skeleton(type='rect' height='120px')
+          q-skeleton(type='rect' height='120px')
+          q-skeleton(type='rect' height='96px')
 
         //- Заглушка «заполните реквизиты» — показывается раньше формы, если бэк
         //- вернул checkReadiness(ready=false). Пока пусто — скачивать XML
         //- нельзя, форма отчёта вообще не рендерится, чтобы не вводить в
         //- заблуждение (пустые значения в подписанте/классификаторах).
-        .stub-requisites(v-if='!readinessLoading && notReady')
-          q-icon(name='info' size='56px' color='orange')
+        .stub-requisites(v-else-if='!readinessLoading && notReady')
+          q-icon(name='info' size='56px' color='warning')
           .text-h6.q-mt-md.q-mb-sm {{ $t('reports.reportEditorDialog.requisitesRequiredTitle') }}
           .text-body2.t-muted.q-mb-md
             | {{ $t('reports.reportEditorDialog.requisitesRequiredText', { reportTitle }) }}
           .missing-chips.q-mb-lg
-            q-chip(
+            BaseChip(
               v-for='m in readiness?.missingFields'
               :key='m.key'
-              square
-              dense
-              color='orange-1'
-              text-color='orange-10'
-              icon='warning'
-            ) {{ m.label }}
-          q-btn(
+              variant='warn'
+              size='sm'
+            )
+              q-icon.q-mr-xs(name='warning' size='14px')
+              | {{ m.label }}
+          BaseButton(
             v-if='!readonly'
-            color='primary'
-            icon='edit'
-            :label='$t("reports.reportEditorDialog.goToRequisitesLabel")'
+            variant='primary'
             @click='goToRequisites'
-            no-caps
           )
+            template(#icon-left)
+              q-icon(name='edit' size='18px')
+            | {{ $t('reports.reportEditorDialog.goToRequisitesLabel') }}
 
         BuhotchEditor(
           v-else-if='reportType === "BUHOTCH" && edits'
@@ -122,15 +119,16 @@ q-dialog(
       .action-panel.column.q-pa-md.no-wrap(
         :class='{ "action-panel--mobile": $q.screen.lt.md, "action-panel--open": showActionsPanel }'
       )
-        q-btn.mobile-close.q-mb-sm(
+        BaseButton.mobile-close.q-mb-sm(
           v-if='$q.screen.lt.md'
-          flat dense
-          icon='chevron_right'
-          :label='$t("reports.reportEditorDialog.hideLabel")'
-          align='between'
+          variant='ghost'
+          size='sm'
+          block
           @click='showActionsPanel = false'
-          no-caps
         )
+          template(#icon-left)
+            q-icon(name='chevron_right' size='18px')
+          | {{ $t('reports.reportEditorDialog.hideLabel') }}
 
         //- Валидация + кнопки генерации — только когда форма загружена
         //- (реквизиты заполнены, edits подтянулись). Для notReady показываем
@@ -163,51 +161,54 @@ q-dialog(
 
           .text-subtitle2.q-mb-sm {{ $t('reports.reportEditorDialog.actionsLabel') }}
 
-          q-btn.q-mb-sm(
-            color='primary'
-            icon='send'
-            :label='$t("reports.reportEditorDialog.downloadForSubmitLabel")'
-            :disable='!canGenerate'
+          BaseButton.report-editor__action(
+            variant='primary'
+            block
+            :disabled='!canGenerate'
             :loading='isGenerating'
             @click='downloadXml'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.downloadForSubmitHint') }}
-          q-btn.q-mb-sm(
-            color='grey-7'
-            icon='picture_as_pdf'
-            :label='$t("reports.reportEditorDialog.downloadForViewLabel")'
-            :disable='!canGenerate || !hasPdfPaperView'
+            template(#icon-left)
+              q-icon(name='send' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.downloadForSubmitHint') }}
+            | {{ $t('reports.reportEditorDialog.downloadForSubmitLabel') }}
+
+          BaseButton.report-editor__action(
+            variant='secondary'
+            block
+            :disabled='!canGenerate || !hasPdfPaperView'
             :loading='pdfLoading'
             @click='downloadPdf'
-            no-caps
           )
-            q-tooltip(v-if='!hasPdfPaperView') {{ $t('reports.reportEditorDialog.pdfExportUnsupported', { reportTitle }) }}
-            q-tooltip(v-else) {{ $t('reports.reportEditorDialog.downloadForViewHint') }}
+            template(#icon-left)
+              q-icon(name='picture_as_pdf' size='18px')
+              q-tooltip(v-if='!hasPdfPaperView') {{ $t('reports.reportEditorDialog.pdfExportUnsupported', { reportTitle }) }}
+              q-tooltip(v-else) {{ $t('reports.reportEditorDialog.downloadForViewHint') }}
+            | {{ $t('reports.reportEditorDialog.downloadForViewLabel') }}
 
           q-separator.q-my-md
 
-          q-btn.q-mb-sm(
-            outline
-            color='grey-8'
-            icon='refresh'
-            :label='$t("reports.reportEditorDialog.regenerateLabel")'
-            :disable='isLoading'
+          BaseButton.report-editor__action(
+            variant='secondary'
+            block
+            :disabled='isLoading'
             @click='regenerate'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.regenerateHint') }}
+            template(#icon-left)
+              q-icon(name='refresh' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.regenerateHint') }}
+            | {{ $t('reports.reportEditorDialog.regenerateLabel') }}
 
-          q-btn(
+          BaseButton.report-editor__action(
             v-if='hasDraft'
-            flat
-            color='negative'
-            icon='delete'
-            :label='$t("reports.reportEditorDialog.deleteDraftLabel")'
+            variant='danger'
+            block
             @click='clearDraft'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.deleteDraftHint') }}
+            template(#icon-left)
+              q-icon(name='delete' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.deleteDraftHint') }}
+            | {{ $t('reports.reportEditorDialog.deleteDraftLabel') }}
 
           q-separator.q-my-md
 
@@ -226,64 +227,66 @@ q-dialog(
           .mark-hint.q-mb-sm
             q-icon(name='cancel' color='grey-7' size='14px')
             |  {{ $t('reports.reportEditorDialog.markedNotRequiredText') }}
-          q-btn(
+          BaseButton.report-editor__action(
             v-if='!readonly'
-            color='grey-7'
-            icon='undo'
-            :label='$t("reports.reportEditorDialog.unmarkLabel")'
+            variant='secondary'
+            block
             :loading='markLoading'
             @click='clearMark'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.restoreStatusHint') }}
+            template(#icon-left)
+              q-icon(name='undo' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.restoreStatusHint') }}
+            | {{ $t('reports.reportEditorDialog.unmarkLabel') }}
 
         template(v-else-if='currentMark === "SUBMITTED_EXTERNALLY"')
           .mark-hint.q-mb-sm
             q-icon(name='check_circle' color='positive' size='14px')
             |  {{ $t('reports.reportEditorDialog.markedSubmittedOffPlatformText') }}
-          q-btn(
+          BaseButton.report-editor__action(
             v-if='!readonly'
-            color='grey-7'
-            icon='undo'
-            :label='$t("reports.reportEditorDialog.unmarkLabel")'
+            variant='secondary'
+            block
             :loading='markLoading'
             @click='clearMark'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.restoreStatusHint') }}
+            template(#icon-left)
+              q-icon(name='undo' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.restoreStatusHint') }}
+            | {{ $t('reports.reportEditorDialog.unmarkLabel') }}
 
         template(v-else-if='!readonly')
-          q-btn.q-mb-sm(
-            outline
-            color='positive'
-            icon='check_circle'
-            :label='$t("reports.reportEditorDialog.markSubmittedLabel")'
+          BaseButton.report-editor__action(
+            variant='secondary'
+            block
             :loading='markLoading'
             @click='markSubmittedExternally'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.markSubmittedHint') }}
-          q-btn(
-            outline
-            color='grey-8'
-            icon='block'
-            :label='$t("reports.reportEditorDialog.markNotRequiredLabel")'
+            template(#icon-left)
+              q-icon(name='check_circle' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.markSubmittedHint') }}
+            | {{ $t('reports.reportEditorDialog.markSubmittedLabel') }}
+          BaseButton.report-editor__action(
+            variant='secondary'
+            block
             :loading='markLoading'
             @click='markNotRequired'
-            no-caps
           )
-            q-tooltip {{ $t('reports.reportEditorDialog.markNotRequiredHint') }}
+            template(#icon-left)
+              q-icon(name='block' size='18px')
+              q-tooltip {{ $t('reports.reportEditorDialog.markNotRequiredHint') }}
+            | {{ $t('reports.reportEditorDialog.markNotRequiredLabel') }}
 
         q-space
 
-        q-btn(
-          flat
-          color='grey-8'
-          icon='close'
-          :label='$t("common.action.close")'
+        BaseButton.report-editor__action(
+          variant='ghost'
+          block
           @click='close'
-          no-caps
         )
+          template(#icon-left)
+            q-icon(name='close' size='18px')
+          | {{ $t('common.action.close') }}
 
     //- Скрытый paper-render для PDF-экспорта (рендерится по требованию).
     //- Все paper-views имеют общий контракт (xml, requisites?, year?)
@@ -332,7 +335,7 @@ q-dialog(
 </template>
 
 <script setup lang="ts">
-import { BaseBadge } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseBanner, BaseButton, BaseChip, BaseDialog } from '@coopenomics/ui-kit';
 import { computed, ref, watch } from 'vue'
 import { useConfirm } from 'src/shared/lib/composables'
 import { uiLocale } from 'src/shared/i18n';
@@ -627,10 +630,10 @@ const fieldErrorEntries = computed<FieldErrorEntry[]>(() => {
   return out
 })
 
-const saveStatusColor = computed(() => {
-  if (isSaving.value) return 'orange'
-  if (hasDraft.value) return 'positive'
-  return 'grey'
+const saveStatusVariant = computed<'warn' | 'pos' | 'neutral'>(() => {
+  if (isSaving.value) return 'warn'
+  if (hasDraft.value) return 'pos'
+  return 'neutral'
 })
 
 const saveStatusLabel = computed(() => {
@@ -850,11 +853,70 @@ function goToRequisites(): void {
 }
 </script>
 
+<style>
+/* Развёрнутое рабочее окно редактора: BaseDialog отдаёт всю высоту,
+   а внутренние зоны сами управляют прокруткой (шапка и панель действий
+   остаются на месте). Шапку и тело рисует BaseDialog в портале — правило
+   без scoped, :has ограничивает его только этим окном. */
+.base-dialog:has(.report-editor) .base-dialog__body {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+</style>
+
 <style scoped lang="scss">
-.editor-container {
+.report-editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.report-editor__head {
+  display: flex;
+  align-items: center;
+  gap: var(--p-2, 8px);
+  min-width: 0;
+}
+
+.report-editor__head-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--p-fs-h3, 15px);
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.report-editor__errors {
+  flex: 0 0 auto;
+  margin: var(--p-2, 8px) var(--p-4, 16px) 0;
+}
+
+.report-editor__workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.report-editor__editor {
   overflow: auto;
   background: var(--p-canvas);
   position: relative;
+  min-width: 0;
+}
+
+.report-editor__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3, 12px);
+  padding: var(--p-5, 20px);
+}
+
+.report-editor__action {
+  margin-bottom: var(--p-2, 8px);
 }
 
 // Отступы и зазор между карточками живут здесь, а не внутри форм: разделы
@@ -870,12 +932,13 @@ function goToRequisites(): void {
 .action-panel {
   width: 260px;
   flex: 0 0 260px;
+  overflow-y: auto;
   border-left: 1px solid var(--p-line);
   background: var(--p-surface-2);
 }
 
 // Mobile: панель становится slide-in overlay справа. Без action-panel--open
-// полностью ушла за край экрана — editor-container занимает все 100% ширины.
+// полностью ушла за край экрана — report-editor__editor занимает все 100% ширины.
 .action-panel--mobile {
   position: fixed;
   top: 0;
@@ -920,7 +983,7 @@ function goToRequisites(): void {
   height: 100%;
   color: var(--p-ink-2);
   text-align: center;
-  padding: 40px;
+  padding: var(--p-8, 40px);
 }
 
 .stub-requisites {
@@ -929,8 +992,8 @@ function goToRequisites(): void {
   align-items: center;
   justify-content: center;
   max-width: 560px;
-  margin: 48px auto;
-  padding: 32px;
+  margin: var(--p-9, 56px) auto;
+  padding: var(--p-7, 32px);
   text-align: center;
   color: var(--p-ink-1);
 
@@ -938,7 +1001,7 @@ function goToRequisites(): void {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
+    gap: var(--p-1, 4px);
   }
 }
 
@@ -952,9 +1015,9 @@ function goToRequisites(): void {
 .validation-badge {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--p-r-xs, 4px);
+  gap: var(--p-2, 8px);
+  padding: var(--p-2, 8px) var(--p-3, 12px);
+  border-radius: var(--p-r-xs, 6px);
   font-size: var(--p-fs-body-sm, 13px);
   font-weight: 500;
   &.ok {
@@ -968,14 +1031,14 @@ function goToRequisites(): void {
 }
 
 .error-list {
-  background: var(--p-surface-1, #fff);
+  background: var(--p-surface);
   border-color: var(--p-neg-soft);
   max-height: 220px;
   overflow-y: auto;
 
   :deep(.q-item) {
     min-height: unset;
-    padding: 6px 8px;
+    padding: var(--p-1, 4px) var(--p-2, 8px);
   }
 
   :deep(.q-item__label--caption) {
@@ -988,9 +1051,9 @@ function goToRequisites(): void {
   color: var(--p-ink-2);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: var(--p-1, 4px);
+  padding: var(--p-1, 4px) var(--p-2, 8px);
   background: var(--p-surface-2);
-  border-radius: var(--p-r-xs, 4px);
+  border-radius: var(--p-r-xs, 6px);
 }
 </style>

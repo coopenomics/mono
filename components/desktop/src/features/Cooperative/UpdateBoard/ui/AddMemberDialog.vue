@@ -1,31 +1,32 @@
 <template lang="pug">
-q-dialog(v-model='show', persistent, :maximized='false')
-  q-card
-    div
-      q-bar.bg-gradient-dark
-        span {{ $t('cooperative.addMemberDialog.title') }}
-        q-space
-        q-btn(v-close-popup, dense, flat, icon='close')
-          q-tooltip Close
-
-      .q-pa-sm
-        .q-pa-md
-          p {{ $t('cooperative.addMemberDialog.warningText') }}
-          .q-pa-md
-            UserSearchSelector(
-              v-model='selectedUsername',
-              :label='$t("cooperative.addMemberDialog.searchLabel")',
-              dense,
-              standout='bg-teal text-white',
-              :rules='[(val) => !!val || $t("cooperative.addMemberDialog.requiredRule")]'
-            )
-        div
-          q-btn(flat, @click='cancel') {{ $t('cooperative.addMemberDialog.cancel') }}
-          q-btn(color='primary', @click='add', :loading='loading') {{ $t('common.action.add') }}
+BaseDialog(
+  v-model='show'
+  :title='$t("cooperative.addMemberDialog.title")'
+  :close-on-backdrop='false'
+  :close-on-escape='false'
+  size='md'
+)
+  .add-member-dialog
+    p.add-member-dialog__warning {{ $t('cooperative.addMemberDialog.warningText') }}
+    UserSearchSelector(
+      v-model='selectedUsername'
+      :label='$t("cooperative.addMemberDialog.searchLabel")'
+      outlined
+      :rules='[(val) => !!val || $t("cooperative.addMemberDialog.requiredRule")]'
+    )
+  template(#footer)
+    BaseButton(variant='ghost', @click='cancel') {{ $t('cooperative.addMemberDialog.cancel') }}
+    BaseButton(
+      variant='primary'
+      :disabled='!selectedUsername'
+      :loading='loading'
+      @click='add'
+    ) {{ $t('common.action.add') }}
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { UserSearchSelector } from 'src/shared/ui';
 
 const props = defineProps<{
@@ -57,3 +58,18 @@ const cancel = () => {
   selectedUsername.value = '';
 };
 </script>
+
+<style scoped lang="scss">
+.add-member-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-4, 16px);
+}
+
+.add-member-dialog__warning {
+  margin: 0;
+  font-size: var(--p-fs-body-sm, 13px);
+  line-height: var(--p-lh-body-sm, 1.5);
+  color: var(--p-ink-1);
+}
+</style>
