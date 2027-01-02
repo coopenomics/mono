@@ -1,12 +1,14 @@
 <template lang="pug">
-q-btn(
+BaseButton(
   v-if='isSearchEnabled'
-  flat
-  round
-  dense
-  icon='search'
+  variant='ghost'
+  size='sm'
+  icon-only
+  :aria-label='$t("documentSearch.searchButton.tooltip")'
   @click='showSearch = true'
 )
+  template(#icon-left)
+    q-icon(name='search' size='18px')
   q-tooltip {{ $t('documentSearch.searchButton.tooltip') }}
 
 DocumentSearchDialog(v-model='showSearch')
@@ -14,6 +16,7 @@ DocumentSearchDialog(v-model='showSearch')
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { BaseButton } from '@coopenomics/ui-kit'
 import { useSystemStore } from 'src/entities/System/model'
 import DocumentSearchDialog from './DocumentSearchDialog.vue'
 
