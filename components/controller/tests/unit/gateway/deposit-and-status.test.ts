@@ -426,7 +426,7 @@ describe('повторная и одновременная обработка п
     } as any;
     const stub = {} as any;
     const interactor = new GatewayInteractor(
-      { completeIncome, declineOutcome: jest.fn(), completeOutcome: jest.fn(), getOutcomeResolution: jest.fn() },
+      { completeIncome, declineOutcome: jest.fn(), completeOutcome: jest.fn(), getOutcomeResolution: jest.fn() } as any,
       paymentRepository,
       stub,
       stub,
