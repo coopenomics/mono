@@ -1,75 +1,75 @@
 <template lang="pug">
 .payment-methods(:class='{ "payment-methods--dialog": dialog, "payment-methods--compact": compact }')
   .payment-methods__list(v-if='firstLoad && (!wallet.methods || wallet.methods.length === 0)')
-    .pm-card(v-for='n in 2', :key='n')
-      .pm-card__row
-        q-skeleton.pm-card__skel-ico(type='rect', width='40px', height='40px')
-        .pm-card__ident
-          q-skeleton(type='text', width='140px')
-          q-skeleton(type='text', width='180px')
-        q-skeleton(type='text', width='130px')
+    .pm-card.pm-card--skel(v-for='n in 2', :key='n')
+      .pm-card__head
+        q-skeleton(type='text', width='48%')
+        q-skeleton(type='rect', width='52px', height='22px')
+      q-skeleton(type='text', width='68%', height='28px')
 
   .payment-methods__list(v-else-if='wallet.methods && wallet.methods.length > 0')
-    //- Карточка реквизитов: единый фирменный цвет плитки (--p-primary),
-    //- без лишних чипов и кнопок копирования — нажатие на значение копирует его сразу.
+    //- Карточка реквизитов в едином монохромном банковском стиле с Кошельком:
+    //- сверху банк и тип, по центру главный реквизит крупно с копированием в 1 клик.
     .pm-card(v-for='method in wallet.methods', :key='method.method_id')
-      .pm-card__row
-        .pm-card__ico
-          q-icon(:name='methodIcon(method)', size='20px')
+      .pm-card__head
+        .pm-card__bank
+          q-icon.pm-card__ico(:name='methodIcon(method)', size='18px')
+          span.pm-card__title {{ primaryTitle(method) }}
+        .pm-card__head-right
+          BaseBadge(v-if='methodBadge(method)', variant='neutral') {{ methodBadge(method) }}
+          DeletePaymentButton(
+            :username='username',
+            :method_id='method.method_id'
+          )
 
-        .pm-card__ident
-          .pm-card__title {{ primaryTitle(method) }}
-          .pm-card__subtitle(v-if='methodSubtitle(method)') {{ methodSubtitle(method) }}
-
+      .pm-card__main
         button.pm-card__value(
           v-if='method.method_type === "sbp" && isSBPData(method.data)',
           type='button',
           :title='$t("common.action.copy")',
           @click='copyValue(method.data.phone)'
-        ) {{ method.data.phone }}
+        )
+          span {{ method.data.phone }}
+          q-icon.pm-card__copy-ico(name='content_copy', size='15px')
 
         button.pm-card__value.pm-card__value--mono(
           v-else-if='method.method_type === "bank_transfer" && isBankTransferData(method.data)',
           type='button',
           :title='$t("common.action.copy")',
           @click='copyValue(method.data.account_number)'
-        ) {{ maskAccount(method.data.account_number) }}
-
-        .pm-card__side
-          DeletePaymentButton(
-            :username='username',
-            :method_id='method.method_id'
-          )
+        )
+          span {{ maskAccount(method.data.account_number) }}
+          q-icon.pm-card__copy-ico(name='content_copy', size='15px')
 
       //- Старый СБП без названия банка — спокойная подсказка.
       .pm-card__note(v-if='method.method_type === "sbp" && isSBPData(method.data) && !method.data.bank_name')
         | {{ $t('user.paymentMethods.sbpBankMissingText') }}
 
-      //- Подробности банковского счёта: нажатие на значение копирует его.
+      //- Подробности банковского счёта: единый DataRow с копированием.
       .pm-card__details(
         v-if='method.method_type === "bank_transfer" && isBankTransferData(method.data)'
       )
-        DataRow(align='spread', :label='$t("user.paymentMethods.accountNumberLabel")', mono)
-          template(#value-override)
-            button.pm-card__copy-text(
-              type='button',
-              :title='$t("common.action.copy")',
-              @click='copyValue(method.data.account_number)'
-            ) {{ method.data.account_number }}
-        DataRow(align='spread', :label='$t("user.paymentMethods.bikLabel")', mono)
-          template(#value-override)
-            button.pm-card__copy-text(
-              type='button',
-              :title='$t("common.action.copy")',
-              @click='copyValue(method.data.details.bik)'
-            ) {{ method.data.details.bik }}
-        DataRow(align='spread', :label='$t("user.paymentMethods.corrAccountLabel")', mono)
-          template(#value-override)
-            button.pm-card__copy-text(
-              type='button',
-              :title='$t("common.action.copy")',
-              @click='copyValue(method.data.details.corr)'
-            ) {{ method.data.details.corr }}
+        DataRow(
+          align='spread',
+          :label='$t("user.paymentMethods.accountNumberLabel")',
+          :value='method.data.account_number',
+          mono,
+          copyable
+        )
+        DataRow(
+          align='spread',
+          :label='$t("user.paymentMethods.bikLabel")',
+          :value='method.data.details.bik',
+          mono,
+          copyable
+        )
+        DataRow(
+          align='spread',
+          :label='$t("user.paymentMethods.corrAccountLabel")',
+          :value='method.data.details.corr',
+          mono,
+          copyable
+        )
 
   EmptyState(
     v-else,
@@ -92,7 +92,7 @@ import type {
   ISBPData,
 } from 'src/entities/Wallet/model/types';
 import { DeletePaymentButton } from 'src/features/PaymentMethod/DeletePaymentMethod/ui';
-import { DataRow, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, DataRow, EmptyState } from '@coopenomics/ui-kit';
 import { lt } from '@coopenomics/i18n';
 import { t } from 'src/shared/i18n';
 
@@ -157,15 +157,14 @@ function primaryTitle(method: IPaymentMethodData): string {
   return t('user.paymentMethods.methodBankTransfer');
 }
 
-function methodSubtitle(method: IPaymentMethodData): string {
+function methodBadge(method: IPaymentMethodData): string {
   if (method.method_type === 'sbp') {
-    if (isSBPData(method.data) && !method.data.bank_name?.trim()) return '';
-    return t('user.paymentMethods.methodSbp');
+    return t('user.paymentMethods.sbpShort');
   }
   if (isBankTransferData(method.data) && method.data.currency) {
-    return `${t('user.paymentMethods.methodBankTransfer')} · ${method.data.currency}`;
+    return method.data.currency;
   }
-  return t('user.paymentMethods.methodBankTransfer');
+  return '';
 }
 
 function maskAccount(account: string): string {
@@ -201,21 +200,28 @@ async function copyValue(value: string): Promise<void> {
   padding: var(--p-6, 24px);
 
   &__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--p-3, 12px);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--p-4, 16px);
+    align-items: start;
   }
 
   &--compact {
     padding: 0;
+  }
+
+  &--dialog &__list {
+    grid-template-columns: 1fr;
+    gap: var(--p-3, 12px);
   }
 }
 
 .pm-card {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
-  padding: var(--p-4, 16px) var(--p-5, 20px);
+  gap: var(--p-4, 16px);
+  min-height: 132px;
+  padding: var(--p-5, 20px);
   border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
   background: var(--p-surface);
@@ -226,66 +232,66 @@ async function copyValue(value: string): Promise<void> {
     border-color: var(--p-line-2);
   }
 
-  &__row {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto auto;
-    grid-template-areas: 'ico ident value side';
-    column-gap: var(--p-4, 16px);
-    align-items: center;
+  &--skel {
+    min-height: 120px;
   }
 
-  // Единый фирменный цвет плитки по канону (без разноцветных акцентов).
-  &__skel-ico {
-    grid-area: ico;
-    border-radius: var(--p-r-sm, 8px);
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--p-3, 12px);
+  }
+
+  &__bank {
+    display: flex;
+    align-items: center;
+    gap: var(--p-2, 8px);
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   &__ico {
-    grid-area: ico;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--p-r-sm, 8px);
-    display: grid;
-    place-items: center;
-    background: var(--p-primary-soft);
-    color: var(--p-primary);
-    box-shadow: inset 0 0 0 1px var(--p-primary-line);
     flex-shrink: 0;
-  }
-
-  &__ident {
-    grid-area: ident;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    color: var(--p-ink-2);
   }
 
   &__title {
     font-size: var(--p-fs-h3, 15px);
     font-weight: 600;
     line-height: var(--p-lh-h3, 1.35);
+    letter-spacing: var(--p-ls-h3, -0.005em);
     color: var(--p-ink);
     overflow-wrap: anywhere;
   }
 
-  &__subtitle {
-    font-size: var(--p-fs-meta, 12px);
-    color: var(--p-ink-2);
+  &__head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--p-2, 8px);
+    flex-shrink: 0;
+  }
+
+  &__main {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
   }
 
   &__value {
-    grid-area: value;
-    justify-self: end;
-    padding: 2px 6px;
-    margin: -2px -6px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--p-2, 8px);
+    padding: var(--p-1, 4px) var(--p-2, 8px);
+    margin: calc(-1 * var(--p-1, 4px)) calc(-1 * var(--p-2, 8px));
     border: 0;
     border-radius: var(--p-r-xs, 6px);
     background: transparent;
     font-family: inherit;
-    font-size: var(--p-fs-h2, 17px);
+    font-size: 22px;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    line-height: 1.2;
+    letter-spacing: -0.018em;
     color: var(--p-ink);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -295,6 +301,10 @@ async function copyValue(value: string): Promise<void> {
     &:hover {
       color: var(--p-primary);
       background: var(--p-primary-soft);
+    }
+
+    &:hover .pm-card__copy-ico {
+      color: var(--p-primary);
     }
 
     &:focus-visible {
@@ -307,11 +317,10 @@ async function copyValue(value: string): Promise<void> {
     }
   }
 
-  &__side {
-    grid-area: side;
-    display: inline-flex;
-    align-items: center;
+  &__copy-ico {
+    color: var(--p-ink-3);
     flex-shrink: 0;
+    transition: color var(--p-dur-fast, 120ms);
   }
 
   &__note {
@@ -327,55 +336,6 @@ async function copyValue(value: string): Promise<void> {
     padding-top: var(--p-3, 12px);
     border-top: 1px solid var(--p-line);
   }
-
-  &__copy-text {
-    padding: 1px 6px;
-    margin: -1px -6px;
-    border: 0;
-    border-radius: var(--p-r-xs, 6px);
-    background: transparent;
-    font-family: var(--p-mono);
-    font-size: var(--p-fs-mono, 13px);
-    font-feature-settings: 'tnum' 1;
-    color: var(--p-ink);
-    cursor: pointer;
-    transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
-
-    &:hover {
-      color: var(--p-primary);
-      background: var(--p-primary-soft);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: var(--p-focus-ring);
-    }
-  }
-}
-
-@mixin pm-card-stacked {
-  .pm-card__row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    grid-template-areas:
-      'ico ident side'
-      'value value value';
-    row-gap: var(--p-3, 12px);
-  }
-
-  .pm-card__value {
-    justify-self: start;
-    padding: var(--p-2, 8px) 6px 2px;
-    margin: 0 -6px -2px;
-    border-top: 1px solid var(--p-line);
-    border-radius: 0 0 var(--p-r-xs, 6px) var(--p-r-xs, 6px);
-    width: calc(100% + 12px);
-    text-align: left;
-  }
-}
-
-// В диалоге (ширина md = 440px) и на узком экране — компактный двухъярусный вид.
-.payment-methods--dialog {
-  @include pm-card-stacked;
 }
 
 @media (max-width: 768px) {
@@ -385,8 +345,20 @@ async function copyValue(value: string): Promise<void> {
     &--compact {
       padding: 0;
     }
+
+    &__list {
+      grid-template-columns: 1fr;
+      gap: var(--p-3, 12px);
+    }
   }
 
-  @include pm-card-stacked;
+  .pm-card {
+    min-height: 116px;
+    padding: var(--p-4, 16px);
+
+    &__value {
+      font-size: 20px;
+    }
+  }
 }
 </style>
