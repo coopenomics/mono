@@ -48,6 +48,7 @@ nav:
       - Управление доступом: chairman/access-roles.md
       - Пресеты предложений: chairman/agenda-presets.md
       - Журнал уведомлений: chairman/notifications-journal.md
+      - Экспорт данных: chairman/data-export.md
       - Каталог приложений: chairman/app-store.md
       - Стартовые страницы: chairman/start-pages.md
       - Параметры кооператива: chairman/cooperative-params.md
