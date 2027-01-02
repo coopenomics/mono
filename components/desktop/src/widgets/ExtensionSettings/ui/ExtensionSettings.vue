@@ -7,9 +7,9 @@
       :body='$t("extensionSettings.extensionSettings.emptyBody")'
     )
       template(#icon)
-        q-icon(name='settings', size='48px')
+        q-icon(name='settings', size='24px')
 
-    BaseCard(v-else)
+    .extension-settings__form(v-else)
       ZodForm(
         :schema='schema',
         :model-value='config',
@@ -20,7 +20,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { ZodForm } from 'src/shared/ui/ZodForm';
-import { BaseCard, EmptyState } from '@coopenomics/ui-kit';
+import { EmptyState } from '@coopenomics/ui-kit';
 import { isExtensionSchemaEmpty } from 'src/shared/lib/utils';
 
 interface Props {
@@ -36,7 +36,10 @@ const isEmpty = computed(() => isExtensionSchemaEmpty(props.schema));
 
 <style lang="scss" scoped>
 .extension-settings {
-  max-width: 1000px;
-  margin: 0 auto;
+  max-width: 760px;
+}
+
+.extension-settings__form {
+  padding-top: var(--p-2, 8px);
 }
 </style>

@@ -3,14 +3,12 @@
 //- (отметки онбординга, учёт), повторная установка продолжает с них.
 //- Столы закрываются для всех — поэтому только после подтверждения
 BaseButton(
-  variant='ghost',
+  variant='danger',
   block,
   :disabled='disabled',
   :loading='isUninstalling',
   @click='uninstall'
 )
-  template(#icon-left)
-    q-icon(name='delete', size='18px')
   | {{ $t('extension.uninstallButton.action') }}
 </template>
 

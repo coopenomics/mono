@@ -32,12 +32,9 @@
       BaseBadge(variant='info') {{ $t('extensionActions.extensionActions.installPending') }}
     DesktopsList(:desktops='extension.desktops')
 
-  //- Главная, установлено: состояние, настройки, вкл-выкл, удаление.
+  //- Главная, установлено: настройки, вкл-выкл, удаление (статус — рядом с названием справа).
   template(v-if='isMain && extension.is_installed')
-    .ext-actions__state
-      BaseBadge(:variant='extension.enabled ? "pos" : "warn"')
-        | {{ extension.enabled ? $t('extensionActions.extensionActions.statusEnabled') : $t('extensionActions.extensionActions.statusDisabled') }}
-      .ext-actions__hint(v-if='!extension.enabled') {{ $t('extensionActions.extensionActions.disabledHint') }}
+    p.ext-actions__hint(v-if='!extension.enabled') {{ $t('extensionActions.extensionActions.disabledHint') }}
     //- Выключенное расширение: главное действие — включить
     EnableButton(
       v-if='!extension.enabled',
@@ -98,8 +95,10 @@ const isSettings = computed(() => props.mode === 'settings');
 }
 
 .ext-actions__hint {
+  margin: 0;
   font-size: var(--p-fs-meta);
   line-height: var(--p-lh-meta);
   color: var(--p-ink-2);
+  text-align: center;
 }
 </style>

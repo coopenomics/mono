@@ -16,31 +16,31 @@
       q-icon(name='hub', size='28px')
 
   template(v-else)
-    .node-subs__wallets.row.q-col-gutter-md
-      .col-12.col-md-6
-        WalletCard(
-          program='wallet',
-          :title="$t('nodeSubscriptions.wallet.title')",
-          :subtitle='walletSubtitle',
-          :balance='membership.amount',
-          :symbol='membership.symbol || symbol',
-          :loading='firstLoad'
-        )
-          //- Пополняют кошелёк на сайте оператора: на узле денег оператора нет.
-          template(v-if='topUpUrl', #actions)
-            BaseButton(variant='primary', size='md', type='button', @click='openTopUp')
-              q-icon(name='add', size='16px').q-mr-xs
-              | {{ $t('nodeSubscriptions.wallet.topUp') }}
-              q-icon(name='open_in_new', size='14px').q-ml-xs
-      .col-12.col-md-6
-        //- Тот же кошелёк AXON, что и у оператора: остаток и запас в днях,
-        //- пайщиках или пакетах документов.
-        AxonWallet(:balance='billing?.wallet?.axonAvailable ?? "0 AXON"')
+    .wallet-grid.node-subs__wallets
+      WalletCard(
+        program='wallet',
+        :title="$t('nodeSubscriptions.wallet.title')",
+        :subtitle='walletSubtitle',
+        :balance='membership.amount',
+        :symbol='membership.symbol || symbol',
+        :loading='firstLoad'
+      )
+        //- Пополняют кошелёк на сайте оператора: на узле денег оператора нет.
+        template(v-if='topUpUrl', #actions)
+          BaseButton(variant='primary', size='md', type='button', @click='openTopUp')
+            template(#icon-left)
+              q-icon(name='add', size='16px')
+            | {{ $t('nodeSubscriptions.wallet.topUp') }}
+            template(#icon-right)
+              q-icon(name='open_in_new', size='14px')
+      //- Тот же кошелёк AXON, что и у оператора: остаток и запас в днях,
+      //- пайщиках или пакетах документов.
+      AxonWallet(:balance='billing?.wallet?.axonAvailable ?? "0 AXON"')
 
     BaseCard(:title="$t('nodeSubscriptions.bill.title')")
       .node-subs__rows
-        DataRow(:label="$t('nodeSubscriptions.bill.monthly')", :value='formatPrice(billing?.monthlyTotal ?? 0)', align='spread', mono)
-        DataRow(:label="$t('nodeSubscriptions.bill.due')", :value='formatPrice(billing?.dueAmount ?? 0)', align='spread', mono)
+        DataRow(:label="$t('nodeSubscriptions.bill.monthly')", :value='formatPrice(billing?.monthlyTotal ?? 0)', align='spread')
+        DataRow(:label="$t('nodeSubscriptions.bill.due')", :value='formatPrice(billing?.dueAmount ?? 0)', align='spread')
         DataRow(:label="$t('nodeSubscriptions.bill.nextCharge')", :value='formatDay(billing?.nextPaymentDue)', align='spread')
 
     BaseTable(
@@ -58,7 +58,7 @@
         BaseBadge(:variant='subscriptionStatusVariant(row.status)') {{ subscriptionStatusLabel(row.status) }}
         .node-subs__meta {{ periodLine(row) }}
       template(#cell-price='{ row }')
-        .node-subs__price.t-mono.t-num {{ formatPrice(row.price) }}
+        .node-subs__price {{ formatPrice(row.price) }}
         .node-subs__meta {{ row.periodDays > 31 ? $t('nodeSubscriptions.table.perYear') : $t('nodeSubscriptions.table.perMonth') }}
 </template>
 
@@ -143,11 +143,11 @@ const periodLine = (row: NodeSubscription): string => {
   flex-direction: column;
   gap: var(--p-5);
 }
-.node-subs__wallets > [class^='col'] {
-  display: flex;
-}
-.node-subs__wallets :deep(.wallet) {
-  flex: 1;
+.node-subs__wallets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
 }
 .node-subs__rows {
   display: flex;
@@ -170,6 +170,7 @@ const periodLine = (row: NodeSubscription): string => {
 .node-subs__price {
   font-size: var(--p-fs-h3);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--p-ink);
   white-space: nowrap;
 }
