@@ -12,19 +12,26 @@
 [[eosio::action]]
 void ledger::decline(eosio::name coopname, checksum256 writeoff_hash, std::string reason) {
   // Может быть вызван от _soviet (отклонение решения) или _gateway (отклонение платежа)
-  eosio::check(has_auth(_soviet) || has_auth(_gateway), "Недостаточно прав для отклонения операции");
+  const bool by_soviet = has_auth(_soviet);
+  const bool by_gateway = has_auth(_gateway);
+  eosio::check(by_soviet || by_gateway, "Недостаточно прав для отклонения операции");
 
   auto writeoff_opt = Ledger::get_writeoff_by_hash(writeoff_hash);
   eosio::check(writeoff_opt.has_value(), "Операция не найдена");
   
   auto writeoff = writeoff_opt.value();
   eosio::check(writeoff.coopname == coopname, "Неверный кооператив");
-  // Одобренное советом списание не отменяется по факту нехватки средств:
-  // оно остаётся «approved» до исполнения (complete упадёт с ошибкой, пока
-  // заблокированной суммы недостаточно). Отклонить можно только заявку,
-  // ещё ожидающую решения совета.
-  eosio::check(writeoff.status == "pending"_n,
-               "LEDGER_DECLINE_NOT_PENDING: Отклонить можно только заявку, ожидающую решения совета");
+  // Совет отклоняет заявку до решения (pending), gateway — платёж по одобренному
+  // решению (approved). Оплаченную заявку (paid) отклонить нельзя. Одобренную
+  // заявку нельзя отменить по факту нехватки средств: complete упадёт с
+  // LEDGER_INSUFFICIENT_BLOCKED, и заявка останется approved до исполнения.
+  if (by_gateway && !by_soviet) {
+    eosio::check(writeoff.status == "approved"_n,
+                 "LEDGER_DECLINE_NOT_APPROVED: Gateway может отклонить только одобренную заявку");
+  } else {
+    eosio::check(writeoff.status == "pending"_n,
+                 "LEDGER_DECLINE_NOT_PENDING: Отклонить можно только заявку, ожидающую решения совета");
+  }
 
   // Возвращаем заблокированные средства на доступные
   laccounts_index accounts(_ledger, coopname.value);
