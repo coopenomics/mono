@@ -375,14 +375,14 @@ const previewColumns: BaseTableColumn<ParticipantCsvRow>[] = [
   { key: 'displayName', label: t('user.importDialog.column.name'), field: 'displayName', align: 'left', width: '120px' },
   { key: 'email', label: t('user.importDialog.column.email'), field: 'email', align: 'left', width: '166px', nowrap: true },
   { key: 'phone', label: t('user.importDialog.column.phone'), field: 'phone', align: 'left', width: '134px', nowrap: true },
-  { key: 'data', label: t('user.importDialog.column.data'), field: 'data', align: 'center', width: '72px', nowrap: true },
+  { key: 'data', label: t('user.importDialog.column.data'), align: 'center', width: '72px', nowrap: true },
   { key: 'status', label: t('user.importDialog.column.status'), field: 'status', align: 'center', width: '104px', nowrap: true },
   { key: 'error', label: t('user.importDialog.column.error'), field: 'error', align: 'left' },
 ];
 
 const resultColumns: BaseTableColumn<ParticipantCsvRow>[] = [
   ...previewColumns,
-  { key: 'actions', label: t('user.importDialog.column.actions'), field: 'actions', align: 'center', width: '56px', nowrap: true },
+  { key: 'actions', label: t('user.importDialog.column.actions'), align: 'center', width: '56px', nowrap: true },
 ];
 
 const totalItems = computed(
