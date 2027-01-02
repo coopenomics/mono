@@ -1,38 +1,21 @@
 <template lang="pug">
 //- Архив сгенерированных отчётов.
-//- Единая панель фильтров → BaseTable (или EmptyState) → TablePager.
+//- Единая панель фильтров FilterBar (поиск + тип отчёта + год) → BaseTable (или EmptyState).
 .documents-archive
-  .documents-archive__filters
-    .documents-archive__filter-row
-      BaseSelect.documents-archive__type(
-        :model-value='archiveFilter.reportType'
-        :options='archiveTypeOptions'
-        :label='$t("reports.documentsArchivePage.reportTypeFilterLabel")'
-        clearable
-        @update:model-value='onTypeChange'
-      )
-      BaseInput.documents-archive__year(
-        :model-value='archiveFilter.year !== null ? String(archiveFilter.year) : ""'
-        :placeholder='$t("reports.documentsArchivePage.yearFilterLabel")'
-        type='number'
-        clearable
-        @update:model-value='onYearChange'
-        @clear='onYearChange("")'
-      )
-      BaseButton(
-        v-if='hasAnyFilter'
-        variant='ghost'
-        size='sm'
-        @click='resetFilters'
-      )
-        template(#icon-left)
-          q-icon(name='close' size='16px')
-        | {{ $t('reports.operationsPage.resetLabel') }}
+  FilterBar(
+    :search='searchQuery'
+    :search-placeholder='$t("reports.documentsArchivePage.searchPlaceholder")'
+    :filters='filterDefinitions'
+    :model-value='filterModel'
+    @update:search='onSearchUpdate'
+    @update:model-value='onFilterModelUpdate'
+    @reset='resetFilters'
+  )
 
   BaseTable(
-    v-if='firstLoad || reportStore.archive.items.length'
+    v-if='firstLoad || visibleItems.length'
     :columns='archiveColumns'
-    :rows='reportStore.archive.items'
+    :rows='visibleItems'
     row-key='id'
     :loading='firstLoad'
     :skeleton-rows='6'
@@ -42,7 +25,7 @@
       span.documents-archive__type-label {{ reportLabel(row.reportType) }}
 
     template(#cell-year='{ row }')
-      span.t-mono {{ row.year }}
+      span.documents-archive__year {{ row.year }}
 
     template(#cell-fileName='{ row }')
       span.documents-archive__file {{ row.fileName }}
@@ -75,15 +58,29 @@
 
   EmptyState(
     v-else
-    :title='$t("reports.documentsArchivePage.title")'
-    :body='$t("reports.documentsArchivePage.emptyBody")'
+    :title='hasAnyFilter ? $t("reports.documentsArchivePage.emptyFilteredTitle") : $t("reports.documentsArchivePage.title")'
+    :body='hasAnyFilter ? $t("reports.documentsArchivePage.emptyFilteredBody") : $t("reports.documentsArchivePage.emptyBody")'
   )
     template(#icon)
-      q-icon(name='inventory_2' size='22px')
+      q-icon(:name='hasAnyFilter ? "filter_alt_off" : "inventory_2"' size='22px')
+    template(#action)
+      BaseButton(
+        v-if='hasAnyFilter'
+        variant='secondary'
+        size='sm'
+        @click='resetFilters'
+      ) {{ $t('reports.documentsArchivePage.resetFiltersAction') }}
+      BaseButton(
+        v-else
+        variant='primary'
+        size='sm'
+        @click='goToCalendar'
+      ) {{ $t('reports.documentsArchivePage.goToCalendarAction') }}
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { useLiveReload } from 'src/shared/lib/realtime'
 import { REPORT_DOCS_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
 import { uiLocale } from 'src/shared/i18n'
@@ -94,12 +91,16 @@ import {
   useReportStore,
   type IReportType,
 } from 'src/entities/Report'
-import { BaseBadge, BaseButton, BaseInput, BaseSelect, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit'
+import { BaseBadge, BaseButton, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-kit'
 import type { BaseSelectOption, BaseTableColumn } from '@coopenomics/ui-kit'
+import { FilterBar } from 'src/shared/ui/domain/FilterBar'
+import type { FilterDefinition, FilterValues } from 'src/shared/ui/domain/FilterBar'
 import { t as i18nT } from '../../../i18n'
 
 const PAGE_SIZE = 20
 const MVP_REPORT_TYPES = ['BUHOTCH', 'NDFL6', 'RSV', 'PSV', 'FSS4'] as IReportType[]
+const CURRENT_YEAR = new Date().getFullYear()
+const START_YEAR = 2023
 
 const REPORT_TYPE_LABELS: Record<string, string> = {
   BUHOTCH: i18nT('reports.documentsArchivePage.reportType.buhotch'),
@@ -116,17 +117,24 @@ function reportLabel(type: string, fallbackName?: string): string {
   return REPORT_TYPE_LABELS[type] ?? fallbackName ?? type
 }
 
+const router = useRouter()
 const reportStore = useReportStore()
 const { reports, archiveLoading } = storeToRefs(reportStore)
 const firstLoad = useFirstLoad(archiveLoading)
 
 const page = ref(1)
+const searchQuery = ref('')
 const archiveFilter = reactive<{ reportType: IReportType | null; year: number | null }>({
   reportType: null,
   year: null,
 })
 
-const hasAnyFilter = computed(() => archiveFilter.reportType !== null || archiveFilter.year !== null)
+const hasAnyFilter = computed(
+  () =>
+    archiveFilter.reportType !== null ||
+    archiveFilter.year !== null ||
+    searchQuery.value.trim().length > 0,
+)
 
 const archiveColumns: BaseTableColumn[] = [
   { key: 'reportType', label: i18nT('reports.documentsArchivePage.column.type'), width: '180px' },
@@ -145,6 +153,46 @@ const archiveTypeOptions = computed<BaseSelectOption[]>(() =>
   }),
 )
 
+const yearOptions = computed<BaseSelectOption[]>(() => {
+  const out: BaseSelectOption[] = []
+  for (let y = CURRENT_YEAR; y >= START_YEAR; y -= 1) {
+    out.push({ label: String(y), value: y })
+  }
+  return out
+})
+
+const filterDefinitions = computed<FilterDefinition[]>(() => [
+  {
+    key: 'reportType',
+    label: i18nT('reports.documentsArchivePage.reportTypeFilterLabel'),
+    options: archiveTypeOptions.value,
+  },
+  {
+    key: 'year',
+    label: i18nT('reports.documentsArchivePage.yearFilterLabel'),
+    options: yearOptions.value,
+  },
+])
+
+const filterModel = computed<FilterValues>(() => {
+  const values: FilterValues = {}
+  if (archiveFilter.reportType) values.reportType = archiveFilter.reportType
+  if (archiveFilter.year !== null) values.year = archiveFilter.year
+  return values
+})
+
+const visibleItems = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return reportStore.archive.items
+  return reportStore.archive.items.filter((row) => {
+    const label = reportLabel(row.reportType).toLowerCase()
+    const file = (row.fileName ?? '').toLowerCase()
+    const yearStr = String(row.year ?? '')
+    const periodStr = String(row.period ?? '').toLowerCase()
+    return label.includes(q) || file.includes(q) || yearStr.includes(q) || periodStr.includes(q)
+  })
+})
+
 function formatDate(d: string | Date): string {
   return new Date(d).toLocaleString(uiLocale(), {
     day: '2-digit',
@@ -156,12 +204,6 @@ function formatDate(d: string | Date): string {
 }
 
 async function loadArchive(): Promise<void> {
-  const yr = archiveFilter.year
-  if (yr !== null && (yr < 2000 || yr > 2100)) {
-    reportStore.archive.items = []
-    reportStore.archive.total = 0
-    return
-  }
   try {
     await reportStore.loadArchive({
       reportType: archiveFilter.reportType ?? undefined,
@@ -174,34 +216,40 @@ async function loadArchive(): Promise<void> {
   }
 }
 
-function onTypeChange(val: string | number | null): void {
-  archiveFilter.reportType = val ? (String(val) as IReportType) : null
-  page.value = 1
-  void loadArchive()
+function onSearchUpdate(val: string): void {
+  searchQuery.value = val
 }
 
-let yearTimer: ReturnType<typeof setTimeout> | null = null
-function onYearChange(val: string | number | null): void {
-  const str = val == null ? '' : String(val).trim()
-  archiveFilter.year = str ? Number(str) : null
-  if (yearTimer) clearTimeout(yearTimer)
-  // timing: debounce — задержка фильтрации архива при вводе года
-  yearTimer = setTimeout(() => {
+function onFilterModelUpdate(next: FilterValues): void {
+  const nextType = typeof next.reportType === 'string' && next.reportType ? (next.reportType as IReportType) : null
+  const nextYear = typeof next.year === 'number' ? next.year : typeof next.year === 'string' && next.year ? Number(next.year) : null
+  const changed = nextType !== archiveFilter.reportType || nextYear !== archiveFilter.year
+  archiveFilter.reportType = nextType
+  archiveFilter.year = Number.isFinite(nextYear) ? nextYear : null
+  if (changed) {
     page.value = 1
     void loadArchive()
-  }, 350)
+  }
 }
 
 function resetFilters(): void {
+  const needsReload = archiveFilter.reportType !== null || archiveFilter.year !== null
   archiveFilter.reportType = null
   archiveFilter.year = null
-  page.value = 1
-  void loadArchive()
+  searchQuery.value = ''
+  if (needsReload) {
+    page.value = 1
+    void loadArchive()
+  }
 }
 
 function onPageChange(nextPage: number): void {
   page.value = nextPage
   void loadArchive()
+}
+
+function goToCalendar(): void {
+  void router.push({ name: 'reports-documents-calendar' })
 }
 
 async function downloadArchive(id: string): Promise<void> {
@@ -231,38 +279,13 @@ useLiveReload(REPORT_DOCS_LIVE_TABLES, loadArchive)
   gap: var(--p-4);
 }
 
-.documents-archive__filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-2);
-
-  :deep(.q-field--with-bottom) {
-    padding-bottom: 0;
-  }
-  :deep(.q-field__bottom) {
-    display: none;
-  }
-}
-
-.documents-archive__filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--p-3);
-}
-
-.documents-archive__type {
-  flex: 1 1 240px;
-  max-width: 340px;
+.documents-archive__type-label {
+  font-weight: 500;
+  color: var(--p-ink);
 }
 
 .documents-archive__year {
-  flex: 0 1 140px;
-  min-width: 120px;
-}
-
-.documents-archive__type-label {
-  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--p-ink);
 }
 
