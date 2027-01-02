@@ -1,72 +1,86 @@
 <template lang="pug">
 .branches-page
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      p.q-mt-none.q-mb-sm {{ $t('cooperative.memberBranchListPage.bannerLine1') }}
-      p.q-my-none {{ $t('cooperative.memberBranchListPage.bannerLine2') }}
+  PageHint(storage-key='chairman:branches:banner-dismissed')
+    | {{ $t('cooperative.memberBranchListPage.bannerLine1') }}
+    | {{ $t('cooperative.memberBranchListPage.bannerLine2') }}
 
-  q-table(
-    flat
-    :rows="branches || []"
-    :columns="columns"
-    row-key="braname"
-    :pagination="pagination"
-    virtual-scroll
-    :virtual-scroll-item-size="48"
-    :loading="onLoading"
-    class="transparent-table"
+  BaseTable(
+    v-if='firstLoad || branches.length'
+    :columns='columns'
+    :rows='branches'
+    row-key='braname'
+    :loading='firstLoad'
+    clickable-rows
+    min-width='640px'
+    @row-click='openDetails'
   )
-
-    template(#header="props")
-      q-tr(:props="props")
-        q-th(auto-width)
-        q-th(v-for="col in props.cols" :key="col.name" :props="props") {{ col.label }}
-
-    template(#body="props")
-      q-tr(:key="`m_${props.row.braname}`" :props="props")
-        q-td(auto-width)
-          q-btn(
-            size="sm"
-            color="primary"
-            dense
-            :icon="expanded.get(props.row.braname) ? 'remove' : 'add'"
-            round
-            @click="toggleExpand(props.row.braname)"
-          )
-        q-td {{ props.row.short_name }}
-        q-td {{ getNameFromUserData(props.row.trustee) }}
-      q-tr(
-        v-if="expanded.get(props.row.braname)"
-        :key="`e_${props.row.braname}`"
-        :props="props"
-        class="q-virtual-scroll--with-prev"
+    template(#cell-short_name='{ row }')
+      .branch-cell__name {{ row.short_name }}
+      .branch-cell__code.t-mono-sm.t-muted {{ row.braname }}
+    template(#cell-trustee='{ row }')
+      IdentityCell(
+        :account-name='row.trustee?.username || ""'
+        :full-name='getNameFromUserData(row.trustee) || null'
       )
-        q-td(colspan="100%")
-          div.row
-            div.col-md-4.col-xs-12.q-pa-sm
-              p.text-center.text-overline {{ $t('cooperative.memberBranchListPage.branchCardCaption') }}
-              BranchCard(:branch="props.row")
-            div.col-md-4.col-xs-12.q-pa-sm
-              p.text-center.text-overline {{ $t('cooperative.memberBranchListPage.accountCardCaption') }}
-              BankDetailsCard(:bankDetails="props.row.bank_account")
-            div.col-md-4.col-xs-12.q-pa-sm
-              p.text-center.text-overline {{ $t('cooperative.memberBranchListPage.trusteeCardCaption') }}
-              EditableIndividualCard(:participantData="props.row.trustee" :readonly="true").q-mt-sm
-              div.text-wrap
-                p.t-muted {{ $t('cooperative.memberBranchListPage.trusteeHint') }}
-              div.q-mt-md.flex.justify-center
-                DeleteBranchButton(:branch="props.row")
-          div.row
-            div.col-12.q-pa-sm
-              p.text-center.text-overline {{ $t('cooperative.memberBranchListPage.accessCaption') }}
-              BranchPrivacyManager(:branch="props.row")
+    template(#cell-phone='{ row }')
+      span.t-mono-sm {{ row.phone || '—' }}
+    template(#cell-access='{ row }')
+      BaseBadge(:variant='row.is_private ? "warn" : "pos"')
+        | {{ row.is_private ? $t('cooperative.memberBranchListPage.privacyPrivate') : $t('cooperative.memberBranchListPage.privacyPublic') }}
+
+  EmptyState(
+    v-else
+    :title='$t("cooperative.memberBranchListPage.emptyTitle")'
+    :body='$t("cooperative.memberBranchListPage.emptyBody")'
+  )
+    template(#icon)
+      q-icon(name='account_tree' size='44px')
+
+  DetailsDrawer(
+    :model-value='Boolean(selectedBranch)'
+    :title='selectedBranch?.short_name || $t("cooperative.memberBranchListPage.drawerTitle")'
+    :width='560'
+    resizable
+    storage-key='chairman:branches:drawer-width'
+    @update:model-value='onDrawerVisibleChange'
+  )
+    .branch-drawer(v-if='selectedBranch')
+      .branch-drawer__head
+        BaseBadge(:variant='selectedBranch.is_private ? "warn" : "pos"')
+          | {{ selectedBranch.is_private ? $t('cooperative.memberBranchListPage.privacyPrivate') : $t('cooperative.memberBranchListPage.privacyPublic') }}
+        span.t-mono-sm.t-muted {{ selectedBranch.braname }}
+
+      .branch-drawer__section
+        .branch-drawer__section-title {{ $t('cooperative.memberBranchListPage.branchCardCaption') }}
+        BranchCard(:key='`branch-${selectedBranch.braname}`' :branch='selectedBranch')
+
+      .branch-drawer__section
+        .branch-drawer__section-title {{ $t('cooperative.memberBranchListPage.accountCardCaption') }}
+        BankDetailsCard(:key='`bank-${selectedBranch.braname}`' :bank-details='selectedBranch.bank_account')
+
+      .branch-drawer__section
+        .branch-drawer__section-title {{ $t('cooperative.memberBranchListPage.trusteeCardCaption') }}
+        EditableIndividualCard(
+          :key='`trustee-${selectedBranch.braname}`'
+          :participant-data='selectedBranch.trustee'
+          :readonly='true'
+        )
+        p.branch-drawer__hint {{ $t('cooperative.memberBranchListPage.trusteeHint') }}
+
+      .branch-drawer__section
+        .branch-drawer__section-title {{ $t('cooperative.memberBranchListPage.accessCaption') }}
+        BranchPrivacyManager(:branch='selectedBranch')
+
+    template(#footer v-if='selectedBranch')
+      .branch-drawer__footer
+        DeleteBranchButton(:branch='selectedBranch' @deleted='selectedBraname = null')
 </template>
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { useBranchStore } from 'src/entities/Branch/model';
-import { useEditableTableRows } from 'src/shared/lib/composables/useEditableTableRows';
+import { BaseBadge, BaseTable, DetailsDrawer, EmptyState, PageHint, type BaseTableColumn } from '@coopenomics/ui-kit';
+import { IdentityCell } from 'src/shared/ui/domain';
+import { useBranchStore, type IBranch } from 'src/entities/Branch/model';
 import { CreateBranchButton } from 'src/features/Branch/CreateBranch';
 import { DeleteBranchButton } from 'src/features/Branch/DeleteBranch';
 import { BranchPrivacyManager } from 'src/features/Branch/BranchPrivacy';
@@ -76,6 +90,7 @@ import { EditableIndividualCard } from 'src/shared/ui/EditableIndividualCard';
 import { BankDetailsCard } from 'src/widgets/BankDetailsCard';
 import { useSystemStore } from 'src/entities/System/model';
 import { useHeaderActions } from 'src/shared/hooks';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { t } from 'src/shared/i18n';
 import { BranchContract, SovietContract } from 'cooptypes';
 import { useLiveReload, liveTable } from 'src/shared/lib/realtime';
@@ -84,9 +99,40 @@ const { info } = useSystemStore();
 const branchStore = useBranchStore();
 const { registerAction } = useHeaderActions();
 
-branchStore.loadBranches({
-  coopname: info.coopname,
-});
+const loading = ref(true);
+const firstLoad = useFirstLoad(loading);
+const selectedBraname = ref<string | null>(null);
+
+const branches = computed<IBranch[]>(() => branchStore.branches || []);
+const selectedBranch = computed<IBranch | null>(
+  () => branches.value.find((item) => item.braname === selectedBraname.value) ?? null,
+);
+
+const columns: BaseTableColumn<IBranch>[] = [
+  { key: 'short_name', label: t('cooperative.memberBranchListPage.column.name'), sortable: true },
+  { key: 'trustee', label: t('cooperative.memberBranchListPage.column.trustee') },
+  { key: 'phone', label: t('cooperative.memberBranchListPage.column.phone'), width: '180px', nowrap: true },
+  { key: 'access', label: t('cooperative.memberBranchListPage.column.access'), width: '130px', nowrap: true },
+];
+
+function openDetails(row: IBranch): void {
+  selectedBraname.value = row.braname;
+}
+
+function onDrawerVisibleChange(visible: boolean): void {
+  if (!visible) selectedBraname.value = null;
+}
+
+async function loadBranches(silent = false): Promise<void> {
+  if (!silent) loading.value = true;
+  try {
+    await branchStore.loadBranches({ coopname: info.coopname });
+  } catch (e) {
+    console.warn('[branches] перечитывание не удалось', e);
+  } finally {
+    loading.value = false;
+  }
+}
 
 // Участки и прикрепление пайщиков к ним (participant.braname) приходят по
 // ленте изменений — список перечитывается сам.
@@ -95,26 +141,8 @@ useLiveReload(
     liveTable(BranchContract, BranchContract.Tables.Branches),
     liveTable(SovietContract, SovietContract.Tables.Participants),
   ],
-  () => branchStore.loadBranches({ coopname: info.coopname }).catch((e) => console.warn('[branches] фоновое перечитывание не удалось', e)),
+  () => loadBranches(true),
 );
-
-const onLoading = ref(false);
-
-const branches = computed(() => branchStore.branches);
-
-const columns = [
-  { name: 'short_name', label: t('cooperative.memberBranchListPage.column.name'), align: 'left', field: 'short_name', sortable: true },
-  { name: 'trustee', label: t('cooperative.memberBranchListPage.column.trustee'), align: 'left', field: 'trustee', sortable: true },
-] as any;
-
-const rowKey = 'braname';
-
-const { expanded, toggleExpand } = useEditableTableRows({
-  rows: branches,
-  rowKey,
-});
-
-const pagination = ref({ rowsPerPage: 0 });
 
 onMounted(() => {
   registerAction({
@@ -122,6 +150,7 @@ onMounted(() => {
     component: CreateBranchButton,
     order: 1,
   });
+  void loadBranches();
 });
 </script>
 
@@ -130,61 +159,59 @@ onMounted(() => {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
-  padding: var(--p-6, 24px);
+  gap: var(--p-4);
+  padding: var(--p-6);
+
   @media (max-width: 768px) {
-    padding: var(--p-4, 16px);
+    padding: var(--p-4);
   }
 }
 
-.table-head {
+.branch-cell__name {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.branch-cell__code {
+  margin-top: 2px;
+}
+
+.branch-drawer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px 2px 10px;
+  gap: var(--p-5);
 }
 
-.banner-title {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.banner-meta {
-  line-height: 1.4;
-}
-
-.transparent-table :deep(.q-table__container) {
-  background: transparent;
-  box-shadow: none;
-}
-
-.transparent-table :deep(.q-table__top) {
-  padding: 0 4px 8px;
-}
-
-.transparent-table :deep(th) {
-  font-weight: 600;
-}
-
-.table-top {
+.branch-drawer__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: var(--p-3);
 }
 
-.table-note {
-  font-size: 13px;
+.branch-drawer__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
+  padding-top: var(--p-4);
+  border-top: 1px solid var(--p-line);
 }
 
-@media (max-width: 768px) {
-  .table-head {
-    align-items: flex-start;
-  }
+.branch-drawer__section-title {
+  font-size: var(--p-fs-body-sm);
+  font-weight: 600;
+  color: var(--p-ink);
+}
 
-  .table-top {
-    align-items: flex-start;
-  }
+.branch-drawer__hint {
+  margin: 0;
+  font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body);
+  color: var(--p-ink-2);
+}
+
+.branch-drawer__footer {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
 }
 </style>

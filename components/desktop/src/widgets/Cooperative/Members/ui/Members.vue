@@ -1,167 +1,141 @@
 <template lang="pug">
-div
-  div(v-if='members')
-    q-card(v-if='members.length > 0', flat)
-      q-table.full-height(
-        ref='tableRef',
-        flat,
-        bordered,
-        :rows='members',
-        :columns='columns',
-        :table-colspan='9',
-        row-key='username',
-        :pagination='pagination',
-        virtual-scroll,
-        :virtual-scroll-item-size='48',
-        :rows-per-page-options='[10]'
-      )
+BaseTable(
+  v-if='firstLoad || members.length'
+  :columns='columns'
+  :rows='members'
+  row-key='username'
+  :loading='firstLoad'
+  min-width='600px'
+)
+  template(#cell-member='{ row }')
+    IdentityCell(
+      :account-name='row.username'
+      :full-name='memberFullName(row)'
+    )
+  template(#cell-position='{ row }')
+    BaseBadge(:variant='row.is_chairman ? "info" : "neutral"')
+      | {{ row.is_chairman ? $t('cooperative.members.chairmanBadge') : $t('cooperative.members.memberBadge') }}
+  template(#cell-actions='{ row }')
+    BaseButton(
+      variant='danger'
+      size='sm'
+      :loading='Boolean(loadingMembers[row.username])'
+      @click='removeMember(row)'
+    ) {{ $t('cooperative.members.removeLabel') }}
 
-        template(#header='props')
-          q-tr(:props='props')
-            q-th(v-for='col in props.cols', :key='col.name', :props='props') {{ col.label }}
-
-            q-th(auto-width)
-
-        template(#body='props')
-          q-tr(:key='`m_${props.row.username}`', :props='props')
-            q-td
-              q-badge(v-if='props.row.is_chairman') {{ $t('cooperative.members.chairmanBadge') }}
-              q-badge(v-else) {{ $t('cooperative.members.memberBadge') }}
-
-            q-td {{ props.row.username }}
-            q-td {{ props.row.last_name }}
-            q-td {{ props.row.first_name }}
-            q-td {{ props.row.middle_name }}
-
-
-            q-td(auto-width)
-              q-btn(
-                size='sm',
-                color='red',
-                dense,
-                @click='removeMember(props.row.username)',
-                :loading='loadingMembers[props.row.username]'
-              ) {{ $t('cooperative.members.removeLabel') }}
-
+EmptyState(
+  v-else
+  :title='$t("cooperative.members.emptyTitle")'
+  :body='$t("cooperative.members.emptyBody")'
+)
+  template(#icon)
+    q-icon(name='groups' size='44px')
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { BaseBadge, BaseButton, BaseTable, EmptyState, type BaseTableColumn } from '@coopenomics/ui-kit';
+import { IdentityCell } from 'src/shared/ui/domain';
 import { SuccessAlert, FailAlert } from 'src/shared/api';
 import { useSessionStore } from 'src/entities/Session';
-import {
-  useUpdateBoard,
-} from 'src/features/Cooperative/UpdateBoard';
+import { useUpdateBoard } from 'src/features/Cooperative/UpdateBoard';
 import { useSystemStore } from 'src/entities/System/model';
+import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { t } from 'src/shared/i18n';
-const { info } = useSystemStore();
 
+interface BoardMemberRow {
+  username: string;
+  is_chairman: boolean;
+  last_name?: string;
+  first_name?: string;
+  middle_name?: string;
+}
 
 const systemStore = useSystemStore();
+const { confirm } = useConfirm();
 
-const members = computed(() => systemStore.info.board_members || []);
-
-const loadMembers = async () => {
-  await systemStore.loadSystemInfo();
-};
-
+const loading = ref(true);
+const firstLoad = useFirstLoad(loading);
 const loadingMembers = ref<Record<string, boolean>>({});
 
-// realtime: нет источника в виджете — состав совета приходит в сведениях о кооперативе, они живут по ленте для всего приложения (registerSystemInfoLive, soviet::boards).
-loadMembers();
+const members = computed<BoardMemberRow[]>(() => (systemStore.info.board_members || []) as BoardMemberRow[]);
 
-const removeMember = async (username: string) => {
-  let members_for_send = members.value.map(
-    (el: {
-      username: any;
-      is_chairman: any;
-    }) => {
-      return {
-        username: el.username,
-        position_title: el.is_chairman ? t('cooperative.members.chairmanBadge') : t('cooperative.members.memberBadge'),
-        position: el.is_chairman ? 'chairman' : 'member',
-        is_voting: true,
-      };
-    },
-  );
+const columns: BaseTableColumn<BoardMemberRow>[] = [
+  { key: 'member', label: t('cooperative.members.column.member') },
+  { key: 'position', label: t('cooperative.members.column.position'), width: '210px', nowrap: true },
+  { key: 'actions', label: t('cooperative.members.column.actions'), width: '130px', align: 'right', nowrap: true },
+];
 
-  members_for_send = members_for_send.filter(
-    (el: { username: string }) => el.username != username,
-  );
-  loadingMembers.value[username] = true;
+function memberFullName(row: BoardMemberRow): string | null {
+  const full = [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(' ').trim();
+  return full || null;
+}
 
+const loadMembers = async () => {
   try {
-    await updateBoard(members_for_send, username);
-  } catch {}
-  loadingMembers.value[username] = false;
+    await systemStore.loadSystemInfo();
+  } finally {
+    loading.value = false;
+  }
 };
 
-const updateBoard = async (new_members: any, removedUsername: string) => {
+// realtime: нет источника в виджете — состав совета приходит в сведениях о кооперативе, они живут по ленте для всего приложения (registerSystemInfoLive, soviet::boards).
+onMounted(() => {
+  void loadMembers();
+});
+
+const removeMember = async (member: BoardMemberRow) => {
+  const displayName = memberFullName(member) || member.username;
+  const approved = await confirm({
+    title: t('cooperative.members.removeConfirmTitle'),
+    message: t('cooperative.members.removeConfirmMessage', { name: displayName }),
+    confirmLabel: t('cooperative.members.removeLabel'),
+    danger: true,
+  });
+  if (!approved) return;
+
+  const membersForSend = members.value
+    .filter((el) => el.username !== member.username)
+    .map((el) => ({
+      username: el.username,
+      position_title: el.is_chairman ? t('cooperative.members.chairmanBadge') : t('cooperative.members.memberBadge'),
+      position: el.is_chairman ? 'chairman' : 'member',
+      is_voting: true,
+    }));
+
+  loadingMembers.value[member.username] = true;
+  try {
+    await updateBoard(membersForSend, member.username);
+  } catch {
+    // ошибка уже показана через FailAlert
+  } finally {
+    loadingMembers.value[member.username] = false;
+  }
+};
+
+const updateBoard = async (newMembers: any, removedUsername: string) => {
   try {
     const coop = useUpdateBoard();
 
     await coop.updateBoard({
-      coopname: info.coopname,
+      coopname: systemStore.info.coopname,
       username: useSessionStore().username,
       board_id: 0,
-      members: new_members,
+      members: newMembers,
       name: t('cooperative.members.boardName'),
       description: t('cooperative.members.boardDescription'),
     });
 
-    // Удаляем участника из стора сразу после успешного обновления
     if (systemStore.info.board_members) {
       systemStore.info.board_members = systemStore.info.board_members.filter(
-        (member: any) => member.username !== removedUsername
+        (item: any) => item.username !== removedUsername,
       );
     }
 
     SuccessAlert(t('cooperative.members.removeSuccess'));
   } catch (e: any) {
     FailAlert(e);
-    // При ошибке перезагружаем данные
     await systemStore.loadSystemInfo();
   }
 };
-
-const columns = [
-  {
-    name: 'position',
-    align: 'left',
-    label: t('cooperative.members.column.position'),
-    field: 'is_chairman',
-    sortable: true,
-  },
-  {
-    name: 'username',
-    align: 'left',
-    label: t('cooperative.members.column.username'),
-    field: 'username',
-    sortable: true,
-  },
-  {
-    name: 'last_name',
-    align: 'left',
-    label: t('cooperative.members.column.lastName'),
-    field: 'last_name',
-    sortable: true,
-  },
-  {
-    name: 'first_name',
-    align: 'left',
-    label: t('cooperative.members.column.firstName'),
-    field: 'first_name',
-    sortable: true,
-  },
-  {
-    name: 'middle_name',
-    align: 'left',
-    label: t('cooperative.members.column.middleName'),
-    field: 'middle_name',
-    sortable: true,
-  }
-] as any;
-
-const tableRef = ref(null);
-const pagination = ref({ rowsPerPage: 10 });
 </script>

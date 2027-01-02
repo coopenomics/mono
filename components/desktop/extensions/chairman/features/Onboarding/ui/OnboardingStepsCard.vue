@@ -20,7 +20,7 @@
 //- Чек-лист запуска кооператива: подсказка → карточка шагов с прогрессом.
 .onboarding(v-else)
   PageHint(storage-key="chairman:onboarding:banner-dismissed")
-    | {{ $t('chairman.onboardingStepsCard.intro') }}
+    | {{ requiresVoskhodMembership ? $t('chairman.onboardingStepsCard.intro') : $t('chairman.onboardingStepsCard.introStandalone') }}
 
   BaseCard.onboarding-card
     template(#head)
@@ -29,7 +29,11 @@
         .onboarding-card__progress-meta
           | {{ $t('chairman.onboardingStepsCard.progressLabel', { done: doneStepsCount, total: steps.length }) }}
     template(#actions)
-      BaseBadge(variant="warn")
+      BaseBadge(v-if="allAgendaDone" variant="pos")
+        span.onboarding-badge
+          q-icon(name="check_circle" size="14px")
+          span {{ $t('chairman.onboardingStepsCard.readyToCompleteLabel') }}
+      BaseBadge(v-else-if="requiresVoskhodMembership" variant="warn")
         span.onboarding-badge
           q-icon(name="schedule" size="14px")
           span {{ countdownLabel ? $t('chairman.onboardingStepsCard.deadlineLabel', { countdown: countdownLabel }) : $t('chairman.onboardingStepsCard.deadlinePendingLabel') }}
@@ -149,11 +153,13 @@ import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
 import { BaseBadge, BaseButton, BaseCard, BaseDialog, PageHint } from '@coopenomics/ui-kit';
 import { useRouter } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
+import { areOnboardingAgendaStepsDone } from 'app/extensions/chairman/shared/lib';
 import { useOnboardingFlow } from '../model';
 import { t } from '../../../i18n';
 
 const {
   steps,
+  requiresVoskhodMembership,
   countdownLabel,
   isOnboardingCompleted,
   loadingAction,
@@ -169,6 +175,7 @@ const {
 
 const importDialog = ref(false);
 
+const allAgendaDone = computed(() => areOnboardingAgendaStepsDone(steps.value));
 const doneStepsCount = computed(() => steps.value.filter((step) => step.done).length);
 const progressPercent = computed(() => {
   if (!steps.value.length) return 0;
@@ -198,12 +205,6 @@ const isPrevStarted = (index: number) => {
   const prev = steps.value[index - 1];
   if (!prev) return true;
 
-  // Шаг импорта открывается, когда 6-й шаг (вступление в ПК «Восход») начат.
-  if (steps.value[index]?.type === 'import') {
-    const voskhodStep = steps.value[5];
-    return voskhodStep?.done || voskhodStep?.pending;
-  }
-
   return prev.done || prev.pending;
 };
 
@@ -218,10 +219,9 @@ const isActionDisabled = (index: number) => {
   const step = steps.value[index];
   if (!step || step.done || step.pending) return false;
 
-  // Импорт и завершение — когда все решения совета приняты.
+  // Импорт и завершение — когда приняты все обязательные решения совета.
   if (step.type === 'import') {
-    const agendaSteps = steps.value.slice(0, 6);
-    return !agendaSteps.every((item) => item.done);
+    return !allAgendaDone.value;
   }
 
   return false;

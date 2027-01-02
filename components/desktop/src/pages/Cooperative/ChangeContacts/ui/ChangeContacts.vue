@@ -22,14 +22,14 @@
       )
 
     .action-row
-      BaseButton(variant='primary' @click='update')
+      BaseButton(variant='primary' :loading='saving' :disabled='!isDirty' @click='update')
         template(#icon-left)
-          q-icon(name='save', size='18px')
+          q-icon(name='save', size='16px')
         | {{ $t('cooperative.changeContacts.submitLabel') }}
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RegistratorContract } from 'cooptypes';
 import { BaseButton, BaseCard, BaseInput, PageHint } from '@coopenomics/ui-kit';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
@@ -43,6 +43,13 @@ const { info } = useSystemStore();
 const coop = useCooperativeStore();
 const phone = ref<string>('');
 const email = ref<string>('');
+const originalPhone = ref<string>('');
+const originalEmail = ref<string>('');
+const saving = ref(false);
+
+const isDirty = computed(
+  () => phone.value !== originalPhone.value || email.value !== originalEmail.value,
+);
 
 watch(
   () => info.contacts,
@@ -50,6 +57,8 @@ watch(
     if (newValue) {
       phone.value = newValue.phone;
       email.value = newValue.email;
+      originalPhone.value = newValue.phone;
+      originalEmail.value = newValue.email;
     }
   },
   { immediate: true },
@@ -62,17 +71,23 @@ coop.loadPublicCooperativeData(info.coopname);
 useLiveReload([liveTable(RegistratorContract, RegistratorContract.Tables.Cooperatives)], () => coop.loadPublicCooperativeData(info.coopname));
 
 const update = async () => {
+  if (!isDirty.value || saving.value) return;
   const { updateMeta } = useUpdateMeta();
 
+  saving.value = true;
   try {
     await updateMeta(info.coopname, {
       phone: phone.value || '',
       email: email.value || '',
     });
+    originalPhone.value = phone.value;
+    originalEmail.value = email.value;
 
     SuccessAlert(t('cooperative.changeContacts.updateSuccess'));
   } catch (e: any) {
     FailAlert(t('cooperative.changeContacts.updateError', { message: e.message }));
+  } finally {
+    saving.value = false;
   }
 };
 </script>

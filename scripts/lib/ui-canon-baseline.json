@@ -99,9 +99,6 @@
   "components/desktop/src/css/quasar.variables.scss": {
     "hardcoded-hex": 5
   },
-  "components/desktop/src/features/Branch/DeleteBranch/ui/DeleteBranchButton.vue": {
-    "raw-quasar": 1
-  },
   "components/desktop/src/features/CooperativeOnboarding/ui/CooperativeOnboardingSteps.vue": {
     "raw-quasar": 2
   },
@@ -142,13 +139,6 @@
   "components/desktop/src/features/User/ShowCertificate/ui/CertificateQr/CertificateQr.vue": {
     "hardcoded-hex": 1
   },
-  "components/desktop/src/pages/Cooperative/MemberBranchList/ui/MemberBranchListPage.vue": {
-    "raw-quasar": 2,
-    "fontawesome": 2
-  },
-  "components/desktop/src/pages/Cooperative/MembersPage/MembersPage.vue": {
-    "fontawesome": 2
-  },
   "components/desktop/src/pages/Cooperative/Personnel/ui/PersonnelPage.vue": {
     "raw-quasar": 1
   },
@@ -182,14 +172,8 @@
   "components/desktop/src/shared/ui/domain/VerticalStepper/VerticalStepper.vue": {
     "hardcoded-hex": 1
   },
-  "components/desktop/src/widgets/BankDetailsCard/ui/BankDetailsCard.vue": {
-    "raw-quasar": 5
-  },
   "components/desktop/src/widgets/Cooperative/Documents/ListOfDocuments/ui/DocumentsTable.vue": {
     "raw-quasar": 1
-  },
-  "components/desktop/src/widgets/Cooperative/Members/ui/Members.vue": {
-    "raw-quasar": 5
   },
   "components/desktop/src/widgets/Cooperative/Participants/ExitCard/ui/ExitCard.vue": {
     "raw-quasar": 2

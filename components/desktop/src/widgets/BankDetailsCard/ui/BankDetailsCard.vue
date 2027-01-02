@@ -1,53 +1,44 @@
 <template lang="pug">
-q-form(ref="form")
-  q-input(
-    dense
+BaseForm(ref="form")
+  BaseInput(
     v-model="data.data.bank_name"
-    standout="bg-teal text-white"
     :label="$t('bankDetailsCard.bankDetailsCard.bankNameLabel')"
     :placeholder="$t('bankDetailsCard.bankDetailsCard.bankNamePlaceholder')"
-    :rules="[val => notEmpty(val)]"
+    :error="errors.bank_name"
     autocomplete="off"
   )
-  q-input(
-    dense
+  BaseInput(
     v-model="data.data.details.corr"
-    standout="bg-teal text-white"
     mask="####################"
     :label="$t('bankDetailsCard.bankDetailsCard.corrAccountLabel')"
     :placeholder="$t('bankDetailsCard.bankDetailsCard.placeholder20Digits')"
-    :rules="[val => notEmpty(val), val => val.length === 20 || $t('bankDetailsCard.bankDetailsCard.corrAccountLengthError')]"
+    :error="errors.corr"
+    mono
     autocomplete="off"
   )
-  q-input(
-    dense
+  BaseInput(
     v-model="data.data.details.bik"
-    standout="bg-teal text-white"
     mask="#########"
     :label="$t('bankDetailsCard.bankDetailsCard.bikLabel')"
     :placeholder="$t('bankDetailsCard.bankDetailsCard.placeholder9Digits')"
-    :rules="[val => notEmpty(val), val => val.length === 9 || $t('bankDetailsCard.bankDetailsCard.bikLengthError')]"
+    :error="errors.bik"
+    mono
     autocomplete="off"
   )
-  q-input(
-    dense
+  BaseInput(
     v-model="data.data.account_number"
-    standout="bg-teal text-white"
     mask="####################"
     :label="$t('bankDetailsCard.bankDetailsCard.accountNumberLabel')"
     :placeholder="$t('bankDetailsCard.bankDetailsCard.placeholder20Digits')"
-    :rules="[val => notEmpty(val), val => val.length === 20 || $t('bankDetailsCard.bankDetailsCard.accountNumberLengthError')]"
+    :error="errors.account_number"
+    mono
     autocomplete="off"
   )
-  q-select(
-    dense
+  BaseSelect(
     v-model="data.data.currency"
     :label="$t('bankDetailsCard.bankDetailsCard.currencyLabel')"
-    standout="bg-teal text-white"
-    :options="[{ label: 'RUB', value: 'RUB' }]"
-    emit-value
-    :rules="[val => notEmpty(val)]"
-    map-options
+    :options="currencyOptions"
+    :error="errors.currency"
   )
 
   EditableActions(
@@ -56,42 +47,66 @@ q-form(ref="form")
     @save="saveChanges"
     @cancel="cancelChanges"
   )
-  </template>
+</template>
 
-  <script lang="ts" setup>
-import { ref } from 'vue';
+<script lang="ts" setup>
+import { computed, ref } from 'vue';
+import { BaseForm, BaseInput, BaseSelect } from '@coopenomics/ui-kit';
 import { useEditableData } from 'src/shared/lib/composables/useEditableData';
 import type { Zeus } from '@coopenomics/sdk';
 import { EditableActions } from 'src/shared/ui/EditableActions';
-import { notEmpty } from 'src/shared/lib/utils';
+import { notEmpty, runFieldRules } from 'src/shared/lib/utils';
 import { useUpdateBranchBankAccount } from 'src/features/PaymentMethod/UpdateBankAccount/model';
 import { FailAlert } from 'src/shared/api';
+import { t } from 'src/shared/i18n';
 
 const props = defineProps({
   bankDetails: {
     type: Object as () => Zeus.ModelTypes['BankPaymentMethod'],
-    required: true
-  }
+    required: true,
+  },
 });
 
-// Ссылка на форму
+const currencyOptions = [{ label: 'RUB', value: 'RUB' }];
 const form = ref();
 
-// Обработка сохранения
-const handleSave = async (data: Zeus.ModelTypes['BankPaymentMethod']) => {
+const handleSave = async (payload: Zeus.ModelTypes['BankPaymentMethod']) => {
   try {
     const { updateBankAccount } = useUpdateBranchBankAccount();
-    await updateBankAccount(data);
-  } catch(e){
-    FailAlert(e)
+    await updateBankAccount(payload);
+  } catch (e) {
+    FailAlert(e);
   }
 };
 
-// Используем composable функцию
 const { editableData: data, isEditing, isDisabled, saveChanges, cancelChanges } = useEditableData(
   props.bankDetails,
   handleSave,
-  form // Передаем ссылку на форму
+  form,
+  validateBankDetails,
 );
-</script>
 
+const errors = computed(() => {
+  const details = data.value?.data;
+  return {
+    bank_name: runFieldRules(details?.bank_name, [notEmpty]),
+    corr: runFieldRules(details?.details?.corr, [
+      notEmpty,
+      (val: string) => val.length === 20 || t('bankDetailsCard.bankDetailsCard.corrAccountLengthError'),
+    ]),
+    bik: runFieldRules(details?.details?.bik, [
+      notEmpty,
+      (val: string) => val.length === 9 || t('bankDetailsCard.bankDetailsCard.bikLengthError'),
+    ]),
+    account_number: runFieldRules(details?.account_number, [
+      notEmpty,
+      (val: string) => val.length === 20 || t('bankDetailsCard.bankDetailsCard.accountNumberLengthError'),
+    ]),
+    currency: runFieldRules(details?.currency, [notEmpty]),
+  };
+});
+
+function validateBankDetails(): boolean {
+  return !Object.values(errors.value).some(Boolean);
+}
+</script>
