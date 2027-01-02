@@ -95,25 +95,21 @@
     @update:model-value='(open) => { if (!open) selectedHash = null }'
   )
     template(v-if='selectedPayment')
-      BaseCard(variant='flat')
-        .ndfl-drawer__hero
-          .ndfl-drawer__hero-info
-            BaseBadge(:variant='statusVariant(selectedPayment.status)') {{ statusLabel(selectedPayment.status) }}
-            .ndfl-drawer__hero-meta
-              span {{ $t('reports.ndflPage.column.sentAt') }}: {{ formatDateTime(selectedPayment.created_at) }}
-              template(v-if='selectedPayment.completed_at')
-                span ·
-                span {{ $t('reports.ndflPage.column.paidAt') }}: {{ formatDateTime(selectedPayment.completed_at) }}
-          .ndfl-drawer__hero-money
-            .ndfl-drawer__eyebrow {{ $t('reports.ndflPage.column.amount') }}
-            .ndfl-drawer__amount {{ formatAmount(selectedPayment.amount) }}
+      .ndfl-drawer__hero
+        .ndfl-drawer__hero-info
+          BaseBadge(:variant='statusVariant(selectedPayment.status)') {{ statusLabel(selectedPayment.status) }}
+          .ndfl-drawer__hero-meta
+            span {{ $t('reports.ndflPage.column.sentAt') }}: {{ formatDateTime(selectedPayment.created_at) }}
+            template(v-if='selectedPayment.completed_at')
+              span ·
+              span {{ $t('reports.ndflPage.column.paidAt') }}: {{ formatDateTime(selectedPayment.completed_at) }}
+        .ndfl-drawer__hero-money
+          .ndfl-drawer__amount {{ formatAmount(selectedPayment.amount) }}
+          .ndfl-drawer__caption {{ $t('reports.ndflPage.column.amount') }}
 
-      .banner.banner--neg.q-mt-md(v-if='selectedPayment.message')
-        .banner__icon
-          q-icon(name='block', size='sm')
-        .banner__body
-          .t-sm.t-muted {{ $t('reports.ndflPage.cashierFailedLabel') }}
-          div {{ selectedPayment.message }}
+      BaseBanner.q-mt-md(v-if='selectedPayment.message' variant='neg')
+        .t-sm.t-muted {{ $t('reports.ndflPage.cashierFailedLabel') }}
+        div {{ selectedPayment.message }}
 
       section.ndfl-drawer__section
         DataRow(
@@ -173,7 +169,7 @@ import { NDFL_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live';
 import { useReportsRights } from 'app/extensions/reports/shared/lib/rights';
 import { uiLocale } from 'src/shared/i18n';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseBadge, BaseButton, BaseCard, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseBanner, BaseButton, BaseDialog, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { AmountInput, DataRow, DetailsDrawer, PageHint, WalletCard } from 'src/shared/ui/domain';
 import { useFirstLoad } from 'src/shared/lib/composables';
@@ -429,10 +425,10 @@ useLiveReload(NDFL_LIVE_TABLES, () => Promise.all([loadState(), loadPayments(1)]
   flex: none;
 }
 
-.ndfl-drawer__eyebrow {
-  font-size: var(--p-fs-eyebrow);
+.ndfl-drawer__caption {
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
 
 .ndfl-drawer__amount {
@@ -452,79 +448,10 @@ useLiveReload(NDFL_LIVE_TABLES, () => Promise.all([loadState(), loadPayments(1)]
   gap: var(--p-2);
 }
 
-.ndfl-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--p-4);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
-  background: var(--p-surface);
-  padding: var(--p-5) var(--p-6);
-}
-
-.ndfl-card__label {
-  color: var(--p-ink-2);
-  font-size: var(--p-fs-body-sm, 13px);
-  margin-bottom: var(--p-1);
-}
-
-.ndfl-card__caption {
-  margin-top: var(--p-1);
-  color: var(--p-ink-3);
-  font-size: var(--p-fs-body-sm, 13px);
-  line-height: var(--p-lh-body-sm, 1.5);
-}
-
-.ndfl-card__value {
-  display: flex;
-  align-items: baseline;
-  gap: var(--p-1);
-  color: var(--p-ink);
-}
-
-.ndfl-card__amount {
-  font-size: var(--p-fs-h1, 24px);
-  line-height: var(--p-lh-h1, 1.2);
-  letter-spacing: var(--p-ls-h1, -0.018em);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-}
-
-.ndfl-card__action {
-  flex-shrink: 0;
-}
-
 .ndfl-page__dialog-hint {
   margin: 0;
   color: var(--p-ink-2);
   font-size: var(--p-fs-body-sm, 13px);
   line-height: var(--p-lh-body-sm, 1.5);
-}
-
-.ndfl-details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-3);
-  padding: var(--p-3) 0;
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-/* Глобальный канон форсит .table{min-width:0!important} — без !important
-   колонки схлопываются уже контента и текст рвётся посимвольно в столбик. */
-.table {
-  table-layout: fixed !important;
-  min-width: 900px !important;
-}
-
-@media (max-width: 599px) {
-  .ndfl-card {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 </style>

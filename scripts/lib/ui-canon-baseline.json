@@ -32,10 +32,6 @@
   "components/desktop/extensions/reports/pages/DocumentsPage/ui/ReportEditorDialog.vue": {
     "raw-rgba": 2
   },
-  "components/desktop/extensions/reports/pages/WalletsPage/ui/WalletTransferDialog.vue": {
-    "raw-quasar": 4,
-    "fontawesome": 2
-  },
   "components/desktop/extensions/reports/widgets/report-forms/BalanceRowEditor.vue": {
     "raw-quasar": 3,
     "hardcoded-hex": 3

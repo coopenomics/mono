@@ -62,6 +62,15 @@
       span.processes-page__amount(:class='{ "processes-page__amount--empty": !row.amount }')
         | {{ formatProcessAmount(row.amount) }}
 
+    template(v-if='total > PAGE_SIZE' #footer)
+      TablePager(
+        :page='page'
+        :rows-per-page='PAGE_SIZE'
+        :rows-number='total'
+        :label='$t("reports.processesPage.pagerLabel")'
+        @update:page='onPageChange'
+      )
+
   EmptyState(
     v-else
     :title='$t("reports.processesPage.emptyLabel")'
@@ -72,15 +81,6 @@
     template(#action v-if='hasAnyFilter')
       BaseButton(variant='secondary' size='sm' @click='resetFilters')
         | {{ $t('reports.processesPage.resetLabel') }}
-
-  TablePager(
-    v-if='total > PAGE_SIZE'
-    :page='page'
-    :rows-per-page='PAGE_SIZE'
-    :rows-number='total'
-    :label='$t("reports.processesPage.pagerLabel")'
-    @update:page='onPageChange'
-  )
 
   //- Процесс в правой панели (?process=<хэш>): ссылку с открытым процессом
   //- можно переслать, «назад» закрывает панель. В шапке панели — копирование
@@ -213,7 +213,7 @@ const hasAnyFilter = computed(
 const columns: BaseTableColumn<IProcessSummary>[] = [
   { key: 'firstSeenAt', label: t('reports.processesPage.column.createdAt'), width: '165px', nowrap: true },
   { key: 'processType', label: t('reports.processesPage.column.processType') },
-  { key: 'username', label: t('reports.processesPage.column.participant'), width: '240px' },
+  { key: 'username', label: t('reports.processesPage.column.participant'), width: '270px' },
   { key: 'amount', label: t('reports.processesPage.column.amount'), align: 'right', numeric: true, nowrap: true, width: '160px' },
 ]
 

@@ -130,6 +130,15 @@
       span.postings-page__amount(:class='{ "postings-page__amount--empty": !row.quantity }')
         | {{ formatAmount(row.quantity) }}
 
+    template(v-if='total > PAGE_SIZE' #footer)
+      TablePager(
+        :page='page'
+        :rows-per-page='PAGE_SIZE'
+        :rows-number='total'
+        :label='$t("reports.postingsPage.pagerLabel")'
+        @update:page='onPageChange'
+      )
+
   EmptyState(
     v-else
     :title='$t("reports.postingsPage.emptyLabel")'
@@ -140,15 +149,6 @@
     template(#action v-if='hasAnyFilter')
       BaseButton(variant='secondary' size='sm' @click='resetFilters')
         | {{ $t('reports.postingsPage.resetLabel') }}
-
-  TablePager(
-    v-if='total > PAGE_SIZE'
-    :page='page'
-    :rows-per-page='PAGE_SIZE'
-    :rows-number='total'
-    :label='$t("reports.postingsPage.pagerLabel")'
-    @update:page='onPageChange'
-  )
 
   OperationDetailsDrawer(
     :coopname='info.coopname'
@@ -268,7 +268,7 @@ const columns: BaseTableColumn<ILedger2Posting>[] = [
   { key: 'operationCode', label: t('reports.postingsPage.column.operation') },
   { key: 'debit', label: t('reports.postingsPage.column.debit'), align: 'center', width: '76px', nowrap: true },
   { key: 'credit', label: t('reports.postingsPage.column.credit'), align: 'center', width: '76px', nowrap: true },
-  { key: 'username', label: t('reports.postingsPage.column.participant'), width: '230px' },
+  { key: 'username', label: t('reports.postingsPage.column.participant'), width: '270px' },
   { key: 'quantity', label: t('reports.postingsPage.column.amount'), align: 'right', numeric: true, nowrap: true, width: '145px' },
 ]
 
@@ -495,11 +495,7 @@ useLiveReload(LEDGER_LIVE_TABLES, load)
 .postings-page__filters {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3);
-  padding: var(--p-3);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
+  gap: var(--p-2);
 
   :deep(.q-field--with-bottom) {
     padding-bottom: 0;

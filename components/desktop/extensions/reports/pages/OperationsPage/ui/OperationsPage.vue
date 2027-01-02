@@ -130,6 +130,15 @@
       span.operations-page__amount(:class='{ "operations-page__amount--empty": !row.quantity }')
         | {{ formatAmount(row.quantity) }}
 
+    template(v-if='total > PAGE_SIZE' #footer)
+      TablePager(
+        :page='page'
+        :rows-per-page='PAGE_SIZE'
+        :rows-number='total'
+        :label='$t("reports.operationsPage.pagerLabel")'
+        @update:page='onPageChange'
+      )
+
   EmptyState(
     v-else
     :title='$t("reports.operationsPage.emptyLabel")'
@@ -140,15 +149,6 @@
     template(#action v-if='hasAnyFilter')
       BaseButton(variant='secondary' size='sm' @click='resetFilters')
         | {{ $t('reports.operationsPage.resetLabel') }}
-
-  TablePager(
-    v-if='total > PAGE_SIZE'
-    :page='page'
-    :rows-per-page='PAGE_SIZE'
-    :rows-number='total'
-    :label='$t("reports.operationsPage.pagerLabel")'
-    @update:page='onPageChange'
-  )
 
   OperationDetailsDrawer(
     :coopname='info.coopname'
@@ -260,7 +260,7 @@ const searchInput = ref('')
 const columns: BaseTableColumn<ILedger2Operation>[] = [
   { key: 'createdAt', label: t('reports.operationsPage.column.date'), width: '155px', nowrap: true },
   { key: 'actionName', label: t('reports.operationsPage.column.operation') },
-  { key: 'username', label: t('reports.operationsPage.column.participant'), width: '220px' },
+  { key: 'username', label: t('reports.operationsPage.column.participant'), width: '270px' },
   { key: 'quantity', label: t('reports.operationsPage.column.amount'), align: 'right', numeric: true, nowrap: true, width: '155px' },
 ]
 
@@ -511,11 +511,7 @@ useLiveReload(LEDGER_LIVE_TABLES, load)
 .operations-page__filters {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3);
-  padding: var(--p-3);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
+  gap: var(--p-2);
 
   :deep(.q-field--with-bottom) {
     padding-bottom: 0;

@@ -28,7 +28,7 @@
 
     template(#cell-available='{ row }')
       span.coop-wallets-page__amount(:class='{ "coop-wallets-page__amount--zero": isZeroAmount(row.available) }')
-        | {{ formatAsset2Digits(row.available) }}
+        | {{ isZeroAmount(row.available) ? '—' : formatAsset2Digits(row.available) }}
 
     template(#footer v-if='!firstLoad && wallets.length')
       .coop-wallets-page__footer
@@ -54,7 +54,7 @@
         | {{ $t('reports.coopWalletsPage.toOperationsLabel') }}
 
     template(v-if='selectedWallet')
-      BaseCard.coop-wallets-page__hero(variant='flat')
+      .coop-wallets-page__hero
         .coop-wallets-page__hero-row
           .coop-wallets-page__hero-info
             .coop-wallets-page__hero-account(v-if='selectedAccountCode')
@@ -67,8 +67,8 @@
               copyable
             )
           .coop-wallets-page__hero-money
-            .coop-wallets-page__eyebrow {{ $t('reports.coopWalletsPage.availableLabel') }}
             .coop-wallets-page__hero-sum {{ formatAsset2Digits(selectedWallet.available) }}
+            .coop-wallets-page__hero-caption {{ $t('reports.coopWalletsPage.availableLabel') }}
 
       section.coop-wallets-page__section
         h4.coop-wallets-page__section-title {{ $t('reports.coopWalletsPage.movementsTitle') }}
@@ -122,7 +122,7 @@ import { useSessionStore } from 'src/entities/Session/model'
 import type { ILedger2Wallet, ILedger2Operation } from 'src/entities/Ledger2'
 import { FailAlert } from 'src/shared/api'
 import { getWalletAccount, getWalletHumanName } from 'src/shared/lib/ledger2'
-import { BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import { BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit'
 import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { AccountIdCell, OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
@@ -409,10 +409,10 @@ useLiveReload(LEDGER_LIVE_TABLES, reloadWallets)
   flex: none;
 }
 
-.coop-wallets-page__eyebrow {
-  font-size: var(--p-fs-eyebrow);
+.coop-wallets-page__hero-caption {
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
 
 .coop-wallets-page__hero-sum {

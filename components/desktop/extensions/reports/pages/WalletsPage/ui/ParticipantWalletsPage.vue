@@ -75,7 +75,7 @@
         | {{ $t('reports.participantWalletsPage.toOperationsLabel') }}
 
     template(v-if='selectedParticipant')
-      BaseCard.participant-wallets-page__hero(variant='flat')
+      .participant-wallets-page__hero
         .participant-wallets-page__hero-row
           .participant-wallets-page__hero-info
             DataRow(
@@ -86,9 +86,9 @@
               copyable
             )
           .participant-wallets-page__hero-money
-            .participant-wallets-page__eyebrow {{ $t('reports.participantWalletsPage.totalBalanceLabel') }}
             .participant-wallets-page__hero-sum
               | {{ formatAsset2Digits(`${totalFor(selectedParticipant.username).available} RUB`) }}
+            .participant-wallets-page__hero-caption {{ $t('reports.participantWalletsPage.totalBalanceLabel') }}
 
       q-tabs.q-mt-md(v-model='drawerTab' dense align='left' no-caps)
         q-tab(name='programs' :label='$t("reports.participantWalletsPage.programsTab")')
@@ -145,7 +145,7 @@ import { formatAsset2Digits } from 'src/shared/lib/utils'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { loadDeskParticipants, useDeskRegistries, type IDeskParticipant } from 'app/extensions/reports/shared/lib/registries'
 import type { ILedger2Operation } from 'src/entities/Ledger2'
-import { BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import { BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit'
 import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { DataRow, DetailsDrawer, FilterBar } from 'src/shared/ui/domain'
 import { OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
@@ -243,7 +243,7 @@ function programColWidth(title: string): number {
 /** Минимальная ширина таблицы равна сумме всех колонок: при узком окне или увеличении масштаба включается горизонтальная прокрутка внутри таблицы. */
 const tableMinWidth = computed(() => {
   const progsWidth = data.value.programs.reduce((sum, p) => sum + programColWidth(p.title), 0)
-  return `${220 + progsWidth + 145}px`
+  return `${250 + progsWidth + 145}px`
 })
 
 const columns = computed<BaseTableColumn<IDeskParticipant>[]>(() => {
@@ -261,7 +261,7 @@ const columns = computed<BaseTableColumn<IDeskParticipant>[]>(() => {
     {
       key: 'name',
       label: i18nT('reports.participantWalletsPage.column.name'),
-      width: '220px',
+      width: '250px',
       field: (row) => row.name || row.username,
       sortable: true,
     },
@@ -463,10 +463,10 @@ useLiveReload(PARTICIPANT_WALLETS_LIVE_TABLES, reload)
   flex: none;
 }
 
-.participant-wallets-page__eyebrow {
-  font-size: var(--p-fs-eyebrow);
+.participant-wallets-page__hero-caption {
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
 
 .participant-wallets-page__hero-sum {

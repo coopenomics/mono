@@ -1,10 +1,10 @@
 <template lang="pug">
 span.t-faint(v-if='accountCode === null || accountCode === undefined') —
 span.account-id-cell(v-else)
-  span.account-id-cell__code {{ accountCode }}
+  span.account-id-cell__code {{ formattedCode }}
   span.account-id-cell__name(v-if='showName && accountName') {{ accountName }}
   q-tooltip(v-if='!showName && accountName' anchor='top middle' self='bottom middle')
-    | {{ accountCode }} · {{ accountName }}
+    | {{ formattedCode }} · {{ accountName }}
 </template>
 
 <script setup lang="ts">
@@ -18,6 +18,11 @@ const props = withDefaults(defineProps<{
   showName?: boolean
 }>(), {
   showName: false,
+})
+
+const formattedCode = computed(() => {
+  if (props.accountCode === null || props.accountCode === undefined) return ''
+  return String(props.accountCode).padStart(2, '0')
 })
 
 const accountName = computed(() => {
