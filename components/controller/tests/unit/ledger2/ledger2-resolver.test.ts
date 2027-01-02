@@ -21,11 +21,11 @@ describe('Ledger2Resolver — только свой кооператив', () =>
   it('чужой coopname отклоняется во всех запросах и мутации', async () => {
     const { resolver, service } = build();
     const alien = [
-      () => resolver.getLedger2Accounts('alienco'),
-      () => resolver.getLedger2Wallets('alienco'),
-      () => resolver.getLedger2History({ coopname: 'alienco' } as any),
-      () => resolver.getLedger2Postings({ coopname: 'alienco' } as any),
-      () => resolver.walmoveWallets({ coopname: 'alienco' } as any),
+      async () => resolver.getLedger2Accounts('alienco'),
+      async () => resolver.getLedger2Wallets('alienco'),
+      async () => resolver.getLedger2History({ coopname: 'alienco' } as any),
+      async () => resolver.getLedger2Postings({ coopname: 'alienco' } as any),
+      async () => resolver.walmoveWallets({ coopname: 'alienco' } as any),
     ];
 
     for (const call of alien) {
