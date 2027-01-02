@@ -1,11 +1,27 @@
 {
   "extensionStore": {
     "showcase": {
-      "loadFailed": "Приложения каталога не загружены"
+      "loadFailed": "Приложения каталога не загружены",
+      "searchPlaceholder": "Поиск приложений по названию или описанию",
+      "statusFilterLabel": "Состояние",
+      "statusInstalled": "Установленные",
+      "statusAvailable": "Доступные",
+      "statusDisabled": "Выключенные",
+      "emptyFilteredTitle": "Приложения не найдены",
+      "emptyFilteredBody": "Измените поисковый запрос или сбросьте фильтры.",
+      "resetFilters": "Сбросить фильтры"
     },
     "installed": {
       "emptyTitle": "Установленных приложений нет",
-      "emptyBody": "Откройте каталог и подключите приложение."
+      "emptyBody": "Откройте каталог и подключите приложение.",
+      "openCatalog": "Открыть каталог",
+      "searchPlaceholder": "Поиск среди установленных приложений",
+      "statusFilterLabel": "Состояние",
+      "statusEnabled": "Включены",
+      "statusDisabled": "Выключены",
+      "emptyFilteredTitle": "Приложения по фильтрам не найдены",
+      "emptyFilteredBody": "Измените параметры поиска или сбросьте фильтры.",
+      "resetFilters": "Сбросить фильтры"
     }
   }
 }

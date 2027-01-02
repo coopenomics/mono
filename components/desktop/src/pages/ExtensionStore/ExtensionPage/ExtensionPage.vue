@@ -237,6 +237,14 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
   display: flex;
   flex-direction: column;
   gap: var(--p-5, 20px);
+  padding-right: var(--p-6, 24px);
+  border-right: 1px solid var(--p-line);
+  @media (max-width: 900px) {
+    padding-right: 0;
+    padding-bottom: var(--p-5, 20px);
+    border-right: 0;
+    border-bottom: 1px solid var(--p-line);
+  }
 }
 
 .extension-page__logo {

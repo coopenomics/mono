@@ -162,9 +162,6 @@
   "components/desktop/src/widgets/Desktop/LeftDrawerMenu/LeftDrawerMenu.vue": {
     "tiny-text": 1
   },
-  "components/desktop/src/widgets/ExtensionCard/AppCard.vue": {
-    "raw-rgba": 1
-  },
   "components/desktop/src/widgets/Header/BackButton/BackButton.vue": {
     "raw-quasar": 1,
     "fontawesome": 2

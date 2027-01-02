@@ -2,14 +2,11 @@
 .extension-info
   .extension-info__head
     h2.extension-info__title {{ extension.title }}
-    span.badge.badge--pos(v-if='extension.is_installed && extension.enabled')
-      q-icon(name='check' size='14px')
+    BaseBadge(v-if='extension.is_installed && extension.enabled', variant='pos')
       | {{ $t('extensionInfo.extensionInfo.installedBadge') }}
-    span.badge.badge--warn(v-else-if='extension.is_installed && !extension.enabled')
-      q-icon(name='pause' size='14px')
+    BaseBadge(v-else-if='extension.is_installed && !extension.enabled', variant='warn')
       | {{ $t('extensionInfo.extensionInfo.disabledBadge') }}
-    span.badge.badge--warn(v-else-if='!extension.is_available')
-      q-icon(name='construction' size='14px')
+    BaseBadge(v-else-if='!extension.is_available', variant='neutral')
       | {{ $t('extensionInfo.extensionInfo.inDevelopmentBadge') }}
 
   AppReadme(:source='String(extension.readme ?? "")', drop-title)
@@ -18,6 +15,7 @@
 <script lang="ts" setup>
 import type { IExtension } from 'src/entities/Extension/model/types';
 import { AppReadme } from 'src/shared/ui/AppReadme';
+import { BaseBadge } from '@coopenomics/ui-kit';
 
 interface Props {
   extension: IExtension;
@@ -44,5 +42,4 @@ defineProps<Props>();
   letter-spacing: var(--p-ls-h1, -0.01em);
   color: var(--p-ink);
 }
-
 </style>

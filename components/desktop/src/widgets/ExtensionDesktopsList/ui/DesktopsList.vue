@@ -6,64 +6,72 @@
       v-for='(desktop, index) in desktops',
       :key='desktop.name || index'
     )
-      q-avatar.desktops-list__ico(size='32px')
+      span.desktops-list__ico
         q-icon(:name='desktop.icon || "desktop_windows"', size='16px')
       span.desktops-list__label {{ desktop.title || $t('extensionDesktopsList.desktopsList.untitledFallback') }}
 </template>
 
 <script setup lang="ts">
-import type { IDesktopConfig } from 'src/entities/Desktop/model/types'
+import type { IDesktopConfig } from 'src/entities/Desktop/model/types';
 
 interface Props {
-  desktops?: IDesktopConfig[] | null
+  desktops?: IDesktopConfig[] | null;
 }
 
-defineProps<Props>()
+defineProps<Props>();
 </script>
 
 <style scoped lang="scss">
+// Единый стиль секций левой колонки: тонкий разделитель сверху без лишней
+// серой коробки, как в CatalogAppFacts и CatalogAppRights.
 .desktops-list {
   width: 100%;
   margin-top: var(--p-2, 8px);
-  padding: var(--p-4, 16px);
-  background: var(--p-surface-2);
-  border-radius: var(--p-r-md, 12px);
-  text-align: center;
+  padding-top: var(--p-4, 16px);
+  border-top: 1px solid var(--p-line);
 }
+
 .desktops-list__title {
-  font-size: var(--p-fs-meta);
+  font-size: var(--p-fs-eyebrow);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--p-ls-eyebrow);
   color: var(--p-ink-3);
   margin-bottom: var(--p-3, 12px);
 }
-// Список — блоком по центру карточки, строки внутри — от левого края блока:
-// иконки стоят одним столбцом, подписи начинаются с одной линии и не
-// «прыгают» от длины названия (замечание владельца 24.11.2026)
+
 .desktops-list__items {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--p-2, 8px);
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: left;
 }
+
 .desktops-list__row {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: var(--p-2, 8px);
   min-width: 0;
 }
+
 .desktops-list__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--p-r-sm, 8px);
+  background: var(--p-primary-soft);
   color: var(--p-primary);
 }
+
 .desktops-list__label {
   font-size: var(--p-fs-body-sm);
-  color: var(--p-ink-1);
+  font-weight: 500;
+  color: var(--p-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
-

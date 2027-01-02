@@ -1,9 +1,9 @@
 <template lang="pug">
 //- Карточка приложения витрины — одна на встроенные и каталожные.
-//- Три ответа, и ничего сверх них: что это (знак, название, две строки
-//- описания), сколько стоит (одна строка цены) и в каком состоянии
-//- (одна тихая пометка). Кнопок на карточке нет — вся карточка открывает
-//- страницу приложения, где и живут действия.
+//- Три ответа, и ничего сверх них: что это (знак, название, описание),
+//- сколько стоит (строка цены в подвале) и в каком состоянии (одна тихая
+//- пометка). Кнопок на карточке нет — вся карточка открывает страницу
+//- приложения, где и живут действия.
 article.app-card(
   :class='{ "app-card--clickable": clickable, "app-card--muted": muted }',
   :tabindex='clickable ? 0 : undefined',
@@ -27,7 +27,9 @@ article.app-card(
     h3.app-card__title {{ title }}
     p.app-card__desc(v-if='description') {{ description }}
 
-  .app-card__price {{ price }}
+  .app-card__foot
+    span.app-card__price {{ price }}
+    q-icon.app-card__arrow(v-if='clickable', name='chevron_right', size='18px')
 </template>
 
 <script lang="ts" setup>
@@ -68,7 +70,7 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
   flex-direction: column;
   gap: var(--p-4, 16px);
   height: 100%;
-  min-height: 212px;
+  min-height: 224px;
   padding: var(--p-5, 20px);
   background: var(--p-surface);
   border: 1px solid var(--p-line);
@@ -82,8 +84,13 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
   &:hover,
   &:focus-visible {
     border-color: var(--p-primary-line, var(--p-primary));
-    box-shadow: var(--p-shadow-pop, 0 8px 28px rgba(0, 0, 0, 0.1));
+    box-shadow: var(--p-shadow-pop);
     transform: translateY(-2px);
+
+    .app-card__arrow {
+      color: var(--p-primary);
+      transform: translateX(2px);
+    }
   }
 }
 
@@ -125,7 +132,7 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
   font-size: var(--p-fs-h3);
   font-weight: 600;
   letter-spacing: var(--p-ls-h3, 0);
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--p-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -140,19 +147,34 @@ const ringPalette = ['5b9aa0', '6f8fae', '74a08c', '9a8fb0', '8aa0a8', 'a8967e']
   line-height: 1.5;
   color: var(--p-ink-2);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-// Цена — последняя строка карточки, прижата к низу: взгляд идёт от названия
-// к сумме, а не ищет её среди пометок.
-.app-card__price {
+// Подвал карточки с тонкой линией: цена слева (tabular-nums) и стрелка
+// перехода справа, как в эталонах каталогов приложений.
+.app-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2, 8px);
   margin-top: auto;
-  font-size: var(--p-fs-body);
+  padding-top: var(--p-3, 12px);
+  border-top: 1px solid var(--p-line);
+}
+
+.app-card__price {
+  font-size: var(--p-fs-body-sm);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--p-ink);
   white-space: nowrap;
+}
+
+.app-card__arrow {
+  color: var(--p-ink-3);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 </style>
