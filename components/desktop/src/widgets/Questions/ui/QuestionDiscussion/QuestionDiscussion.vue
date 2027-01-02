@@ -27,14 +27,15 @@
 
         .question-discussion__content
           .question-discussion__meta
-            span.question-discussion__author {{ comment.author_name }}
-            span.question-discussion__role(v-if='isChairmanRole(comment.author_role)')
-              | · {{ $t('questions.discussion.chairmanRole') }}
-            span.question-discussion__time
-              | · {{ formatRelativeDate(comment.created_at) }}
-              q-tooltip {{ formatFullDate(comment.created_at) }}
-            span.question-discussion__edited(v-if='comment.edited_at')
-              | ({{ $t('questions.discussion.editedLabel') }})
+            .question-discussion__meta-main
+              span.question-discussion__author {{ comment.author_name }}
+              span.question-discussion__role(v-if='isChairmanRole(comment.author_role)')
+                | {{ $t('questions.discussion.chairmanRole') }}
+              span.question-discussion__time
+                | {{ formatRelativeDate(comment.created_at) }}
+                q-tooltip {{ formatFullDate(comment.created_at) }}
+              span.question-discussion__edited(v-if='comment.edited_at')
+                | ({{ $t('questions.discussion.editedLabel') }})
 
             .question-discussion__item-actions(v-if='isOwnComment(comment) && editingId !== comment.id')
               BaseButton(
@@ -582,11 +583,19 @@ onMounted(() => {
 
 .question-discussion__meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--p-1);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--p-2);
   margin-bottom: var(--p-1);
   min-height: 24px;
+}
+
+.question-discussion__meta-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--p-2);
+  min-width: 0;
 }
 
 .question-discussion__author {
@@ -607,7 +616,8 @@ onMounted(() => {
 }
 
 .question-discussion__item-actions {
-  margin-left: auto;
+  flex: 0 0 auto;
+  margin: -4px -4px 0 0;
   opacity: 0.45;
   transition: opacity var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
