@@ -48,6 +48,7 @@ BaseForm.default-pages-form(@submit='submit', :loading='loading')
         variant='ghost'
         @click='resetForm'
         :loading='loading'
+        :disabled='!hasChanges'
       ) {{ $t('chairman.defaultPagesForm.resetLabel') }}
       BaseButton(
         type='submit'
@@ -116,6 +117,7 @@ const isSelectablePage = (child: any): boolean =>
  */
 const guestWorkspaceOptions = computed(() =>
   workspaceOptions.value.filter((option) => {
+    if (option.value === originalData.value.non_authorized_default_workspace) return true
     const menu = desktopStore.workspaceMenus.find((m) => m.workspaceName === option.value)
     return (menu?.mainRoute?.children ?? []).some((child: any) => isSelectablePage(child) && child.meta?.guest)
   }),

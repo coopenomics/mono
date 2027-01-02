@@ -1,11 +1,13 @@
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { useSystemStore } from 'src/entities/System/model';
+import { useNetworkMode, useSystemStore } from 'src/entities/System/model';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import {
   buildAgendaStepPresets,
+  filterOnboardingAgendaKeys,
   formatExpireCountdown,
+  requiresVoskhodMembershipStep,
   type AgendaStepKey,
 } from 'app/extensions/chairman/shared/lib';
 import { api, type OnboardingState } from '../api';
@@ -40,7 +42,18 @@ const initialAgendaDialog = {
 export const useOnboardingFlow = () => {
   const systemStore = useSystemStore();
   const desktopStore = useDesktopStore();
+  const { isLead, isOperator, operator } = useNetworkMode();
   const router = useRouter();
+
+  const networkContext = computed(() => ({
+    isLead: isLead.value,
+    isOperator: isOperator.value,
+    operator: operator.value,
+  }));
+
+  const requiresVoskhodMembership = computed(() =>
+    requiresVoskhodMembershipStep(networkContext.value),
+  );
 
   const onboardingState = ref<OnboardingState | null>(null);
   const loadingAction = ref(false);
@@ -81,7 +94,12 @@ export const useOnboardingFlow = () => {
       cooperator_account: (systemStore.info?.cooperator_account as any) ?? null,
     });
 
-    const agendaSteps: AgendaStep[] = (Object.keys(presets) as AgendaStepKey[]).map((key) => ({
+    const agendaKeys = filterOnboardingAgendaKeys(
+      Object.keys(presets) as AgendaStepKey[],
+      networkContext.value,
+    );
+
+    const agendaSteps: AgendaStep[] = agendaKeys.map((key) => ({
       key,
       type: 'agenda',
       title: presets[key].title,
@@ -199,6 +217,7 @@ export const useOnboardingFlow = () => {
 
   return {
     steps,
+    requiresVoskhodMembership,
     countdownLabel,
     expireAtText,
     isOnboardingCompleted,

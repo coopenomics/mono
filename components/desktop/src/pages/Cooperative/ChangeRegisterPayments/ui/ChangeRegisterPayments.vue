@@ -25,12 +25,20 @@ const localCoop = ref({
   org_initial: 0,
   org_minimum: 0,
 });
+const originalCoop = ref({ ...localCoop.value });
+const saving = ref(false);
+
+const isDirty = computed(
+  () => JSON.stringify(localCoop.value) !== JSON.stringify(originalCoop.value),
+);
 
 const save = async () => {
+  if (!isDirty.value || saving.value) return;
   const { updateCoop } = useUpdateCoop();
   const session = useSessionStore();
 
   if (coop.publicCooperativeData) {
+    saving.value = true;
     try {
       await updateCoop({
         coopname: info.coopname,
@@ -43,10 +51,13 @@ const save = async () => {
         description: coop.publicCooperativeData?.description,
       });
       await coop.loadPublicCooperativeData(info.coopname);
+      originalCoop.value = { ...localCoop.value };
 
       SuccessAlert(t('cooperative.changeRegisterPayments.updateSuccess'));
     } catch (e: any) {
       FailAlert(`${e.message}`);
+    } finally {
+      saving.value = false;
     }
   } else {
     FailAlert(t('cooperative.changeRegisterPayments.updateError'));
@@ -57,14 +68,17 @@ watch(
   () => coop.publicCooperativeData,
   (newCoop: RegistratorContract.Tables.Cooperatives.ICooperative | undefined) => {
     if (newCoop) {
-      localCoop.value = {
+      const parsed = {
         initial: parseFloat(newCoop.initial),
         minimum: parseFloat(newCoop.minimum),
         org_initial: parseFloat(newCoop.org_initial),
         org_minimum: parseFloat(newCoop.org_minimum),
       };
+      localCoop.value = { ...parsed };
+      originalCoop.value = { ...parsed };
     }
   },
+  { immediate: true },
 );
 </script>
 
@@ -111,9 +125,9 @@ watch(
         )
 
   .action-row
-    BaseButton(variant='primary', @click='save')
+    BaseButton(variant='primary', :loading='saving', :disabled='!isDirty', @click='save')
       template(#icon-left)
-        q-icon(name='save', size='18px')
+        q-icon(name='save', size='16px')
       | {{ $t('common.action.save') }}
 </template>
 

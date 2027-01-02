@@ -1,16 +1,14 @@
 <template lang="pug">
 .members-page
-  //- Заголовок не дублируем (он в шапке-крошке); пояснение — на канон-поверхности.
-  .banner
-    q-icon.banner__icon(name='fa-solid fa-circle-info' size='18px')
-    .banner__body
-      | {{ $t('cooperative.membersPage.hint') }}
+  PageHint(storage-key='chairman:members:banner-dismissed')
+    | {{ $t('cooperative.membersPage.hint') }}
 
   CooperativeMembers
 </template>
 
 <script lang="ts" setup>
 import { onMounted } from 'vue';
+import { PageHint } from '@coopenomics/ui-kit';
 import { useHeaderActions } from 'src/shared/hooks';
 import { AddMemberButton } from 'src/features/Cooperative/UpdateBoard';
 import { CooperativeMembers } from 'src/widgets/Cooperative/Members';
@@ -30,10 +28,11 @@ onMounted(() => {
 .members-page {
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
-  padding: var(--p-6, 24px);
+  gap: var(--p-4);
+  padding: var(--p-6);
+
   @media (max-width: 768px) {
-    padding: var(--p-4, 16px);
+    padding: var(--p-4);
   }
 }
 </style>

@@ -4,8 +4,11 @@
   PageHint(storage-key='chairman:cooperative-vars:banner-dismissed')
     | {{ $t('cooperativeVars.pageIntro') }}
 
-  //- Форма — только когда известно имя кооператива: параметры без него не собираются.
-  WindowLoader(v-if='!form', :text='$t("cooperativeVars.loadingText")')
+  //- Каркас загрузки — пока имя кооператива не получено.
+  BaseCard(v-if='!form')
+    .vars-page__skeleton
+      q-skeleton(type='text' width='220px' height='22px')
+      q-skeleton(type='QInput' v-for='n in 5' :key='`skel-${n}`')
   template(v-else)
     CooperativeVarsFields(v-model='form', extended, :show-errors='showErrors')
 
@@ -20,8 +23,7 @@
 import { computed, ref, watch } from 'vue';
 import { useSystemStore } from 'src/entities/System/model';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
-import { BaseButton, PageHint } from '@coopenomics/ui-kit';
-import { WindowLoader } from 'src/shared/ui/Loader';
+import { BaseButton, BaseCard, PageHint } from '@coopenomics/ui-kit';
 import { t } from 'src/shared/i18n';
 import {
   CooperativeVarsFields,
@@ -88,6 +90,11 @@ const save = async () => {
   @media (max-width: 768px) {
     padding: var(--p-4);
   }
+}
+.vars-page__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-3);
 }
 .vars-page__actions {
   position: sticky;
