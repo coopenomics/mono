@@ -1,14 +1,21 @@
 <template lang="pug">
 BaseButton(
-  v-if='labeled',
+  v-if='mode === "danger"',
   variant='danger',
   size='sm',
   :loading='isSubmitting',
   @click='onDelete'
 )
-  template(#icon-left)
-    q-icon(name='delete_outline', size='16px')
   | {{ $t('common.action.delete') }}
+
+button.pm-delete-text(
+  v-else-if='mode === "text"',
+  type='button',
+  :disabled='isSubmitting',
+  @click='onDelete'
+)
+  q-spinner(v-if='isSubmitting', size='14px')
+  span(v-else) {{ $t('common.action.delete') }}
 
 button.pm-delete-btn(
   v-else,
@@ -19,11 +26,12 @@ button.pm-delete-btn(
   @click='onDelete'
 )
   q-spinner(v-if='isSubmitting', size='14px')
-  q-icon(v-else, name='delete_outline', size='16px')
+  q-icon(v-else, name='close', size='16px')
 </template>
 
 <script lang="ts" setup>
 import { ref } from 'vue';
+import type { PropType } from 'vue';
 import { BaseButton } from '@coopenomics/ui-kit';
 import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
@@ -39,9 +47,9 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  labeled: {
-    type: Boolean,
-    default: false,
+  mode: {
+    type: String as PropType<'text' | 'danger' | 'close'>,
+    default: 'close',
   },
 });
 
@@ -77,6 +85,40 @@ async function onDelete(): Promise<void> {
 </script>
 
 <style scoped lang="scss">
+.pm-delete-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--p-1, 4px);
+  height: 28px;
+  padding: 0 var(--p-2, 8px);
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  font: inherit;
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 500;
+  color: var(--p-ink-3);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
+
+  &:hover:not(:disabled) {
+    color: var(--p-neg);
+    background: var(--p-neg-soft);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--p-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
 .pm-delete-btn {
   display: inline-flex;
   align-items: center;
