@@ -12,7 +12,7 @@ q-card.base-document(
   template(v-else)
     //- Системная полоса листа: название документа слева и кнопка «Скачать» в
     //- правом верхнем углу самой карточки — отделена линией от текста документа.
-    .base-document__bar(v-if='hasDocHash')
+    .base-document__bar(v-if='hasDocHash && !hideBar')
       span.base-document__bar-title {{ docTitle }}
       BaseButton.base-document__download(
         variant='secondary',
@@ -67,6 +67,11 @@ const props = defineProps({
   documentAggregate: {
     type: Object as () => IDocumentAggregate,
     required: true,
+  },
+  /** Скрыть системную полосу листа, если заголовок и кнопка скачивания уже есть в верхней панели экрана. */
+  hideBar: {
+    type: Boolean,
+    default: false,
   },
 });
 

@@ -1,6 +1,6 @@
 <template lang="pug">
 .document-row(
-  :class='{ "document-row--clickable": clickable }',
+  :class='{ "document-row--clickable": clickable, "document-row--flush": flush }',
   :role='clickable ? "button" : undefined',
   :tabindex='clickable ? 0 : undefined',
   @click='onActivate',
@@ -33,6 +33,7 @@ import { t as i18nT } from 'src/shared/i18n';
 
 const props = withDefaults(defineProps<DocumentRowProps>(), {
   clickable: true,
+  flush: false,
 });
 
 const emit = defineEmits<{
@@ -112,18 +113,26 @@ function onActivate(): void {
   box-shadow: var(--p-focus-ring);
 }
 
+.document-row--flush {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--p-3, 12px) var(--p-5, 20px);
+}
+.document-row--flush.document-row--clickable:hover {
+  background: var(--p-surface-2);
+}
+
 .document-row__icon {
   grid-area: icon;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  border-radius: var(--p-r-sm, 8px);
-  background: var(--p-surface-2);
-  border: 1px solid var(--p-line-1);
-  color: var(--p-ink-2);
+  color: var(--p-ink-3);
 }
 
 .document-row__body {
@@ -196,7 +205,8 @@ function onActivate(): void {
 }
 
 @media (max-width: 600px) {
-  .document-row {
+  .document-row,
+  .document-row--flush {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'body actions'

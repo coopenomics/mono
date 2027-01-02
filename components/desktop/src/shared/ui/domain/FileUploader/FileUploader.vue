@@ -11,8 +11,7 @@
     @keydown.enter='openPicker',
     @keydown.space.prevent='openPicker'
   )
-    .file-uploader__icon-tile
-      q-icon.file-uploader__icon(name='cloud_upload', size='20px')
+    q-icon.file-uploader__icon(name='cloud_upload', size='26px')
     .file-uploader__title {{ title ?? $t('ui.fileUploader.dropzoneText') }}
     .file-uploader__hint(v-if='resolvedHint') {{ resolvedHint }}
     input.file-uploader__native(
@@ -223,19 +222,9 @@ function iconFor(f: File): string {
   pointer-events: none;
 }
 
-.file-uploader__icon-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--p-r-sm, 8px);
-  background: var(--p-surface-2);
-  border: 1px solid var(--p-line-1);
-}
-
 .file-uploader__icon {
   color: var(--p-primary);
+  margin-bottom: var(--p-1, 4px);
 }
 
 .file-uploader__title {

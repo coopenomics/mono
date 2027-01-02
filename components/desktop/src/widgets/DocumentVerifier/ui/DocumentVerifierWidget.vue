@@ -3,7 +3,7 @@
 //-   1. Закрываемая подсказка (PageHint) — пояснение про локальную проверку без отправки PDF.
 //-   2. Карточки локального индекса ключей (.wallet-grid + WalletCard — только стол совета).
 //-   3. Ошибка разбора файлов (BaseBanner variant='neg').
-//-   4. Зона загрузки файлов (BaseCard + FileUploader) либо результаты проверки с действиями.
+//-   4. Зона загрузки файлов (FileUploader) либо результаты проверки с действиями.
 .doc-verifier
   PageHint.no-print(
     storage-key='core:document-verifier:banner-dismissed',
@@ -37,7 +37,7 @@
       q-icon(name='error', size='18px')
     | {{ errorMessage }}
 
-  BaseCard.doc-verifier__upload.no-print(v-if='reports.length === 0')
+  .doc-verifier__upload.no-print(v-if='reports.length === 0')
     FileUploader(
       :model-value='selectedFiles',
       multiple,
@@ -80,7 +80,6 @@ import { Zeus } from '@coopenomics/sdk';
 import {
   BaseBanner,
   BaseButton,
-  BaseCard,
   PageHint,
   useFirstLoad,
 } from '@coopenomics/ui-kit';
