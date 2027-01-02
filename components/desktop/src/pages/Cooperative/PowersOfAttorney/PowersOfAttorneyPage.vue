@@ -4,12 +4,12 @@
 //- Строка открывает доверенность целиком в правой панели.
 q-page.poa-page
   BaseTable(
-    v-if='loading || items.length',
+    v-if='firstLoad || items.length',
     :columns='columns',
     :rows='items',
     row-key='number',
     hover,
-    :loading='loading',
+    :loading='firstLoad',
     min-width='880px',
     clickable-rows,
     @row-click='(row) => (selected = row)'
@@ -60,7 +60,7 @@ q-page.poa-page
         align='spread'
       )
       .poa-page__document(v-if='selected.document')
-        BaseDocument(:document-aggregate='selected.document')
+        BaseDocument(:document-aggregate='selected.document', hide-bar)
 </template>
 
 <script setup lang="ts">
@@ -71,6 +71,7 @@ import { BaseBadge, BaseTable, EmptyState, TablePager } from '@coopenomics/ui-ki
 import type { BaseTableColumn, BaseBadgeVariant } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { useLiveReload } from 'src/shared/lib/realtime';
 import { t } from 'src/shared/i18n';
 import { loadPowersOfAttorney, POWERS_OF_ATTORNEY_LIVE_TABLES, type IPowerOfAttorney } from './api';
@@ -82,6 +83,7 @@ const items = ref<IPowerOfAttorney[]>([]);
 const total = ref(0);
 const page = ref(1);
 const loading = ref(true);
+const firstLoad = useFirstLoad(loading);
 const selected = ref<IPowerOfAttorney | null>(null);
 
 const STATUS_VIEW: Record<string, { label: string; variant: BaseBadgeVariant }> = {

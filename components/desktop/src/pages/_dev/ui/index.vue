@@ -821,9 +821,9 @@
             <BaseButton variant="primary" block type="submit">Войти</BaseButton>
           </BaseForm>
           <template #footer>
-            <a href="#" class="t-sm t-muted">Потеряли ключ?</a>
+            <a href="#" class="t-sm t-muted">Восстановить доступ</a>
             <span class="t-sm t-muted">·</span>
-            <a href="#" class="t-sm">Нет аккаунта?</a>
+            <a href="#" class="t-sm">Зарегистрировать аккаунт</a>
           </template>
         </AuthCard>
       </div>

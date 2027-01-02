@@ -39,7 +39,7 @@
     span.document-cards__range {{ rangeLabel }}
     BaseButton(
       v-if='hasMore',
-      variant='ghost',
+      variant='secondary',
       size='sm',
       :loading='loading',
       @click='$emit("load")'

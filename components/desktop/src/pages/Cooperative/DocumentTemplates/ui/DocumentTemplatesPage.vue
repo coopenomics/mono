@@ -24,12 +24,10 @@ q-page.document-templates
         q-icon(name='gavel', size='16px')
       | {{ $t('cooperative.documentTemplatesPage.approveAllLabel', { count: pendingTemplates.length }) }}
 
-  .banner.banner--info.q-mb-lg
-    q-icon.banner__icon(name='info', size='20px')
-    .banner__body
-      | {{ $t('cooperative.documentTemplatesPage.bannerLine1') }}
-      | {{ $t('cooperative.documentTemplatesPage.bannerLine2') }}
-      | {{ $t('cooperative.documentTemplatesPage.bannerLine3') }}
+  PageHint.q-mb-lg(storage-key='soviet:document-templates:banner-dismissed')
+    | {{ $t('cooperative.documentTemplatesPage.bannerLine1') }}
+    | {{ $t('cooperative.documentTemplatesPage.bannerLine2') }}
+    | {{ $t('cooperative.documentTemplatesPage.bannerLine3') }}
 
   template(v-if='firstLoad')
     BaseTable.tpl-desktop(:columns='baseColumns', :rows='[]', row-key='registry_id', loading)
@@ -49,7 +47,7 @@ q-page.document-templates
           BaseBadge(v-if='groupPendingRows(group).length > 0', variant='warn') {{ groupPendingRows(group).length }}
         BaseButton(
           v-if='session.isChairman && groupPendingRows(group).length > 1',
-          variant='ghost',
+          variant='secondary',
           size='sm',
           @click='toggleGroupSelection(group)'
         ) {{ isGroupFullySelected(group) ? $t('cooperative.documentTemplatesPage.clearGroupSelectionLabel') : $t('cooperative.documentTemplatesPage.selectGroupAllLabel') }}
@@ -151,7 +149,7 @@ q-page.document-templates
       //- реестре: стили шаблона живут в shadow DOM, как в PDF. Хэшей и подписей
       //- у бланка нет — агрегат минимальный, блок подписей скрыт.
       .document-templates__viewer-doc(v-if='viewerAggregate')
-        BaseDocument(:document-aggregate='viewerAggregate')
+        BaseDocument(:document-aggregate='viewerAggregate', hide-bar)
 </template>
 
 <script setup lang="ts">
@@ -166,6 +164,7 @@ import {
   BaseSegmented,
   BaseTable,
   EmptyState,
+  PageHint,
 } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { BaseDocument } from 'src/shared/ui/BaseDocument';
@@ -609,8 +608,9 @@ useLiveReload(DOCUMENT_TEMPLATES_LIVE_TABLES, () => load(true));
   gap: var(--p-2, 8px);
   padding: var(--p-3, 12px) var(--p-4, 16px);
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
 }
 
 .tpl-card--clickable {
