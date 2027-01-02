@@ -26,6 +26,7 @@ cases:
       отказ FREE_DECISION_INITIATOR_MISMATCH до генерации и публикации;
       собственное имя проходит
     test: components/controller/tests/unit/free-decision/free-decision.service.test.ts
+    api: components/api-tests/src/soviet/free-decision.test.ts
     status: written
 
   - id: sov.free.side.02
@@ -38,6 +39,7 @@ cases:
       отказ FREE_DECISION_INITIATOR_MISMATCH или FREE_DECISION_SIGNER_MISMATCH
       до отправки в цепь; подлинный подписанный документ инициатора проходит
     test: components/controller/tests/unit/free-decision/free-decision.interactor.test.ts
+    api: components/api-tests/src/soviet/free-decision.test.ts
     status: written
 
   - id: sov.free.side.03

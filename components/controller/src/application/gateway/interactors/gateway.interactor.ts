@@ -236,22 +236,27 @@ export class GatewayInteractor implements GatewayInteractorPort {
       const current = await this.paymentRepository.findById(paid.id!);
       return new PaymentDomainEntity(current ?? paid);
     }
+    return new PaymentDomainEntity(await this.processClaimedPayment(processing));
+  }
+
+  private async processClaimedPayment(processing: PaymentDomainInterface): Promise<PaymentDomainInterface> {
     if (processing.direction === PaymentDirectionEnum.INCOMING) {
       await this.processIncomingPayment(processing);
-    } else if (processing.direction === PaymentDirectionEnum.OUTGOING) {
+    }
+    if (processing.direction === PaymentDirectionEnum.OUTGOING) {
       await this.processOutgoingPayment(processing);
     }
     const after = await this.paymentRepository.findById(processing.id!);
-    if (after?.status === PaymentStatusEnum.PROCESSING) {
-      const restored = await this.paymentRepository.setPaymentStatusIf(
-        processing.id!,
-        PaymentStatusEnum.PAID,
-        PaymentStatusEnum.PROCESSING
-      );
-      const finalRow = restored ?? (await this.paymentRepository.findById(processing.id!)) ?? after;
-      return new PaymentDomainEntity(finalRow);
+    if (after?.status !== PaymentStatusEnum.PROCESSING) {
+      return after ?? processing;
     }
-    return new PaymentDomainEntity(after ?? processing);
+    // Обработчик типа не тронул статус — возвращаем оплаченный, а не вечный PROCESSING.
+    const restored = await this.paymentRepository.setPaymentStatusIf(
+      processing.id!,
+      PaymentStatusEnum.PAID,
+      PaymentStatusEnum.PROCESSING
+    );
+    return restored ?? (await this.paymentRepository.findById(processing.id!)) ?? after;
   }
 
   /**
@@ -409,6 +414,34 @@ export class GatewayInteractor implements GatewayInteractorPort {
     }
   }
 
+  /** Исход подтверждения возврата регистрации: отказ, легаси без объекта или ошибка. */
+  private async handleRegistrationRefundFailure(payment: PaymentDomainInterface, e: any): Promise<void> {
+    const message = e?.message ?? String(e);
+    const outcomeNotFound = chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND'; // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
+    if (!outcomeNotFound) {
+      if (payment.id) {
+        await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
+      }
+      this.logger.error(`Ошибка подтверждения возврата регистрации ${payment.hash}: ${message}`, e);
+      return;
+    }
+    const resolution = await this.gatewayBlockchainPort.getOutcomeResolution(payment.coopname, payment.hash);
+    if (resolution === 'declined') {
+      if (payment.id) {
+        await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
+      }
+      this.logger.error(`Возврат регистрации ${payment.hash} уже отклонён в цепи — подтверждение невозможно`, e);
+      return;
+    }
+    // переходный период до 30.07.2026: on-chain объекта нет — старый путь
+    if (payment.id) {
+      await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
+    }
+    this.logger.warn(
+      `Возврат регистрации ${payment.hash}: on-chain объект не найден (переходный период до 30.07.2026) — подтверждён off-chain без проводок`,
+    );
+  }
+
   /**
    * Обработка исходящих платежей
    */
@@ -439,29 +472,7 @@ export class GatewayInteractor implements GatewayInteractorPort {
         }
         this.logger.log(`Возврат регистрации ${payment.hash} подтверждён (проводка Дт 76 / Кт 51)`);
       } catch (e: any) {
-        const message = e?.message ?? String(e);
-        // переходный период до 30.07.2026: on-chain объекта нет — старый путь
-        if (chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND') { // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
-          const resolution = await this.gatewayBlockchainPort.getOutcomeResolution(payment.coopname, payment.hash);
-          if (resolution === 'declined') {
-            if (payment.id) {
-              await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
-            }
-            this.logger.error(`Возврат регистрации ${payment.hash} уже отклонён в цепи — подтверждение невозможно`, e);
-            return;
-          }
-          if (payment.id) {
-            await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
-          }
-          this.logger.warn(
-            `Возврат регистрации ${payment.hash}: on-chain объект не найден (переходный период до 30.07.2026) — подтверждён off-chain без проводок`,
-          );
-        } else {
-          if (payment.id) {
-            await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
-          }
-          this.logger.error(`Ошибка подтверждения возврата регистрации ${payment.hash}: ${message}`, e);
-        }
+        await this.handleRegistrationRefundFailure(payment, e);
       }
       return;
     }
