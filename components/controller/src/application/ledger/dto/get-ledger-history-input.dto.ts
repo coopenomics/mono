@@ -1,5 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsString, IsOptional, IsInt, Min, Max, IsIn } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsInt, Min, Max, IsIn } from 'class-validator';
 import type { GetLedgerHistoryInputDomainInterface } from '~/domain/ledger/interfaces';
 
 /**
@@ -9,6 +9,7 @@ import type { GetLedgerHistoryInputDomainInterface } from '~/domain/ledger/inter
 export class GetLedgerHistoryInputDTO implements GetLedgerHistoryInputDomainInterface {
   @Field(() => String, { description: 'Имя кооператива' })
   @IsString()
+  @IsNotEmpty()
   coopname!: string;
 
   @Field(() => Int, {

@@ -6,6 +6,7 @@ import { GetLedgerInputDTO } from '../dto/get-ledger-input.dto';
 import { GetLedgerHistoryInputDTO } from '../dto/get-ledger-history-input.dto';
 import { LedgerStateDTO } from '../dto/ledger-state.dto';
 import { LedgerHistoryResponseDTO } from '../dto/ledger-operation.dto';
+import { assertServedCoopname } from '~/shared/utils/assert-served-coopname';
 
 /**
  * GraphQL резолвер для ledger
@@ -29,6 +30,7 @@ export class LedgerResolver {
     @Args('data', { type: () => GetLedgerInputDTO })
     data: GetLedgerInputDTO
   ): Promise<LedgerStateDTO> {
+    assertServedCoopname(data.coopname, 'LEDGER_COOPERATIVE_NOT_SERVED');
     return this.ledgerService.getLedger(data);
   }
 
@@ -46,6 +48,7 @@ export class LedgerResolver {
     @Args('data', { type: () => GetLedgerHistoryInputDTO })
     data: GetLedgerHistoryInputDTO
   ): Promise<LedgerHistoryResponseDTO> {
+    assertServedCoopname(data.coopname, 'LEDGER_COOPERATIVE_NOT_SERVED');
     return this.ledgerService.getLedgerHistory(data);
   }
 }
