@@ -96,10 +96,10 @@ export class Ledger2Service {
   /**
    * Перевод между кошельками одного бух.счёта (operation `o.adj.walmove`).
    *
-   * Backend проверяет связь wallet→account через `Ledger2.LEDGER2_OPERATION_REGISTRY`:
-   * для каждого кошелька выводит уникальный `account_id` (debit или credit), куда он
-   * привязан в стандартных операциях. Если у двух кошельков разные account_id —
-   * отказ ДО подписания (контракт связь не хранит, эта проверка — только здесь).
+   * Backend проверяет связь wallet→account по реестру кошельков контракта
+   * (`Ledger2.LEDGER2_WALLET_REGISTRY`, поле `account` через `getWalletAccount`).
+   * Если у двух кошельков разные account_id (или счёт не определён) — отказ ДО
+   * подписания: контракт связь не проверяет, эта проверка — только здесь.
    *
    * Revert (`o.adj.rev`) намеренно не имеет UI-вход: action `ledger2::revert`
    * принимает только подпись от whitelisted-контрактов (см. revert.cpp). Зеркальная
@@ -111,9 +111,9 @@ export class Ledger2Service {
     if (input.fromWallet === input.toWallet) {
       throw DomainError.badRequest('LEDGER2_WALMOVE_SAME_WALLET');
     }
-    const fromAccountId = this.resolveWalletAccountId(input.fromWallet);
-    const toAccountId = this.resolveWalletAccountId(input.toWallet);
-    if (fromAccountId === null || toAccountId === null) {
+    const fromAccountId = Ledger2.getWalletAccount(input.fromWallet);
+    const toAccountId = Ledger2.getWalletAccount(input.toWallet);
+    if (!fromAccountId || !toAccountId) {
       throw DomainError.badRequest('LEDGER2_WALMOVE_ACCOUNT_UNRESOLVED', { fromWallet: input.fromWallet, toWallet: input.toWallet });
     }
     if (fromAccountId !== toAccountId) {
@@ -139,43 +139,6 @@ export class Ledger2Service {
       processHash,
       transactionId: TransactionUtils.extractTransactionId(result),
     };
-  }
-
-  /**
-   * Привязка кошелька к бух.счёту по `LEDGER2_OPERATION_REGISTRY`:
-   * берём первую стандартную операцию, где этот wallet появляется как
-   * wallet_from или wallet_to, и возвращаем соответствующий счёт (credit для
-   * wallet_from, debit для wallet_to — для standard-flow). Все стандартные
-   * кошельки имеют **один** account_id во всех операциях, поэтому первая
-   * найденная привязка достаточна.
-   *
-   * `walletName` — eosio::name кошелька (`w.<contract>.<waltype>`).
-   */
-  private resolveWalletAccountId(walletName: string): number | null {
-    for (const op of Ledger2.LEDGER2_OPERATION_REGISTRY) {
-      if (op.kind === 'adjustment') continue;
-      // Записи без бухпроводок (debit == null && credit == null, ADR-003) — пропускаем
-      if (op.debit === null && op.credit === null) continue;
-      if (op.wallet_from === walletName && op.credit !== null) return op.credit;
-      if (op.wallet_to === walletName && op.credit !== null && op.wallet_op === 'ISSUE') return op.credit;
-      if (op.wallet_to === walletName && op.debit !== null) return op.debit;
-      if (op.wallet_from === walletName && op.debit !== null) return op.debit;
-    }
-    // Кошельки, встречающиеся только в TRANSFER без бухпроводок (например w.cap.blago
-    // в o.cap.invest) — выводим из источника: такой TRANSFER переносит между
-    // кошельками одного счёта, значит партнёрский кошелёк имеет тот же account_id,
-    // что и его пара в стандартной операции.
-    for (const op of Ledger2.LEDGER2_OPERATION_REGISTRY) {
-      if (op.kind === 'adjustment') continue;
-      if (op.debit !== null || op.credit !== null) continue; // только без проводок
-      if (op.wallet_from === walletName && op.wallet_to !== null) {
-        return this.resolveWalletAccountId(op.wallet_to);
-      }
-      if (op.wallet_to === walletName && op.wallet_from !== null) {
-        return this.resolveWalletAccountId(op.wallet_from);
-      }
-    }
-    return null;
   }
 
   /**

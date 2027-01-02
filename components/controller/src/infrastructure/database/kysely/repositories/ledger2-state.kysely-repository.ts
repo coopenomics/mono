@@ -147,14 +147,17 @@ const historyByAccount: HistoryClause = (filter, bind) => {
         )`;
 };
 
-// walletop / walmove несут wallet_from/wallet_to в data — прямое сравнение.
+// walletop несёт wallet_from/wallet_to, walmove — from_wallet/to_wallet в data:
+// прямое сравнение с учётом имени полей каждого действия.
 // apply / revert — через inline ребёнка walletop с этим кошельком.
 const historyByWallet: HistoryClause = (filter, bind) => {
   if (!filter.walletName) return null;
   const p = bind(filter.walletName);
   return `(
-          (a.name IN ('walletop', 'walmove')
+          (a.name = 'walletop'
            AND ((a.data ->> 'wallet_from') = ${p} OR (a.data ->> 'wallet_to') = ${p}))
+          OR (a.name = 'walmove'
+           AND ((a.data ->> 'from_wallet') = ${p} OR (a.data ->> 'to_wallet') = ${p}))
           OR (a.name IN ('apply', 'revert') AND EXISTS (
             SELECT 1 FROM blockchain_actions s
              WHERE s.account = a.account
@@ -230,8 +233,14 @@ const HISTORY_SELECT = `SELECT
               THEN NULLIF(a.data ->> 'account_id', '')::bigint
               ELSE NULL
          END                                     AS "accountId",
-         NULLIF(a.data ->> 'wallet_from', '')    AS "walletFrom",
-         NULLIF(a.data ->> 'wallet_to', '')      AS "walletTo",
+         COALESCE(
+           NULLIF(a.data ->> 'wallet_from', ''),
+           NULLIF(a.data ->> 'from_wallet', '')
+         )                                       AS "walletFrom",
+         COALESCE(
+           NULLIF(a.data ->> 'wallet_to', ''),
+           NULLIF(a.data ->> 'to_wallet', '')
+         )                                       AS "walletTo",
          COALESCE(
            NULLIF(a.data ->> 'quantity', ''),
            NULLIF(a.data ->> 'amount', '')

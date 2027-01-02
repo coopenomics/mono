@@ -10,6 +10,7 @@ import { GetLedger2HistoryInputDTO } from '@coopenomics/extension-kit';
 import { GetLedger2PostingsInputDTO } from '@coopenomics/extension-kit';
 import { WalmoveInputDTO } from '../dto/walmove-input.dto';
 import { Ledger2AdjustmentResultDTO } from '../dto/ledger2-adjustment-result.dto';
+import { assertServedCoopname } from '~/shared/utils/assert-served-coopname';
 
 /**
  * GraphQL фасад для ledger2. Единая точка для рабочего стола reports:
@@ -33,6 +34,7 @@ export class Ledger2Resolver {
   getLedger2Accounts(
     @Args('coopname', { type: () => String }) coopname: string,
   ): Promise<Ledger2AccountDTO[]> {
+    assertServedCoopname(coopname, 'LEDGER2_COOPERATIVE_NOT_SERVED');
     return this.service.getAccounts(coopname);
   }
 
@@ -47,6 +49,7 @@ export class Ledger2Resolver {
   getLedger2Wallets(
     @Args('coopname', { type: () => String }) coopname: string,
   ): Promise<Ledger2WalletDTO[]> {
+    assertServedCoopname(coopname, 'LEDGER2_COOPERATIVE_NOT_SERVED');
     return this.service.getWallets(coopname);
   }
 
@@ -60,6 +63,7 @@ export class Ledger2Resolver {
   getLedger2History(
     @Args('input', { type: () => GetLedger2HistoryInputDTO }) input: GetLedger2HistoryInputDTO,
   ): Promise<Ledger2HistoryResponseDTO> {
+    assertServedCoopname(input.coopname, 'LEDGER2_COOPERATIVE_NOT_SERVED');
     return this.service.getHistory(input);
   }
 
@@ -74,6 +78,7 @@ export class Ledger2Resolver {
   getLedger2Postings(
     @Args('input', { type: () => GetLedger2PostingsInputDTO }) input: GetLedger2PostingsInputDTO,
   ): Promise<Ledger2PostingsResponseDTO> {
+    assertServedCoopname(input.coopname, 'LEDGER2_COOPERATIVE_NOT_SERVED');
     return this.service.getPostings(input);
   }
 
@@ -88,6 +93,7 @@ export class Ledger2Resolver {
   walmoveWallets(
     @Args('input', { type: () => WalmoveInputDTO }) input: WalmoveInputDTO,
   ): Promise<Ledger2AdjustmentResultDTO> {
+    assertServedCoopname(input.coopname, 'LEDGER2_COOPERATIVE_NOT_SERVED');
     return this.service.walmove(input);
   }
 }

@@ -1,12 +1,15 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
+import { validationMessage } from '../errors/domain-error';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsInt,
   Min,
   Max,
   IsIn,
   IsDate,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -19,6 +22,7 @@ import { Type } from 'class-transformer';
 export class GetLedger2PostingsInputDTO {
   @Field(() => String)
   @IsString()
+  @IsNotEmpty()
   coopname!: string;
 
   @Field(() => Int, {
@@ -39,6 +43,9 @@ export class GetLedger2PostingsInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(66)
+  @Matches(/^[0-9a-fA-F]{64}$/, {
+    message: validationMessage('ledger2.getLedger2HistoryInput.processHashInvalidFormat'),
+  })
   processHash?: string;
 
   @Field(() => String, {
@@ -48,6 +55,7 @@ export class GetLedger2PostingsInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(24)
+  @Matches(/^\d{1,19}$/)
   debitGlobalSequence?: string;
 
   @Field(() => String, {
@@ -57,6 +65,7 @@ export class GetLedger2PostingsInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(24)
+  @Matches(/^\d{1,19}$/)
   applyGlobalSequence?: string;
 
   @Field(() => Date, { nullable: true })

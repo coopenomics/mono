@@ -2,6 +2,7 @@ import { Field, Int, InputType } from '@nestjs/graphql';
 import { validationMessage } from '../errors/domain-error';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsInt,
   Min,
@@ -22,6 +23,7 @@ import { Type } from 'class-transformer';
 export class GetLedger2HistoryInputDTO {
   @Field(() => String)
   @IsString()
+  @IsNotEmpty()
   coopname!: string;
 
   @Field(() => Int, { nullable: true, description: 'Бух.счёт (×1000): 51000/80000/86000 — для debit/credit действий.' })
@@ -83,6 +85,7 @@ export class GetLedger2HistoryInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(24)
+  @Matches(/^\d{1,19}$/)
   parentApplyGlobalSequence?: string;
 
   @Field(() => String, {
@@ -92,6 +95,7 @@ export class GetLedger2HistoryInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(24)
+  @Matches(/^\d{1,19}$/)
   applyGlobalSequence?: string;
 
   @Field(() => String, {
@@ -101,6 +105,7 @@ export class GetLedger2HistoryInputDTO {
   @IsOptional()
   @IsString()
   @MaxLength(24)
+  @Matches(/^\d{1,19}$/)
   walletopGlobalSequence?: string;
 
   @Field(() => Date, { nullable: true })

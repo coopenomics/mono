@@ -1,5 +1,6 @@
 {
   "errors": {
+    "LEDGER2_COOPERATIVE_NOT_SERVED": "Данные бухгалтерского учёта доступны только для кооператива этого узла",
     "LEDGER2_WALMOVE_ACCOUNT_UNRESOLVED": "walmove: не удалось определить account_id для кошельков {fromWallet} / {toWallet}",
     "LEDGER2_WALMOVE_SAME_WALLET": "walmove: from_wallet и to_wallet не должны совпадать"
   },
