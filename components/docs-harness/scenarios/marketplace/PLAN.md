@@ -202,7 +202,7 @@ export const meta = {
 
 ## 5. Конвенции скриншотов
 
-- viewport `1120×800 × dpr 1.25 = 1400×1000 PNG` (зашиты в `lib/harness.mjs`).
+- viewport `1600×1000 × dpr 1.0 = 1600×1000 PNG` (зашиты в `lib/harness.mjs`).
 - открытая левая навигация в большинстве кадров — чтобы виден контекст стола.
 - `dismissOnboardingDialogs(page)` в `beforeEach` каждой роли (кроме `extension-gate.mjs`).
 - никаких toast'ов в момент `shot()` — ждать `page.locator('.q-notification').count() === 0` перед снимком.

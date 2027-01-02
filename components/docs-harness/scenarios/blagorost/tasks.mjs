@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { loginAs, loginAsChairman, dismissOnboardingDialogs } from '../../lib/harness.mjs';
+import { loginAs, loginAsChairman, dismissOnboardingDialogs, SHOT_SCALE, SHOT_VIEWPORT } from '../../lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -169,7 +169,7 @@ export default async ({ page, context, shot, env }) => {
   // ============================================================================
   // КАДР 4. Тот же sidebar у ИСПОЛНИТЕЛЯ (ivanpetrov)
   // ============================================================================
-  const ivanCtx = await browser.newContext({ viewport: { width: 1120, height: 800 }, deviceScaleFactor: 1.25 });
+  const ivanCtx = await browser.newContext({ viewport: SHOT_VIEWPORT, deviceScaleFactor: SHOT_SCALE });
   const ivanPage = await ivanCtx.newPage();
   const ivan = loadFixture('ivanpetrov');
   await loginAs(ivanPage, ivan);
