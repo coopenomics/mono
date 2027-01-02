@@ -37,50 +37,96 @@
       template(#icon)
         q-icon(name='credit_card', size='48px')
 
-  //- Полноширинный реестр реквизитов (паттерн Mercury / Airwallex): BaseTable + DetailsDrawer.
+  //- Полноширинный реестр реквизитов (паттерн Mercury / Airwallex): BaseTable на десктопе + мобильная карточка Wise + DetailsDrawer.
   template(v-else)
-    BaseTable(
-      v-if='firstLoad || methods.length',
-      :columns='columns',
-      :rows='methods',
-      row-key='method_id',
-      :loading='firstLoad',
-      :skeleton-rows='3',
-      clickable-rows,
-      min-width='640px',
-      @row-click='openDrawer'
-    )
-      template(#cell-bank='{ row }')
-        .pm-cell-bank
-          q-icon.pm-bank-icon(:name='methodIcon(row)', size='18px')
-          .pm-cell-bank__text
-            .pm-cell-bank__name {{ primaryTitle(row) }}
-            .pm-cell-bank__sub(v-if='rowSubtitle(row)') {{ rowSubtitle(row) }}
+    template(v-if='firstLoad || methods.length')
+      .pm-desktop-table
+        BaseTable(
+          :columns='columns',
+          :rows='methods',
+          row-key='method_id',
+          :loading='firstLoad',
+          :skeleton-rows='3',
+          clickable-rows,
+          min-width='640px',
+          @row-click='openDrawer'
+        )
+          template(#cell-bank='{ row }')
+            .pm-cell-bank
+              q-icon.pm-bank-icon(:name='methodIcon(row)', size='18px')
+              .pm-cell-bank__text
+                .pm-cell-bank__name {{ primaryTitle(row) }}
+                .pm-cell-bank__sub(v-if='rowSubtitle(row)') {{ rowSubtitle(row) }}
 
-      template(#cell-value='{ row }')
-        span.pm-cell-value(:class='{ "pm-cell-value--mono": row.method_type === "bank_transfer" }')
-          | {{ primaryDisplayValue(row) }}
+          template(#cell-value='{ row }')
+            span.pm-cell-value(:class='{ "pm-cell-value--mono": row.method_type === "bank_transfer" }')
+              | {{ primaryDisplayValue(row) }}
 
-      template(#cell-type='{ row }')
-        span.pm-cell-type {{ methodBadge(row) }}
+          template(#cell-type='{ row }')
+            span.pm-cell-type {{ methodBadge(row) }}
 
-      template(#cell-actions='{ row }')
-        .pm-cell-actions(@click.stop)
-          BaseButton(
-            variant='ghost',
-            size='sm',
-            icon-only,
-            :aria-label='$t("common.action.copy")',
-            :title='$t("common.action.copy")',
-            @click='copyValue(primaryCopyValue(row))'
+          template(#cell-actions='{ row }')
+            .pm-cell-actions(@click.stop)
+              BaseButton(
+                variant='ghost',
+                size='sm',
+                icon-only,
+                :aria-label='$t("common.action.copy")',
+                :title='$t("common.action.copy")',
+                @click='copyValue(primaryCopyValue(row))'
+              )
+                template(#icon-left)
+                  q-icon(name='content_copy', size='16px')
+              DeletePaymentButton(
+                :username='username',
+                :method_id='row.method_id',
+                mode='menu'
+              )
+
+      //- Мобильная карточка (≤ 600px, паттерн Wise iOS): банк + «три точки» сверху, номер + копирование снизу.
+      .pm-mobile-list
+        template(v-if='firstLoad && !methods.length')
+          .pm-mobile-card.pm-mobile-card--skel(v-for='n in 2', :key='n')
+            .pm-mobile-card__head
+              q-skeleton(type='text', width='52%')
+              q-skeleton(type='text', width='24px')
+            .pm-mobile-card__value-row
+              q-skeleton(type='text', width='64%')
+              q-skeleton(type='text', width='24px')
+
+        template(v-else)
+          article.pm-mobile-card(
+            v-for='method in methods',
+            :key='method.method_id',
+            @click='openDrawer(method)'
           )
-            template(#icon-left)
-              q-icon(name='content_copy', size='16px')
-          DeletePaymentButton(
-            :username='username',
-            :method_id='row.method_id',
-            mode='menu'
-          )
+            .pm-mobile-card__head
+              .pm-mobile-card__bank
+                q-icon.pm-bank-icon(:name='methodIcon(method)', size='20px')
+                .pm-mobile-card__bank-text
+                  .pm-mobile-card__name {{ primaryTitle(method) }}
+                  .pm-mobile-card__sub(v-if='rowSubtitle(method)') {{ rowSubtitle(method) }}
+              .pm-mobile-card__menu(@click.stop)
+                DeletePaymentButton(
+                  :username='username',
+                  :method_id='method.method_id',
+                  mode='menu'
+                )
+
+            .pm-mobile-card__value-row
+              span.pm-mobile-card__value(:class='{ "pm-mobile-card__value--mono": method.method_type === "bank_transfer" }')
+                | {{ primaryDisplayValue(method) }}
+              .pm-mobile-card__copy(@click.stop)
+                BaseButton(
+                  variant='ghost',
+                  size='sm',
+                  icon-only,
+                  :aria-label='$t("common.action.copy")',
+                  :title='$t("common.action.copy")',
+                  @click='copyValue(primaryCopyValue(method))'
+                )
+                  template(#icon-left)
+                    q-icon(name='content_copy', size='17px')
 
     EmptyState(
       v-else,
@@ -559,6 +605,104 @@ async function copyValue(value: string): Promise<void> {
   gap: var(--p-2, 8px);
 }
 
+/* ─── Мобильная карточка (≤ 600px, паттерн Wise iOS) ─────────────────── */
+.pm-mobile-list {
+  display: none;
+  flex-direction: column;
+  gap: var(--p-3, 12px);
+}
+
+.pm-mobile-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--p-4, 16px);
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-md, 12px);
+  background: var(--p-surface);
+  box-shadow: var(--p-shadow-card);
+  cursor: pointer;
+  transition: background var(--p-dur-fast, 120ms), border-color var(--p-dur-fast, 120ms);
+
+  &:active {
+    background: var(--p-surface-2);
+  }
+
+  &--skel {
+    cursor: default;
+    pointer-events: none;
+  }
+}
+
+.pm-mobile-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--p-3, 12px);
+}
+
+.pm-mobile-card__bank {
+  display: flex;
+  align-items: center;
+  gap: var(--p-3, 12px);
+  min-width: 0;
+}
+
+.pm-mobile-card__bank-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-mobile-card__name {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.pm-mobile-card__sub {
+  font-size: var(--p-fs-meta, 12px);
+  line-height: 1.35;
+  color: var(--p-ink-3);
+  overflow-wrap: anywhere;
+}
+
+.pm-mobile-card__menu {
+  flex-shrink: 0;
+  margin: -4px -6px 0 0;
+}
+
+.pm-mobile-card__value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-3, 12px);
+  margin-top: var(--p-3, 12px);
+  padding-top: var(--p-3, 12px);
+  border-top: 1px solid var(--p-line);
+}
+
+.pm-mobile-card__value {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+
+  &--mono {
+    font-family: var(--p-mono);
+  }
+}
+
+.pm-mobile-card__copy {
+  flex-shrink: 0;
+  margin-right: -6px;
+}
+
 @media (max-width: 768px) {
   .payment-methods {
     padding: var(--p-4, 16px);
@@ -570,12 +714,12 @@ async function copyValue(value: string): Promise<void> {
 }
 
 @media (max-width: 600px) {
-  .payment-methods:not(.payment-methods--dialog) .pm-cell-bank {
-    justify-content: flex-end;
+  .pm-desktop-table {
+    display: none;
   }
 
-  .payment-methods:not(.payment-methods--dialog) .pm-cell-bank__text {
-    text-align: left;
+  .pm-mobile-list {
+    display: flex;
   }
 }
 </style>
