@@ -77,6 +77,11 @@ function saveMenuHintSeen(): void {
 }
 
 export const useDesktopStore = defineStore(namespace, () => {
+  // Захватываем соседние сторы синхронно при создании стора в рамках текущей Pinia:
+  // вызовы `useSessionStore()` / `useSystemStore()` внутри async-методов после `await`
+  // на SSR могли читать глобальную activePinia другого параллельного запроса.
+  const systemStore = useSystemStore();
+  const sessionStore = useSessionStore();
   const currentDesktop = ref<IDesktopWithNavigation>();
   const isWorkspaceChanging = ref<boolean>(false);
   const leftDrawerOpen = ref<boolean>(true);
@@ -122,7 +127,7 @@ export const useDesktopStore = defineStore(namespace, () => {
   }
 
   async function loadDesktop(): Promise<void> {
-    const requester = useSessionStore().username || '';
+    const requester = sessionStore.username || '';
     // Стол помечается именем пайщика только когда запрос уходит с подтверждённым
     // ключом. Бэкенд на негодный ключ отвечает не отказом, а столом для гостя;
     // записанный как «загружен для пайщика», такой стол больше не перезапрашивался,
@@ -274,7 +279,7 @@ export const useDesktopStore = defineStore(namespace, () => {
 
   /** Гостевая страница для гостя: приложение или ядро объявили её открытой без входа. */
   function isGuestPage(meta: RouteMeta | undefined): boolean {
-    return Boolean((meta as { guest?: boolean } | undefined)?.guest) && !useSessionStore().isAuth;
+    return Boolean((meta as { guest?: boolean } | undefined)?.guest) && !sessionStore.isAuth;
   }
 
   // Виден ли стол в переключателе: есть хотя бы один пункт меню, доступный по правам.
@@ -406,8 +411,7 @@ export const useDesktopStore = defineStore(namespace, () => {
     }
 
     // Получаем настройки системы
-    const systemStore = useSystemStore();
-    const session = useSessionStore();
+    const session = sessionStore;
 
     let defaultWorkspace = 'participant'; // дефолтное значение
 
@@ -665,8 +669,8 @@ export const useDesktopStore = defineStore(namespace, () => {
     name: string;
     params: Record<string, any>;
   } | null {
-    const { info } = useSystemStore();
-    const session = useSessionStore();
+    const { info } = systemStore;
+    const session = sessionStore;
 
     if (!currentDesktop.value || !activeWorkspaceName.value) {
       return null;

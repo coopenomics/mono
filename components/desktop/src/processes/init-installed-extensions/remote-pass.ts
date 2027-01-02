@@ -1,3 +1,4 @@
+import type { Pinia } from 'pinia';
 import type { Router } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSessionStore } from 'src/entities/Session';
@@ -14,9 +15,9 @@ import { installRemoteExtensions, type RemotePackageWorkspaces } from './remote-
  * идемпотентен: его зовут при загрузке, по таймеру и сразу после подписки
  * или переключения приложения — чтобы стол появлялся без ожидания.
  */
-export async function runRemotePass(router: Router): Promise<void> {
-  const store = useDesktopStore();
-  const session = useSessionStore();
+export async function runRemotePass(router: Router, pinia?: Pinia): Promise<void> {
+  const store = useDesktopStore(pinia);
+  const session = useSessionStore(pinia);
   // Права на столы приложений по роли пайщика: совет и председатель видят
   // столы своего уровня доступа (описатель фронта, workspace.access).
   // Гость прав пайщика не получает: ему видны только гостевые страницы
@@ -29,7 +30,7 @@ export async function runRemotePass(router: Router): Promise<void> {
     // (04.12.2026). Снимает стол только ответ узла без пакета.
     if (packages === null) return;
     const names = new Set<string>();
-    for (const pkg of packages) addPackageWorkspaces(router, pkg, grants, names);
+    for (const pkg of packages) addPackageWorkspaces(router, pkg, grants, names, store);
     store.keepRemoteWorkspaces(names);
   } catch (err) {
     console.error('[init-installed-extensions] remote pass failed:', err);
@@ -37,8 +38,13 @@ export async function runRemotePass(router: Router): Promise<void> {
 }
 
 /** Столы одного пакета — в меню и в роутер; имена столов — в `names`. */
-function addPackageWorkspaces(router: Router, pkg: RemotePackageWorkspaces, grants: string[], names: Set<string>): void {
-  const store = useDesktopStore();
+function addPackageWorkspaces(
+  router: Router,
+  pkg: RemotePackageWorkspaces,
+  grants: string[],
+  names: Set<string>,
+  store: ReturnType<typeof useDesktopStore>,
+): void {
   for (const config of pkg.configs) {
     if (!config?.routes?.length) continue;
     // install.js пакета может назвать стол либо `workspace`, либо только

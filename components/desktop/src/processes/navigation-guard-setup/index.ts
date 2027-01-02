@@ -1,3 +1,4 @@
+import type { Pinia } from 'pinia';
 import { Router } from 'vue-router';
 import { useSessionStore } from 'src/entities/Session';
 import { useDesktopStore } from 'src/entities/Desktop/model';
@@ -41,13 +42,22 @@ export interface ServerResponseLike {
   statusCode?: number;
 }
 
-export function setupNavigationGuard(router: Router, serverResponse?: ServerResponseLike | null) {
+export function setupNavigationGuard(router: Router, serverResponse?: ServerResponseLike | null, pinia?: Pinia) {
   const answer = (code: number): void => {
     if (isServer && serverResponse) serverResponse.statusCode = code;
   };
-  const desktops = useDesktopStore();
-  const session = useSessionStore();
-  const systemStore = useSystemStore();
+  const desktops = useDesktopStore(pinia);
+  const session = useSessionStore(pinia);
+  const systemStore = useSystemStore(pinia);
+
+  const redirectToLogin = (to: any, next: any): void => {
+    if (process.env.CLIENT) {
+      const redirectUrl = getRedirectUrl(router, to);
+      rememberReturnAfterAuth(redirectUrl);
+    }
+    answer(401);
+    next({ name: 'login-redirect', params: { coopname: systemStore.info.coopname } });
+  };
 
   // Данные, из которых выводятся права: аккаунт (роль) и рабочий стол (гранты).
   const desktopFresh = () =>
@@ -123,16 +133,7 @@ export function setupNavigationGuard(router: Router, serverResponse?: ServerResp
 
     // Проверка авторизации для маршрутов, требующих входа
     if (to.meta?.requiresAuth && !session.isAuth) {
-      // Сохраняем целевой URL для редиректа после входа
-      if (process.env.CLIENT) {
-        // Получаем URL для редиректа
-        console.log('требуем аудентификацию ', to)
-        const redirectUrl = getRedirectUrl(router, to);
-        rememberReturnAfterAuth(redirectUrl);
-      }
-      // Перенаправляем на страницу входа
-      answer(401);
-      next({ name: 'login-redirect', params: { coopname: systemStore.info.coopname } });
+      redirectToLogin(to, next);
       return;
     }
 
@@ -182,6 +183,14 @@ export function setupNavigationGuard(router: Router, serverResponse?: ServerResp
     if (gate && gate.name !== to.name) {
       const gateParams = to.params.coopname ? { coopname: to.params.coopname } : {};
       next({ name: gate.name, params: gateParams, query: to.query });
+      return;
+    }
+
+    // Права на маршрут нет, и пользователь не авторизован (при этом маршрут не
+    // помечен явным исключением `requiresAuth: false` и не прошёл `hasRouteAccess`
+    // как гостевой): перенаправляем на вход с возвратом, а не на 403 «Недостаточно прав».
+    if (!session.isAuth && to.meta?.requiresAuth !== false) {
+      redirectToLogin(to, next);
       return;
     }
 

@@ -1,3 +1,4 @@
+import type { Pinia } from 'pinia';
 import type { Router } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useCommandStore } from 'src/entities/Command';
@@ -12,9 +13,9 @@ import { APPS_CATALOG_LIVE, registerLiveReload } from 'src/shared/lib/realtime';
 // приложений оказывалась undefined при установке расширения «apps».
 export { runRemotePass };
 
-export async function useInitExtensionsProcess(router: Router) {
-  const store = useDesktopStore();
-  const commandStore = useCommandStore();
+export async function useInitExtensionsProcess(router: Router, pinia?: Pinia) {
+  const store = useDesktopStore(pinia);
+  const commandStore = useCommandStore(pinia);
 
   // Получаем список всех доступных расширений
   const availableExtensions = getAvailableExtensions();
@@ -68,7 +69,7 @@ export async function useInitExtensionsProcess(router: Router) {
 
   // Epic 9 story 9.4 — remote-loader pass: fetch + eval install.js
   // пакетов из apps-catalog (см. remote-loader.ts).
-  await runRemotePass(router);
+  await runRemotePass(router, pinia);
 
   // Оркестратор поставил, обновил или снял приложение — ядро шлёт сигнал всем
   // пайщикам (опрос оркестратора ядром, 02.12.2026), проход подхватывает

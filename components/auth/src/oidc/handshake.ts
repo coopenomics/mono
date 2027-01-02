@@ -110,7 +110,7 @@ export async function performTimestampHandshake(apiUrl: string): Promise<Handsha
     )
   }
 
-  setSession(base, { accessToken: v.access_token, refreshToken: v.refresh_token })
+  await setSession(base, { accessToken: v.access_token, refreshToken: v.refresh_token })
 
   return {
     accessToken: v.access_token,

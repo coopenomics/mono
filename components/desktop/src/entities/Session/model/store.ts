@@ -380,11 +380,19 @@ export const useSessionStore = defineStore('session', (): ISessionStore => {
     // PIN-кэш пишем ТОЛЬКО при свежем входе: на reload перешифровка дефолтным ПИН
     // затёрла бы кастомный ПИН пользователя.
     //
-    // Намеренно БЕЗ await: кэш нужен следующей загрузке страницы, а не этой, и
-    // держать вход из-за него незачем — это ещё одна деривация Argon2id поверх
-    // той, что уже отработала на расшифровке серверного vault'а. Ошибку глотаем:
-    // нет кэша — следующий вход просто спросит пароль.
-    if (opts?.persistPin) void persistPinCache({ storage }).catch(() => undefined);
+    // Дожидаемся завершения записи до окончания входа: с hash-wasm деривация
+    // занимает доли секунды, а fire-and-forget оставлял пустой кэш при быстрой
+    // перезагрузке или HMR, после чего `session.init()` сбрасывал сессию в гостя.
+    if (opts?.persistPin) {
+      try {
+        await persistPinCache({ storage });
+      } catch (e) {
+        traceSession('persist-pin-error', {
+          message: e instanceof Error ? e.message : String(e),
+        });
+        console.warn('[session] не удалось сохранить локальный кэш ключа:', e);
+      }
+    }
 
     const wallet = await getWallet();
     session.value = new Session(

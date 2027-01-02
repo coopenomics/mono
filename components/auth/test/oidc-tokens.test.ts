@@ -196,4 +196,84 @@ describe('персистентность токенов (паритет с ле�
     await pending
     expect(Object.keys(storage.dump())).toHaveLength(0)
   })
+
+  it('setSession ждёт завершения записи в storage', async () => {
+    const storage = memoryStorage()
+    let finishSet: () => void = () => undefined
+    const slowStorage: StorageAdapter = {
+      ...storage,
+      set: (k, v) => new Promise<void>((resolve) => {
+        finishSet = () => {
+          void storage.set(k, v).then(resolve)
+        }
+      }),
+    }
+    const access = await jwtExpIn(3600)
+    configureTokenStorage(slowStorage)
+
+    let persisted = false
+    const pending = setSession('https://coop.example', { accessToken: access, refreshToken: 'r' }).then(() => {
+      persisted = true
+    })
+    await Promise.resolve()
+    expect(persisted).toBe(false)
+
+    finishSet()
+    await pending
+    expect(persisted).toBe(true)
+    expect(JSON.stringify(storage.dump())).toContain(access)
+  })
+
+  it('кросс-вкладочный refresh: если соседняя вкладка обновила storage, /coop/refresh не зовётся', async () => {
+    const storage = memoryStorage()
+    const expired = await jwtExpIn(-10)
+    const freshFromSiblingTab = await jwtExpIn(3600)
+    configureTokenStorage(storage)
+    await setSession('https://coop.example', { accessToken: expired, refreshToken: 'r-old' })
+
+    const lockSpy = vi.fn(async (_name: string, fn: () => Promise<unknown>) => {
+      // Пока текущая вкладка ждала замок, соседняя записала свежую пару в storage.
+      await storage.set(
+        'coopid.session.tokens',
+        JSON.stringify({
+          apiBase: 'https://coop.example',
+          tokens: { accessToken: freshFromSiblingTab, refreshToken: 'r-from-sibling' },
+        }),
+      )
+      return fn()
+    })
+    vi.stubGlobal('navigator', { locks: { request: lockSpy } })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await getAccessToken()).toBe(freshFromSiblingTab)
+    expect(lockSpy).toHaveBeenCalledTimes(1)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(currentTokens()).toEqual({ accessToken: freshFromSiblingTab, refreshToken: 'r-from-sibling' })
+  })
+
+  it('страховка без Web Locks: при 401 подхватывает свежий токен, записанный соседней вкладкой', async () => {
+    const storage = memoryStorage()
+    const expired = await jwtExpIn(-10)
+    const freshFromSiblingTab = await jwtExpIn(3600)
+    configureTokenStorage(storage)
+    await setSession('https://coop.example', { accessToken: expired, refreshToken: 'r-old' })
+
+    vi.stubGlobal('navigator', {})
+    const fetchMock = vi.fn(async () => {
+      // Имитируем гонку: пока наш запрос летел, соседняя вкладка уже ротировала токен.
+      await storage.set(
+        'coopid.session.tokens',
+        JSON.stringify({
+          apiBase: 'https://coop.example',
+          tokens: { accessToken: freshFromSiblingTab, refreshToken: 'r-from-sibling' },
+        }),
+      )
+      return { ok: false, status: 401, json: async () => ({}) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await getAccessToken()).toBe(freshFromSiblingTab)
+    expect(currentTokens()).toEqual({ accessToken: freshFromSiblingTab, refreshToken: 'r-from-sibling' })
+  })
 })

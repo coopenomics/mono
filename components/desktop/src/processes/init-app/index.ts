@@ -2,6 +2,7 @@ import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useSystemStore } from 'src/entities/System/model';
 import { useUpdateWatch } from 'src/entities/AppVersion/model';
 import { useInitWalletProcess } from 'src/processes/init-wallet';
+import type { Pinia } from 'pinia';
 import type { Router } from 'vue-router';
 import { watch } from 'vue';
 import { useBranchOverlayProcess } from '../watch-branch-overlay';
@@ -45,10 +46,15 @@ function readServerSession(ssrContext: unknown): ServerSessionContext | null {
   return locals?.coopSession ?? null;
 }
 
-export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
+export async function useInitAppProcess(router: Router, ssrContext?: unknown, pinia?: Pinia) {
   bootrace('start');
   applyThemeFromStorage();
-  const system = useSystemStore();
+  // Захватываем все сторы этого запроса синхронно до первого `await`, с явной
+  // передачей `pinia`: на SSR конкурентный запрос может переключить глобальную
+  // activePinia, пока этот запрос ждёт ответа бэкенда.
+  const system = useSystemStore(pinia);
+  const desktops = useDesktopStore(pinia);
+  const session = useSessionStore(pinia);
 
   try {
     await system.loadSystemInfo();
@@ -82,9 +88,6 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
     // Заменяет ненадёжный триггер от lifecycle service worker'а.
     useUpdateWatch().start();
   }
-
-  const desktops = useDesktopStore();
-  const session = useSessionStore();
 
   // Восстанавливаем сессию (прикрепляем JWT к client) ДО первого getDesktop.
   // Видимость grant-столов расширений (market и пр.) выводится из `grants`,
@@ -176,7 +179,7 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
     // cookie (начата до её появления). Ставим её один раз, следующий заход
     // сервер уже соберёт для пайщика. Ответ не ждём — на рендер он не влияет.
     if (session.isAuth && session.serverSessionStatus !== 'active') {
-      void ensureSessionCookie(useGlobalStore().tokens?.access?.token ?? null);
+      void ensureSessionCookie(useGlobalStore(pinia).tokens?.access?.token ?? null);
     }
   }
 
@@ -187,13 +190,16 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
     desktops.selectDefaultWorkspace();
   }
 
-  useBranchOverlayProcess();
-  useExitOverlayProcess();
+  if (!isServer) {
+    useBranchOverlayProcess();
+    useExitOverlayProcess();
+  }
 
   // На сервере гвард получает ответ документа: 401/403 ставятся им же.
   setupNavigationGuard(
     router,
     isServer ? ((ssrContext as { res?: { statusCode?: number } } | null | undefined)?.res ?? null) : null,
+    pinia,
   );
   bootrace('navigationGuard installed');
 
@@ -218,7 +224,7 @@ export async function useInitAppProcess(router: Router, ssrContext?: unknown) {
     );
   }
 
-  await useInitExtensionsProcess(router);
+  await useInitExtensionsProcess(router, pinia);
   bootrace(`initExtensions done (routes=${router.getRoutes().length})`);
 
   // Если начальный переход успел попасть в NotFound до регистрации маршрутов
