@@ -170,9 +170,6 @@
     "hardcoded-hex": 1,
     "raw-rgba": 1
   },
-  "components/desktop/src/features/User/ImportParticipants/ui/ParticipantsImportDialog.vue": {
-    "raw-quasar": 9
-  },
   "components/desktop/src/features/User/ShowCertificate/ui/CertificateQr/CertificateQr.vue": {
     "hardcoded-hex": 1
   },
@@ -224,9 +221,6 @@
   },
   "components/desktop/src/widgets/BankDetailsCard/ui/BankDetailsCard.vue": {
     "raw-quasar": 5
-  },
-  "components/desktop/src/widgets/BranchCard/ui/BranchCard.vue": {
-    "raw-quasar": 8
   },
   "components/desktop/src/widgets/Cooperative/Documents/ListOfDocuments/ui/DocumentsTable.vue": {
     "raw-quasar": 1
