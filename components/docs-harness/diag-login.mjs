@@ -10,7 +10,7 @@ const fixture = JSON.parse(
 );
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1.25 });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.0 });
 const page = await ctx.newPage();
 
 page.on('console', (msg) => {
