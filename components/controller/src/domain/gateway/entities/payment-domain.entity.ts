@@ -85,11 +85,14 @@ export class PaymentDomainEntity implements PaymentDomainInterface {
   /**
    * Проверить, может ли статус быть изменен
    */
-  canChangeStatus(): boolean {
+  canChangeStatus(options: { allowAwaitingAuthorization?: boolean } = {}): boolean {
     // Платёж «ожидает решения совета» (заведённый до заявок на выплату) кассир
-    // не трогает: перевести его дальше может только решение совета.
+    // не трогает: перевести его дальше может только решение совета. Решение
+    // совета об отказе отменяет такой платёж через тот же атомарный переход.
+    if (this.status === PaymentStatusEnum.AWAITING_AUTHORIZATION) {
+      return options.allowAwaitingAuthorization === true;
+    }
     return (
-      this.status !== PaymentStatusEnum.AWAITING_AUTHORIZATION &&
       this.status !== PaymentStatusEnum.COMPLETED &&
       this.status !== PaymentStatusEnum.CANCELLED &&
       this.status !== PaymentStatusEnum.REFUNDED

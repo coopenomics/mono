@@ -15,6 +15,9 @@ export interface GatewayBlockchainPort {
   // Отклонение исходящего платежа
   declineOutcome(data: DeclineOutcomeDomainInterface): Promise<TransactionResult>;
 
+  // Чем закончился исход (outcome) по истории цепи: исполнен, отклонён или записи не было.
+  getOutcomeResolution(coopname: string, outcome_hash: string): Promise<'completed' | 'declined' | null>;
+
   // Получение исходящих платежей из блокчейна
   getOutcomes(coopname: string): Promise<GatewayContract.Tables.Outcomes.IOutcome[]>;
 

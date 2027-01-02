@@ -72,6 +72,14 @@ export class FreeDecisionInteractor {
     if (data.coopname != config.coopname)
       throw DomainError.badRequest('COOPERATIVE_NOT_SERVED');
 
+    // Инициатор в документе и его подпись — тот же, от чьего имени идёт публикация:
+    // иначе член совета мог бы подписать проект и выдать его за вопрос другого пайщика.
+    // Ключ подписи принадлежит аккаунту инициатора — это проверяет контракт soviet::freedecision.
+    if ((data.document.meta as { username?: string } | undefined)?.username !== data.username)
+      throw DomainError.badRequest('FREE_DECISION_INITIATOR_MISMATCH');
+    if ((options?.requireSigned || hasSignatures) && !(data.document.signatures ?? []).some((sig) => sig?.signer === data.username))
+      throw DomainError.badRequest('FREE_DECISION_SIGNER_MISMATCH');
+
     await this.SovietBlockchainPort.publishProjectOfFreeDecision({
       coopname: data.coopname,
       username: data.username,

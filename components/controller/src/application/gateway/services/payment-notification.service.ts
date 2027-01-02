@@ -31,14 +31,17 @@ export class PaymentNotificationService implements OnModuleInit {
   /**
    * Отправить уведомление о статусе платежа
    */
-  async notifyPaymentStatus(payment: PaymentDomainEntity): Promise<void> {
+  async notifyPaymentStatus(
+    payment: PaymentDomainEntity,
+    notificationStatus: PaymentStatusEnum = payment.status
+  ): Promise<void> {
     try {
       // Отправляем уведомления только для оплаченных и отмененных платежей
-      if (payment.status !== PaymentStatusEnum.PAID && payment.status !== PaymentStatusEnum.CANCELLED) {
+      if (notificationStatus !== PaymentStatusEnum.PAID && notificationStatus !== PaymentStatusEnum.CANCELLED) {
         return;
       }
 
-      this.logger.debug(`Отправка уведомления о платеже ${payment.id} со статусом ${payment.status}`);
+      this.logger.debug(`Отправка уведомления о платеже ${payment.id} со статусом ${notificationStatus}`);
 
       // Получаем пользователя через порт
       const user = await this.accountPort.getAccount(payment.username);
@@ -62,7 +65,7 @@ export class PaymentNotificationService implements OnModuleInit {
       // кооператив принял платёж пайщика → «Платёж принят». Оба текста универсальны.
       const isOutgoing = payment.direction === PaymentDirectionEnum.OUTGOING;
       const workflowId =
-        payment.status === PaymentStatusEnum.PAID
+        notificationStatus === PaymentStatusEnum.PAID
           ? isOutgoing
             ? Workflows.PaymentRefunded.id
             : Workflows.PaymentPaid.id
@@ -89,7 +92,7 @@ export class PaymentNotificationService implements OnModuleInit {
         payload,
       });
       this.logger.log(
-        `Уведомление отправлено пользователю ${payment.username} о статусе платежа ${payment.id} (${payment.status})`
+        `Уведомление отправлено пользователю ${payment.username} о статусе платежа ${payment.id} (${notificationStatus})`
       );
     } catch (error: any) {
       this.logger.error(`Ошибка при отправке уведомления о платеже: ${error.message}`, error.stack);

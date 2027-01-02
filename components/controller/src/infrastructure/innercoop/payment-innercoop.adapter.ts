@@ -13,6 +13,7 @@ import {
   PAYOUT_REQUEST_REPOSITORY,
   type PayoutRequestRepository,
 } from '~/domain/gateway/repositories/payout-request.repository';
+import { PaymentStatusEnum } from '~/domain/gateway/enums/payment-status.enum';
 
 /**
  * Реализация `IPaymentPort` для расширений.
@@ -57,7 +58,40 @@ export class PaymentInnercoopAdapter implements IPaymentPort {
   }
 
   async update(id: string, data: Partial<InnerPayment>): Promise<InnerPayment | null> {
-    return this.paymentRepository.update(id, data);
+    if (!data.status) {
+      return this.paymentRepository.update(id, data);
+    }
+    const current = await this.paymentRepository.findById(id);
+    if (!current) return null;
+    const { status, ...rest } = data;
+    if (this.keepsCurrentStatus(current.status, status)) {
+      return this.applyFields(id, current, rest);
+    }
+    const changed = await this.paymentRepository.setPaymentStatusIf(id, status, current.status);
+    if (!changed) {
+      return (await this.paymentRepository.findById(id)) ?? current;
+    }
+    return this.applyFields(id, changed, rest);
+  }
+
+  /** Закрытый, отменённый или уже обрабатываемый статус запоздалое обновление не затирает. */
+  private keepsCurrentStatus(current: PaymentStatusEnum, target: PaymentStatusEnum): boolean {
+    const locked = [
+      PaymentStatusEnum.PROCESSING,
+      PaymentStatusEnum.COMPLETED,
+      PaymentStatusEnum.CANCELLED,
+      PaymentStatusEnum.REFUNDED,
+    ];
+    return target === current || locked.includes(current);
+  }
+
+  private async applyFields(
+    id: string,
+    row: InnerPayment,
+    rest: Omit<Partial<InnerPayment>, 'status'>
+  ): Promise<InnerPayment> {
+    if (Object.keys(rest).length === 0) return row;
+    return (await this.paymentRepository.update(id, rest)) ?? row;
   }
 
   async list(filters: InnerPaymentFilters, page: InnerPageRequest): Promise<InnerPage<InnerPayment>> {

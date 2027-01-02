@@ -9,6 +9,7 @@ import type { GatewayPaymentDTO } from '../dto/gateway-payment.dto';
 import type { PaginationInputDTO, PaginationResult } from '@coopenomics/extension-kit';
 import type { SetPaymentStatusInputDTO } from '../dto/set-payment-status-input.dto';
 import type { PaymentFiltersDomainInterface } from '~/domain/gateway/interfaces/payment-filters-domain.interface';
+import { PaymentStatusEnum } from '~/domain/gateway/enums/payment-status.enum';
 
 @Injectable()
 export class GatewayService {
@@ -52,8 +53,16 @@ export class GatewayService {
   async setPaymentStatus(data: SetPaymentStatusInputDTO): Promise<GatewayPaymentDTO> {
     const result = await this.gatewayInteractorPort.setPaymentStatus(data);
 
-    // Отправляем уведомление о статусе платежа
-    await this.paymentNotificationService.notifyPaymentStatus(result);
+    // Уведомление о подтверждении оплаты не шлём, если проводка в цепи не прошла
+    // или платёж уже обрабатывает другой вызов (повтор не дублирует сообщение).
+    const notifyStatus =
+      data.status === PaymentStatusEnum.PAID &&
+      (result.status === PaymentStatusEnum.FAILED || result.status === PaymentStatusEnum.PROCESSING)
+        ? undefined
+        : data.status;
+    if (notifyStatus) {
+      await this.paymentNotificationService.notifyPaymentStatus(result, notifyStatus);
+    }
 
     const usernameCertificate = await this.userCertificateDomainPort.getCertificateByUsername(result.username);
     return result.toDTO(usernameCertificate);

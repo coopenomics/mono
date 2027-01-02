@@ -91,29 +91,26 @@ export class PayoutRequestService {
   /** Платёж по хэшу уже есть: повтор события либо платёж, заведённый до заявок. */
   private async releaseExisting(key: string, existing: PaymentDomainInterface): Promise<PaymentDomainInterface> {
     if (existing.status === PaymentStatusEnum.AWAITING_AUTHORIZATION && existing.id) {
-      await this.payments.setPaymentStatus(existing.id, PaymentStatusEnum.PENDING);
-      this.logger.log(`Выплата ${key.slice(0, 8)}: платёж ${existing.id} передан кассиру решением совета`);
+      const moved = await this.payments.setPaymentStatusIf(
+        existing.id,
+        PaymentStatusEnum.PENDING,
+        PaymentStatusEnum.AWAITING_AUTHORIZATION
+      );
+      if (moved) {
+        this.logger.log(`Выплата ${key.slice(0, 8)}: платёж ${existing.id} передан кассиру решением совета`);
+      }
     }
     await this.requests.markDecided(key, PayoutRequestStatusEnum.RELEASED);
     return existing;
   }
 
   /**
-   * Совет отказал: заявка закрывается, платежа не будет. Платёж, заведённый до
-   * заявок в статусе «ожидает решения совета», отменяется, как раньше.
+   * Совет отказал: заявка закрывается, платежа не будет. Ранее заведённый
+   * платёж отменяет GatewayInteractor по общим правилам (атомарный переход,
+   * отказ в цепи); здесь только отметка решения по заявке.
    */
   async decline(hash: string): Promise<void> {
-    const key = hash.toLowerCase();
-    const existing = await this.payments.findByHash(key);
-    if (
-      existing?.id &&
-      existing.status !== PaymentStatusEnum.COMPLETED &&
-      existing.status !== PaymentStatusEnum.CANCELLED
-    ) {
-      await this.payments.setPaymentStatus(existing.id, PaymentStatusEnum.CANCELLED);
-      this.logger.log(`Выплата ${key.slice(0, 8)}: платёж ${existing.id} отменён решением совета`);
-    }
-    await this.requests.markDecided(key, PayoutRequestStatusEnum.DECLINED);
+    await this.requests.markDecided(hash.toLowerCase(), PayoutRequestStatusEnum.DECLINED);
   }
 
   /** Подача в цепь не удалась — заявка до совета не дошла, снимаем её. */

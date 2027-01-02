@@ -15,16 +15,29 @@ function makeInteractor(payment: any = null, gatewayBlockchainPortOverrides: Rec
     completeOutcome: jest.fn(async () => ({})),
     declineOutcome: jest.fn(async () => ({})),
     completeIncome: jest.fn(async () => ({})),
+    getOutcomeResolution: jest.fn(async () => null),
     ...gatewayBlockchainPortOverrides,
   } as any;
+  let state: any = payment ? { ...payment } : null;
   const paymentRepository = {
     expireOutdatedPayments: jest.fn(async () => undefined),
     findActivePendingPayment: jest.fn(async () => null),
-    findById: jest.fn(async () => payment),
-    setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) =>
-      payment ? { ...payment, status } : null
-    ),
-    update: jest.fn(async (_id: string, patch: any) => (payment ? { ...payment, ...patch } : null)),
+    findById: jest.fn(async () => state),
+    setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) => {
+      if (!state) return null;
+      state = { ...state, status };
+      return state;
+    }),
+    setPaymentStatusIf: jest.fn(async (_id: string, status: PaymentStatusEnum, expected: PaymentStatusEnum) => {
+      if (!state || state.status !== expected) return null;
+      state = { ...state, status };
+      return state;
+    }),
+    update: jest.fn(async (_id: string, patch: any) => {
+      if (!state) return null;
+      state = { ...state, ...patch };
+      return state;
+    }),
   } as any;
   const stub = {} as any;
   const interactor = new GatewayInteractor(
@@ -64,7 +77,7 @@ describe('смена статуса — настоящая причина отк
     const { interactor, paymentRepository } = makeInteractor({ id: 'p1', status: PaymentStatusEnum.COMPLETED });
     const code = await codeOf(interactor.setPaymentStatus({ id: 'p1', status: PaymentStatusEnum.CANCELLED } as any));
     expect(code).toBe('GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN');
-    expect(paymentRepository.setPaymentStatus).not.toHaveBeenCalled();
+    expect(paymentRepository.setPaymentStatusIf).not.toHaveBeenCalled();
   });
 
   // Платёж «ожидает решения совета» (заведён до заявок на выплату) кассир не
@@ -73,7 +86,7 @@ describe('смена статуса — настоящая причина отк
     const { interactor, paymentRepository } = makeInteractor({ id: 'p2', status: PaymentStatusEnum.AWAITING_AUTHORIZATION });
     const code = await codeOf(interactor.setPaymentStatus({ id: 'p2', status: PaymentStatusEnum.COMPLETED } as any));
     expect(code).toBe('GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN');
-    expect(paymentRepository.setPaymentStatus).not.toHaveBeenCalled();
+    expect(paymentRepository.setPaymentStatusIf).not.toHaveBeenCalled();
   });
 
   it('системную выплату «ожидает решения совета» платежом не завести — только заявкой', async () => {
@@ -114,9 +127,10 @@ describe('отклонение исходящего платежа кассир�
         return {};
       }),
     });
-    paymentRepository.setPaymentStatus.mockImplementation(async (_id: string, status: PaymentStatusEnum) => {
+    const originalTransition = paymentRepository.setPaymentStatusIf.getMockImplementation();
+    paymentRepository.setPaymentStatusIf.mockImplementation(async (...args: any[]) => {
       order.push('db:setPaymentStatus');
-      return { ...baseOutgoing, status };
+      return originalTransition(...args);
     });
 
     const res = await interactor.setPaymentStatus({
@@ -151,7 +165,7 @@ describe('отклонение исходящего платежа кассир�
         message: 'попытка отмены',
       })
     ).rejects.toThrow('BRANCH_AID_DECLINE_FORBIDDEN');
-    expect(paymentRepository.setPaymentStatus).not.toHaveBeenCalled();
+    expect(paymentRepository.setPaymentStatusIf).not.toHaveBeenCalled();
   });
 
   it('если объект в gateway::outcomes уже стёрт (GATEWAY_OUTCOME_NOT_FOUND) — статус в БД переводится в CANCELLED', async () => {
@@ -167,7 +181,7 @@ describe('отклонение исходящего платежа кассир�
       message: 'Неверные реквизиты',
     });
 
-    expect(paymentRepository.setPaymentStatus).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED);
+    expect(paymentRepository.setPaymentStatusIf).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED, PaymentStatusEnum.PENDING);
     expect(res.status).toBe(PaymentStatusEnum.CANCELLED);
   });
 
@@ -182,7 +196,7 @@ describe('отклонение исходящего платежа кассир�
       });
 
       expect(gatewayBlockchainPort.declineOutcome).not.toHaveBeenCalled();
-      expect(paymentRepository.setPaymentStatus).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED);
+      expect(paymentRepository.setPaymentStatusIf).toHaveBeenCalledWith('out-1', PaymentStatusEnum.CANCELLED, PaymentStatusEnum.PENDING);
     }
   );
 });
@@ -193,11 +207,23 @@ describe('расчёт по авансу (EXPENSE_OVERSPEND / EXPENSE_RETURN) �
     advancePayment: any,
     expenseChassisOverrides: Record<string, any> = {}
   ) {
+    let state: any = { ...payment };
     const paymentRepository = {
-      findById: jest.fn(async () => payment),
+      findById: jest.fn(async () => state),
       findByHash: jest.fn(async (hash: string) => (hash === advancePayment?.hash ? advancePayment : null)),
-      setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) => ({ ...payment, status })),
-      update: jest.fn(async (_id: string, patch: any) => ({ ...payment, ...patch })),
+      setPaymentStatus: jest.fn(async (_id: string, status: PaymentStatusEnum) => {
+        state = { ...state, status };
+        return state;
+      }),
+      setPaymentStatusIf: jest.fn(async (_id: string, status: PaymentStatusEnum, expected: PaymentStatusEnum) => {
+        if (state.status !== expected) return null;
+        state = { ...state, status };
+        return state;
+      }),
+      update: jest.fn(async (_id: string, patch: any) => {
+        state = { ...state, ...patch };
+        return state;
+      }),
     } as any;
     const expenseChassis = {
       overspendItem: jest.fn(async () => undefined),
@@ -305,6 +331,213 @@ describe('расчёт по авансу (EXPENSE_OVERSPEND / EXPENSE_RETURN) �
       expect.objectContaining({ status: PaymentStatusEnum.FAILED })
     );
     expect(paymentRepository.update).not.toHaveBeenCalledWith('adv-1', expect.anything());
+  });
+});
+
+describe('повторная и одновременная обработка платежа', () => {
+  it('повторный вызов не проводит платёж дважды, а первый успешный не затирается ошибкой', async () => {
+    const base = {
+      id: 'dep-1',
+      coopname: 'voskhod',
+      username: 'ivanov',
+      quantity: 100,
+      symbol: 'RUB',
+      type: PaymentTypeEnum.DEPOSIT,
+      direction: PaymentDirectionEnum.INCOMING,
+      status: PaymentStatusEnum.PENDING,
+      hash: 'h-dep-1',
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    let state: any = { ...base };
+    let release!: () => void;
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    const completeIncome = jest.fn(async () => {
+      await waiting;
+      return {};
+    });
+    const paymentRepository = {
+      findById: jest.fn(async () => state),
+      setPaymentStatusIf: jest.fn(async (_id: string, status: PaymentStatusEnum, expected: PaymentStatusEnum) => {
+        if (state.status !== expected) return null;
+        state = { ...state, status };
+        return state;
+      }),
+      update: jest.fn(async (_id: string, patch: any) => {
+        state = { ...state, ...patch };
+        return state;
+      }),
+      findByHash: jest.fn(async () => null),
+    } as any;
+    const gatewayBlockchainPort = {
+      completeIncome,
+      declineOutcome: jest.fn(),
+      completeOutcome: jest.fn(),
+      getOutcomeResolution: jest.fn(async () => null),
+    } as any;
+    const stub = {} as any;
+    const interactor = new GatewayInteractor(
+      gatewayBlockchainPort,
+      paymentRepository,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub
+    );
+
+    const first = interactor.setPaymentStatus({ id: 'dep-1', status: PaymentStatusEnum.PAID } as any);
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await interactor.setPaymentStatus({ id: 'dep-1', status: PaymentStatusEnum.PAID } as any);
+    release();
+    const firstResult = await first;
+
+    expect(completeIncome).toHaveBeenCalledTimes(1);
+    expect(firstResult.status).toBe(PaymentStatusEnum.COMPLETED);
+    expect(second.status).toBe(PaymentStatusEnum.PROCESSING);
+    expect(state.status).toBe(PaymentStatusEnum.COMPLETED);
+  });
+
+  it('одновременный сигнал провайдера не проводит второй раз уже обработанный платёж', async () => {
+    let state: any = {
+      id: 'dep-2',
+      direction: PaymentDirectionEnum.INCOMING,
+      status: PaymentStatusEnum.PAID,
+      type: PaymentTypeEnum.DEPOSIT,
+      quantity: 100,
+      symbol: 'RUB',
+      hash: 'h-dep-2',
+    };
+    const completeIncome = jest.fn(async () => ({}));
+    const paymentRepository = {
+      findById: jest.fn(async () => state),
+      setPaymentStatusIf: jest.fn(async (_id: string, status: PaymentStatusEnum, expected: PaymentStatusEnum) => {
+        if (state.status !== expected) return null;
+        state = { ...state, status };
+        return state;
+      }),
+      update: jest.fn(async (_id: string, patch: any) => {
+        state = { ...state, ...patch };
+        return state;
+      }),
+      findByHash: jest.fn(async () => null),
+    } as any;
+    const stub = {} as any;
+    const interactor = new GatewayInteractor(
+      { completeIncome, declineOutcome: jest.fn(), completeOutcome: jest.fn(), getOutcomeResolution: jest.fn() } as any,
+      paymentRepository,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub
+    );
+
+    await Promise.all([
+      interactor.executeIncomePayment('dep-2', PaymentStatusEnum.PAID),
+      interactor.executeIncomePayment('dep-2', PaymentStatusEnum.PAID),
+    ]);
+
+    expect(completeIncome).toHaveBeenCalledTimes(1);
+    expect(state.status).toBe(PaymentStatusEnum.COMPLETED);
+  });
+
+  it('отмена при GATEWAY_OUTCOME_NOT_FOUND не отменяет уже исполненную в цепи выплату', async () => {
+    const baseOutgoing = {
+      id: 'out-2',
+      coopname: 'voskhod',
+      username: 'supplier1',
+      quantity: 1000,
+      symbol: 'RUB',
+      type: PaymentTypeEnum.PAYMENT,
+      direction: PaymentDirectionEnum.OUTGOING,
+      status: PaymentStatusEnum.PENDING,
+      hash: 'abc222',
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    const { interactor, paymentRepository, gatewayBlockchainPort } = makeInteractor(baseOutgoing, {
+      declineOutcome: jest.fn(async () => {
+        throw new Error('assertion failure with message: GATEWAY_OUTCOME_NOT_FOUND: Объект возврата не существует');
+      }),
+      getOutcomeResolution: jest.fn(async () => 'completed'),
+    });
+
+    const err = await interactor
+      .setPaymentStatus({ id: 'out-2', status: PaymentStatusEnum.CANCELLED })
+      .catch((e) => e);
+
+    expect(err).toMatchObject({ code: 'GATEWAY_OUTCOME_ALREADY_COMPLETED' });
+    expect(gatewayBlockchainPort.getOutcomeResolution).toHaveBeenCalledWith('voskhod', 'abc222');
+    expect(paymentRepository.setPaymentStatusIf).not.toHaveBeenCalled();
+  });
+
+  it('отмена заявки на выплату отменяет ранее заведённый платёж через общие правила', async () => {
+    const awaiting = {
+      id: 'pay-aw',
+      coopname: 'voskhod',
+      username: 'ivanov',
+      quantity: 500,
+      symbol: 'RUB',
+      type: PaymentTypeEnum.WITHDRAWAL,
+      direction: PaymentDirectionEnum.OUTGOING,
+      status: PaymentStatusEnum.AWAITING_AUTHORIZATION,
+      hash: 'h-aw',
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    const payoutRequests = { decline: jest.fn(async () => undefined), find: jest.fn() } as any;
+    let state: any = { ...awaiting };
+    const paymentRepository = {
+      findById: jest.fn(async () => state),
+      findByHash: jest.fn(async (hash: string) => (hash === awaiting.hash ? state : null)),
+      setPaymentStatusIf: jest.fn(async (_id: string, status: PaymentStatusEnum, expected: PaymentStatusEnum) => {
+        if (state.status !== expected) return null;
+        state = { ...state, status };
+        return state;
+      }),
+      update: jest.fn(async (_id: string, patch: any) => {
+        state = { ...state, ...patch };
+        return state;
+      }),
+    } as any;
+    const gatewayBlockchainPort = {
+      declineOutcome: jest.fn(async () => ({})),
+      completeOutcome: jest.fn(),
+      completeIncome: jest.fn(),
+      getOutcomeResolution: jest.fn(async () => null),
+    } as any;
+    const stub = {} as any;
+    const interactor = new GatewayInteractor(
+      gatewayBlockchainPort,
+      paymentRepository,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      payoutRequests
+    );
+
+    await interactor.declinePayoutRequest('H-AW');
+
+    expect(paymentRepository.setPaymentStatusIf).toHaveBeenCalledWith(
+      'pay-aw',
+      PaymentStatusEnum.CANCELLED,
+      PaymentStatusEnum.AWAITING_AUTHORIZATION
+    );
+    expect(gatewayBlockchainPort.declineOutcome).toHaveBeenCalledWith({
+      coopname: 'voskhod',
+      outcome_hash: 'h-aw',
+      reason: '',
+    });
+    expect(payoutRequests.decline).toHaveBeenCalledWith('h-aw');
+    expect(state.status).toBe(PaymentStatusEnum.CANCELLED);
   });
 });
 

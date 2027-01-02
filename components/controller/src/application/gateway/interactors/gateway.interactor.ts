@@ -114,7 +114,10 @@ export class GatewayInteractor implements GatewayInteractorPort {
   /**
    * Установить статус платежа (работает для входящих и исходящих платежей)
    */
-  async setPaymentStatus(data: SetPaymentStatusInputDomainInterface): Promise<PaymentDomainEntity> {
+  async setPaymentStatus(
+    data: SetPaymentStatusInputDomainInterface,
+    options: { allowAwaitingAuthorization?: boolean } = {}
+  ): Promise<PaymentDomainEntity> {
     try {
       const payment = await this.paymentRepository.findById(data.id);
       if (!payment) {
@@ -125,73 +128,135 @@ export class GatewayInteractor implements GatewayInteractorPort {
       const statusEnum = data.status as unknown as PaymentStatusEnum;
 
       // Проверяем можно ли изменить статус
-      if (!paymentEntity.canChangeStatus()) {
+      if (!paymentEntity.canChangeStatus(options)) {
+        throw DomainError.conflict('GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN', { status: payment.status });
+      }
+      // Платёж уже в обработке (наша метка PROCESSING): повторное подтверждение
+      // возвращает текущее состояние и второй проводки не запускает.
+      if (payment.status === PaymentStatusEnum.PROCESSING && statusEnum === PaymentStatusEnum.PAID) {
+        return new PaymentDomainEntity(payment);
+      }
+      if (payment.status === PaymentStatusEnum.PROCESSING) {
         throw DomainError.conflict('GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN', { status: payment.status });
       }
 
-      // Отклонение входящего платежа, который принял эквайринг: деньги уже у
-      // провайдера, и вернуть их плательщику обязан он. Возврат идёт ДО смены
-      // статуса: не удался — платёж не отклоняется, кассир видит причину.
+      if (statusEnum === PaymentStatusEnum.PAID) {
+        return await this.markPaidAndProcess(payment, data.message);
+      }
+
       let refundNote: string | undefined;
-      if (statusEnum === PaymentStatusEnum.CANCELLED && payment.direction === PaymentDirectionEnum.INCOMING) {
-        const provider = payment.provider ? this.providerPort.getProvider(payment.provider) : undefined;
-        if (provider && typeof provider.refundPayment === 'function') {
-          const refund = await provider.refundPayment(payment.hash);
-          if (refund?.refunded) {
-            refundNote = t('gateway.gatewayInteractor.providerRefundNote', { amount: refund.amount ?? '' });
-          }
+      if (statusEnum === PaymentStatusEnum.CANCELLED) {
+        // Отклонение входящего платежа, который принял эквайринг: деньги уже у
+        // провайдера, вернуть их должен он. Возврат идёт ДО смены статуса.
+        // Отклонение исходящего платежа, зарегистрированного через gateway::outcomes,
+        // проводим в цепи до смены статуса в БД (аудит 99D-44).
+        if (payment.direction === PaymentDirectionEnum.INCOMING) {
+          refundNote = await this.refundIncomingOnCancel(payment);
+        } else if (payment.direction === PaymentDirectionEnum.OUTGOING) {
+          await this.declineOutgoingOnChain(payment, data.message);
         }
       }
 
-      // Отклонение исходящего платежа, зарегистрированного через gateway::outcomes
-      // (выплата поставщику, налог, вывод паевого и др.): проводим gateway::outdecline
-      // в цепи ДО смены статуса в БД (аудит 99D-44).
-      if (statusEnum === PaymentStatusEnum.CANCELLED && payment.direction === PaymentDirectionEnum.OUTGOING) {
-        await this.declineOutgoingOnChain(payment, data.message);
-      }
-
-      const result = await this.paymentRepository.setPaymentStatus(data.id, statusEnum);
-
-      if (!result) {
-        throw DomainError.notFound('GATEWAY_PAYMENT_NOT_FOUND', { id: data.id });
-      }
+      const result = await this.transitionPaymentStatus(payment, statusEnum);
 
       // Отмена расчётного платежа (возврат остатка либо доплата перерасхода)
-      // снимает блокировку отчёта на исходном платеже аванса, чтобы пайщик или
-      // кассир могли подать исправленный отчёт без тупика (C28-120).
+      // снимает блокировку отчёта на исходном платеже аванса (C28-120).
       if (statusEnum === PaymentStatusEnum.CANCELLED) {
         await this.resetAdvanceReportStateIfSettlement(result);
       }
 
       // Сохраняем причину изменения статуса (например, причину отклонения платежа),
-      // чтобы пайщик увидел её на странице регистрации даже после перезагрузки/в другой вкладке.
-      // Строка о возврате у провайдера дописывается к причине кассира.
+      // строка о возврате у провайдера дописывается к причине кассира.
       const message = [data.message, refundNote].filter((part) => !!part).join(' ') || data.message;
       if (message !== undefined && result.id) {
-        const updated = await this.paymentRepository.update(result.id, { message });
-        if (updated) {
-          result.message = updated.message;
-        }
+        await this.paymentRepository.update(result.id, { message });
       }
 
-      // Обрабатываем платеж при статусе PAID
-      if (statusEnum === PaymentStatusEnum.PAID) {
-        if (result.direction === PaymentDirectionEnum.INCOMING) {
-          // Обработка входящих платежей
-          await this.processIncomingPayment(result);
-        } else if (result.direction === PaymentDirectionEnum.OUTGOING) {
-          // Обработка исходящих платежей
-          await this.processOutgoingPayment(result);
-        }
-      }
-
-      return new PaymentDomainEntity(result);
+      const fresh = result.id ? await this.paymentRepository.findById(result.id) : null;
+      return new PaymentDomainEntity(fresh ?? result);
     } catch (error: any) {
       // Настоящую причину отдаём как есть: до 25.09.2026 любой сбой, в том числе
       // отказ сменить статус проведённого платежа, выдавался за «платёж не найден».
       this.logger.error(`Не удалось обновить статус платежа: ${error.message}`);
       throw error;
     }
+  }
+
+  /** Атомарный перевод статуса; проигравший гонку получает текущее состояние или отказ. */
+  private async transitionPaymentStatus(
+    payment: PaymentDomainInterface,
+    status: PaymentStatusEnum
+  ): Promise<PaymentDomainInterface> {
+    const result = await this.paymentRepository.setPaymentStatusIf(payment.id!, status, payment.status);
+    if (result) return result;
+    return await this.resolveStatusConflict(payment.id!, status);
+  }
+
+  private async resolveStatusConflict(id: string, requested: PaymentStatusEnum): Promise<PaymentDomainInterface> {
+    const current = await this.paymentRepository.findById(id);
+    if (!current) {
+      throw DomainError.notFound('GATEWAY_PAYMENT_NOT_FOUND', { id });
+    }
+    const sameOrDone =
+      current.status === requested ||
+      (requested === PaymentStatusEnum.PAID &&
+        [PaymentStatusEnum.PAID, PaymentStatusEnum.PROCESSING, PaymentStatusEnum.COMPLETED].includes(current.status)) ||
+      (requested === PaymentStatusEnum.CANCELLED && current.status === PaymentStatusEnum.CANCELLED);
+    if (!sameOrDone) {
+      throw DomainError.conflict('GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN', { status: current.status });
+    }
+    return current;
+  }
+
+  private async refundIncomingOnCancel(payment: PaymentDomainInterface): Promise<string | undefined> {
+    const provider = payment.provider ? this.providerPort.getProvider(payment.provider) : undefined;
+    if (!provider || typeof provider.refundPayment !== 'function') return undefined;
+    const refund = await provider.refundPayment(payment.hash);
+    if (!refund?.refunded) return undefined;
+    return t('gateway.gatewayInteractor.providerRefundNote', { amount: refund.amount ?? '' });
+  }
+
+  /** Подтверждение оплаты: атомарно занять обработку и провести платёж один раз. */
+  private async markPaidAndProcess(payment: PaymentDomainInterface, message?: string): Promise<PaymentDomainEntity> {
+    const paid = await this.transitionPaymentStatus(payment, PaymentStatusEnum.PAID);
+    if (paid.status !== PaymentStatusEnum.PAID) {
+      return new PaymentDomainEntity(paid);
+    }
+    if (message !== undefined && paid.id) {
+      await this.paymentRepository.update(paid.id, { message });
+    }
+    // PROCESSING — метка занятой обработки: повторный/одновременный вызов
+    // (кассир или уведомление провайдера) её проигрывает и второй проводки не делает.
+    const processing = await this.paymentRepository.setPaymentStatusIf(
+      paid.id!,
+      PaymentStatusEnum.PROCESSING,
+      PaymentStatusEnum.PAID
+    );
+    if (!processing) {
+      const current = await this.paymentRepository.findById(paid.id!);
+      return new PaymentDomainEntity(current ?? paid);
+    }
+    return new PaymentDomainEntity(await this.processClaimedPayment(processing));
+  }
+
+  private async processClaimedPayment(processing: PaymentDomainInterface): Promise<PaymentDomainInterface> {
+    if (processing.direction === PaymentDirectionEnum.INCOMING) {
+      await this.processIncomingPayment(processing);
+    }
+    if (processing.direction === PaymentDirectionEnum.OUTGOING) {
+      await this.processOutgoingPayment(processing);
+    }
+    const after = await this.paymentRepository.findById(processing.id!);
+    if (after?.status !== PaymentStatusEnum.PROCESSING) {
+      return after ?? processing;
+    }
+    // Обработчик типа не тронул статус — возвращаем оплаченный, а не вечный PROCESSING.
+    const restored = await this.paymentRepository.setPaymentStatusIf(
+      processing.id!,
+      PaymentStatusEnum.PAID,
+      PaymentStatusEnum.PROCESSING
+    );
+    return restored ?? (await this.paymentRepository.findById(processing.id!)) ?? after;
   }
 
   /**
@@ -213,11 +278,15 @@ export class GatewayInteractor implements GatewayInteractorPort {
         reason: reason?.trim() ?? '',
       });
     } catch (e: any) {
-      // Исходящий объект уже стёрт (отклонён напрямую в цепи либо заявка не дошла
-      // до цепи при создании) — безопасно фиксируем CANCELLED в БД.
       if (chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND') { // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
+        // Тот же отказ приходит, когда исход уже исполнен и стёрт из цепи:
+        // историю смотрим до того, как считать отмену безопасной.
+        const resolution = await this.gatewayBlockchainPort.getOutcomeResolution(payment.coopname, payment.hash);
+        if (resolution === 'completed') {
+          throw DomainError.conflict('GATEWAY_OUTCOME_ALREADY_COMPLETED', { hash: payment.hash });
+        }
         this.logger.warn(
-          `Отклонение исходящего платежа ${payment.hash}: объект в gateway::outcomes отсутствует — фиксируем CANCELLED в БД`
+          `Отклонение исходящего платежа ${payment.hash}: объекта в gateway::outcomes нет (${resolution ?? 'не было в цепи'}) — фиксируем CANCELLED в БД`
         );
         return;
       }
@@ -253,17 +322,32 @@ export class GatewayInteractor implements GatewayInteractorPort {
    * Выполнить процессинг платежа
    */
   async executeIncomePayment(id: string, status: PaymentStatusEnum) {
+    if (status !== PaymentStatusEnum.PAID) {
+      this.logger.warn(`Платеж с ID ${id} имеет статус ${status}, пропускаем обработку`);
+      return;
+    }
     const payment = await this.paymentRepository.findById(id);
     if (!payment) {
       this.logger.error(`Платеж с ID ${id} не найден`);
       return;
     }
-
-    if (status === PaymentStatusEnum.PAID && payment.status !== PaymentStatusEnum.COMPLETED) {
-      await this.processIncomingPayment(payment);
-    } else {
-      this.logger.warn(`Платеж с ID ${id} имеет статус ${status}, пропускаем обработку`);
+    if (
+      payment.status === PaymentStatusEnum.PROCESSING ||
+      !new PaymentDomainEntity(payment).canChangeStatus()
+    ) {
+      this.logger.warn(`Платеж с ID ${id} уже обработан или не может быть обработан (статус ${payment.status})`);
+      return;
     }
+    const processing = await this.paymentRepository.setPaymentStatusIf(
+      id,
+      PaymentStatusEnum.PROCESSING,
+      payment.status
+    );
+    if (!processing) {
+      this.logger.warn(`Платеж с ID ${id} уже заняла обработка другим вызовом`);
+      return;
+    }
+    await this.processIncomingPayment(processing);
   }
 
   /**
@@ -330,6 +414,34 @@ export class GatewayInteractor implements GatewayInteractorPort {
     }
   }
 
+  /** Исход подтверждения возврата регистрации: отказ, легаси без объекта или ошибка. */
+  private async handleRegistrationRefundFailure(payment: PaymentDomainInterface, e: any): Promise<void> {
+    const message = e?.message ?? String(e);
+    const outcomeNotFound = chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND'; // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
+    if (!outcomeNotFound) {
+      if (payment.id) {
+        await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
+      }
+      this.logger.error(`Ошибка подтверждения возврата регистрации ${payment.hash}: ${message}`, e);
+      return;
+    }
+    const resolution = await this.gatewayBlockchainPort.getOutcomeResolution(payment.coopname, payment.hash);
+    if (resolution === 'declined') {
+      if (payment.id) {
+        await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
+      }
+      this.logger.error(`Возврат регистрации ${payment.hash} уже отклонён в цепи — подтверждение невозможно`, e);
+      return;
+    }
+    // переходный период до 30.07.2026: on-chain объекта нет — старый путь
+    if (payment.id) {
+      await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
+    }
+    this.logger.warn(
+      `Возврат регистрации ${payment.hash}: on-chain объект не найден (переходный период до 30.07.2026) — подтверждён off-chain без проводок`,
+    );
+  }
+
   /**
    * Обработка исходящих платежей
    */
@@ -360,21 +472,7 @@ export class GatewayInteractor implements GatewayInteractorPort {
         }
         this.logger.log(`Возврат регистрации ${payment.hash} подтверждён (проводка Дт 76 / Кт 51)`);
       } catch (e: any) {
-        const message = e?.message ?? String(e);
-        // переходный период до 30.07.2026: on-chain объекта нет — старый путь
-        if (chainErrorCode(e) === 'GATEWAY_OUTCOME_NOT_FOUND') { // enum-literal: код отказа контракта gateway из текста ошибки цепи, перечисления кодов цепи нет
-          if (payment.id) {
-            await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.COMPLETED });
-          }
-          this.logger.warn(
-            `Возврат регистрации ${payment.hash}: on-chain объект не найден (переходный период до 30.07.2026) — подтверждён off-chain без проводок`,
-          );
-        } else {
-          if (payment.id) {
-            await this.paymentRepository.update(payment.id, { status: PaymentStatusEnum.FAILED, message });
-          }
-          this.logger.error(`Ошибка подтверждения возврата регистрации ${payment.hash}: ${message}`, e);
-        }
+        await this.handleRegistrationRefundFailure(payment, e);
       }
       return;
     }
@@ -860,9 +958,22 @@ export class GatewayInteractor implements GatewayInteractorPort {
     return this.payoutRequests.release(hash);
   }
 
-  /** Совет отказал: заявка закрывается, платежа не будет. */
+  /** Совет отказал: заявка закрывается, а ранее заведённый платёж отменяется по общим правилам. */
   async declinePayoutRequest(hash: string): Promise<void> {
-    return this.payoutRequests.decline(hash);
+    const key = hash.toLowerCase();
+    const existing = await this.paymentRepository.findByHash(key);
+    if (
+      existing?.id &&
+      existing.status !== PaymentStatusEnum.COMPLETED &&
+      existing.status !== PaymentStatusEnum.CANCELLED &&
+      existing.status !== PaymentStatusEnum.REFUNDED
+    ) {
+      await this.setPaymentStatus(
+        { id: existing.id, status: PaymentStatusEnum.CANCELLED },
+        { allowAwaitingAuthorization: true }
+      );
+    }
+    await this.payoutRequests.decline(key);
   }
 
   /** Подача в цепь не удалась: заявка снимается. */

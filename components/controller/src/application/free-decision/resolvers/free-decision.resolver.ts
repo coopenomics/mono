@@ -1,5 +1,5 @@
 import { Resolver, Mutation, Args } from '@nestjs/graphql';
-import { GqlJwtAuthGuard, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO, RequireRight, RightsGuard, DOCUMENT_GENERATION_THROTTLE } from '@coopenomics/extension-kit';
+import { GqlJwtAuthGuard, GenerateDocumentOptionsInputDTO, GeneratedDocumentDTO, RequireRight, RightsGuard, DOCUMENT_GENERATION_THROTTLE, CurrentUser } from '@coopenomics/extension-kit';
 import { UseGuards } from '@nestjs/common';
 import { ProjectFreeDecisionGenerateDocumentInputDTO } from '../../document/documents-dto/project-free-decision-document.dto';
 import { Throttle } from '@nestjs/throttler';
@@ -11,9 +11,10 @@ import { FreeDecisionService } from '../services/free-decision.service';
 import { AgendaWithDocumentsDTO } from '~/application/agenda/dto/agenda-with-documents.dto';
 
 // Свободная повестка — инструмент совета: вопрос ставит председатель или
-// член совета. Самообход здесь отключён намеренно: `username` в проекте —
-// от чьего имени вопрос, и по нему любой вошедший вносил бы вопросы в
-// повестку совета от себя.
+// член совета от своего имени. Право `FreeDecision` есть только у совета, а
+// `username` в запросе обязан совпадать с вошедшим: иначе член совета подал бы
+// вопрос от имени другого пайщика. Отдельная подача вопросов пайщиками — не
+// этот функционал.
 @Resolver()
 export class FreeDecisionResolver {
   constructor(private readonly freeDecisionService: FreeDecisionService) {}
@@ -29,9 +30,10 @@ export class FreeDecisionResolver {
     @Args('data', { type: () => ProjectFreeDecisionGenerateDocumentInputDTO })
     data: ProjectFreeDecisionGenerateDocumentInputDTO,
     @Args('options', { type: () => GenerateDocumentOptionsInputDTO, nullable: true })
-    options: GenerateDocumentOptionsInputDTO
+    options: GenerateDocumentOptionsInputDTO,
+    @CurrentUser() currentUser: { username?: string }
   ): Promise<GeneratedDocumentDTO> {
-    return this.freeDecisionService.generateProjectOfFreeDecision(data, options);
+    return this.freeDecisionService.generateProjectOfFreeDecision(data, options, currentUser?.username ?? '');
   }
 
   @Mutation(() => GeneratedDocumentDTO, {
@@ -47,6 +49,8 @@ export class FreeDecisionResolver {
     @Args('options', { type: () => GenerateDocumentOptionsInputDTO, nullable: true })
     options: GenerateDocumentOptionsInputDTO
   ): Promise<GeneratedDocumentDTO> {
+    // Протокол утверждает председатель: `username` в запросе — автор решения,
+    // а не обязательно вошедший (председатель собирает протокол по чужому вопросу).
     return this.freeDecisionService.generateFreeDecision(data, options);
   }
 
@@ -60,9 +64,10 @@ export class FreeDecisionResolver {
   @RequireRight('FreeDecision', 'propose')
   async publishProjectOfFreeDecision(
     @Args('data', { type: () => PublishProjectFreeDecisionInputDTO })
-    data: PublishProjectFreeDecisionInputDTO
+    data: PublishProjectFreeDecisionInputDTO,
+    @CurrentUser() currentUser: { username?: string }
   ): Promise<AgendaWithDocumentsDTO | null> {
-    return this.freeDecisionService.publishProjectOfFreeDecision(data);
+    return this.freeDecisionService.publishProjectOfFreeDecision(data, currentUser?.username ?? '');
   }
 
   @Mutation(() => CreatedProjectFreeDecisionDTO, {

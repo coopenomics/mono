@@ -10,6 +10,7 @@ sources:
     - components/contracts/cpp/soviet/src/board/updateboard.cpp
     - components/contracts/cpp/soviet/src/program/editprog.cpp
     - components/contracts/cpp/soviet/src/decision/cancelexprd.cpp
+    - components/contracts/cpp/soviet/src/decision/freedecision.cpp
     - components/contracts/cpp/soviet/src/wallet/*.cpp
 
 cases:
@@ -58,5 +59,19 @@ cases:
     expect: >
       повтор authorize отклоняется кодом SOVIET_DECISION_ALREADY_AUTHORIZED и не снимает
       утверждение; cancelexprd и declinedec отклоняются кодом SOVIET_DECISION_AUTHORIZED
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written
+
+  - id: sov.guard.freedecision
+    level: contract
+    kind: side
+    scenario: >
+      Повторно публикуется тот же документ свободного решения, либо документ
+      подписан чужим ключом, либо подаёт не член совета
+    expect: >
+      повтор отклоняется кодом SOVIET_FREE_DECISION_DUPLICATE; подпись чужого
+      ключа и не член совета отклоняются контрактом (SOVIET_FREE_DECISION_NOT_COUNCIL
+      / проверка ключа аккаунта); неподписанный черновик принимается только от
+      кооператива
     test: components/boot/src/tests/soviet-contract-guards.test.ts
     status: written

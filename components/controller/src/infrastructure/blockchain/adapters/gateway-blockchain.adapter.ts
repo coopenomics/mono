@@ -11,6 +11,7 @@ import type { CompleteIncomeDomainInterface } from '~/domain/gateway/interfaces/
 import type { CompleteOutcomeDomainInterface } from '~/domain/gateway/interfaces/complete-outcome-domain.interface';
 import type { DeclineOutcomeDomainInterface } from '~/domain/gateway/interfaces/decline-outcome-domain.interface';
 import { DomainError } from '@coopenomics/extension-kit';
+import { BlockchainActionHistoryService } from '~/domain/parser/services/blockchain-action-history.service';
 
 /**
  * Блокчейн адаптер для gateway
@@ -22,7 +23,8 @@ export class GatewayBlockchainAdapter implements GatewayBlockchainPort {
 
   constructor(
     private readonly blockchainService: BlockchainService,
-    @Inject(VAULT_DOMAIN_SERVICE) private readonly vaultDomainService: VaultDomainService
+    @Inject(VAULT_DOMAIN_SERVICE) private readonly vaultDomainService: VaultDomainService,
+    private readonly actionHistory: BlockchainActionHistoryService
   ) {}
 
   /**
@@ -75,6 +77,28 @@ export class GatewayBlockchainAdapter implements GatewayBlockchainPort {
 
     this.logger.log(`Отклонен исходящий платеж: ${data.outcome_hash}, причина: ${data.reason}`);
     return result;
+  }
+
+  /**
+   * Чем закончился исход по истории действий цепи. Одна и та же запись
+   * `gateway::outcomes` удаляется и при исполнении (`outcomplete`), и при
+   * отказе (`outdecline`), поэтому ответ «объекта нет» сам по себе не говорит,
+   * было ли исполнение — историю обязательно смотрим до трактовки «не найден».
+   */
+  async getOutcomeResolution(coopname: string, outcome_hash: string): Promise<'completed' | 'declined' | null> {
+    const account = GatewayContract.contractName.production;
+    const completed = await this.actionHistory.findLast({
+      account,
+      name: GatewayContract.Actions.CompleteOutcome.actionName,
+      data: { coopname, outcome_hash },
+    });
+    if (completed) return 'completed';
+    const declined = await this.actionHistory.findLast({
+      account,
+      name: GatewayContract.Actions.DeclineOutcome.actionName,
+      data: { coopname, outcome_hash },
+    });
+    return declined ? 'declined' : null;
   }
 
   /**

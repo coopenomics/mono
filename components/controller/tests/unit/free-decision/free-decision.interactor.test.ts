@@ -146,6 +146,43 @@ describe('FreeDecisionInteractor.publishProjectOfFreeDecision', () => {
     expect(sovietBlockchainPort.publishProjectOfFreeDecision).toHaveBeenCalledTimes(1);
   });
 
+  it('имя в документе не совпадает с подающим — отказ до цепи (FREE_DECISION_INITIATOR_MISMATCH)', async () => {
+    const key = PrivateKey.generate(KeyType.K1);
+    const draft = makeDraft({ username: 'bob' });
+    const signed = await new Classes.Document(key.toWif()).signDocument(draft as any, 'ant', 1);
+    const { interactor, sovietBlockchainPort } = makeInteractor(draft);
+
+    const err = await interactor
+      .publishProjectOfFreeDecision(
+        { coopname: COOP, username: 'ant', meta: '{}', document: signed as any },
+        { requireSigned: true }
+      )
+      .catch((e) => e);
+
+    expect(err).toBeInstanceOf(DomainError);
+    expect(err.code).toBe('FREE_DECISION_INITIATOR_MISMATCH');
+    expect(sovietBlockchainPort.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+  });
+
+  it('документ подписан не инициатором — отказ до цепи (FREE_DECISION_SIGNER_MISMATCH)', async () => {
+    const key = PrivateKey.generate(KeyType.K1);
+    const draft = makeDraft();
+    const signed = await new Classes.Document(key.toWif()).signDocument(draft as any, 'ant', 1);
+    signed.signatures = signed.signatures.map((sig: any) => ({ ...sig, signer: 'mallory' }));
+    const { interactor, sovietBlockchainPort } = makeInteractor(draft);
+
+    const err = await interactor
+      .publishProjectOfFreeDecision(
+        { coopname: COOP, username: 'ant', meta: '{}', document: signed as any },
+        { requireSigned: true }
+      )
+      .catch((e) => e);
+
+    expect(err).toBeInstanceOf(DomainError);
+    expect(err.code).toBe('FREE_DECISION_SIGNER_MISMATCH');
+    expect(sovietBlockchainPort.publishProjectOfFreeDecision).not.toHaveBeenCalled();
+  });
+
   it('системный порт с переданной подписью: подделанная подпись или meta всё равно отклоняется', async () => {
     const key = PrivateKey.generate(KeyType.K1);
     const storedDraft = makeDraft({ project_id: 'proj-1' });

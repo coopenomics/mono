@@ -231,6 +231,19 @@ describe('контракт совета: защитные проверки', () 
     }])).rejects.toThrow(/SOVIET_WALLET_SYMBOL_MISMATCH/)
   }, 240_000)
 
+  it('повторная публикация того же документа свободного решения отклоняется', async () => {
+    const statement = await signProtocol(CHAIRMAN, `audit-dup-${Date.now()}-${txSeq}`)
+    const act = () => action('freedecision', {
+      coopname: COOP,
+      username: CHAIRMAN,
+      document: statement,
+      meta: '{}',
+    }, CHAIRMAN)
+
+    await transact([act()])
+    await expect(transact([act()])).rejects.toThrow(/SOVIET_FREE_DECISION_DUPLICATE/)
+  }, 120_000)
+
   it('повторное утверждение отклоняется, а утверждённое решение нельзя отменить по сроку или большинством против', async () => {
     const id = await newFreeDecision()
     await approveDecision(id)
