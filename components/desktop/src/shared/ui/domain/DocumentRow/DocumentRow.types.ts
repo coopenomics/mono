@@ -23,4 +23,6 @@ export interface DocumentRowDoc {
 export interface DocumentRowProps {
   document: DocumentRowDoc;
   clickable?: boolean;
+  /** Плоский режим внутри общего списка: без собственной внешней рамки и тени. */
+  flush?: boolean;
 }

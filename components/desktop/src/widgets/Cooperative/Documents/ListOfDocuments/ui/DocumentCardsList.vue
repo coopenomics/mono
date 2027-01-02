@@ -1,25 +1,31 @@
 <template lang="pug">
 .document-cards
-  //- Загрузка — канон-скелетоны (не спиннер).
-  .document-cards__list(v-if='loading && !documents.length')
-    span.skel.document-cards__skel(v-for='i in 5', :key='i')
+  //- Загрузка — канон-скелетоны внутри единой поверхности списка.
+  .document-cards__surface(v-if='loading && !documents.length')
+    .document-cards__skel-row(v-for='i in 5', :key='i')
+      q-skeleton(type='text', width='48%')
+      q-skeleton(type='text', width='28%')
 
-  .document-cards__list(v-else-if='documents.length')
+  .document-cards__surface(v-else-if='documents.length')
     DocumentRow(
       v-for='doc in documents',
       :key='getDocumentPackageHash(doc)',
       :document='toRowDoc(doc)',
+      flush,
       @open='openDocument(getDocumentPackageHash(doc))'
     )
       template(#actions)
-        button.icon-btn(
-          type='button',
+        BaseButton(
+          variant='ghost',
+          size='sm',
+          icon-only,
           :aria-label='$t("cooperative.documentCardsList.downloadPackageAriaLabel")',
-          :disabled='downloadingPackages.get(packageKey(doc))',
+          :title='$t("cooperative.documentCardsList.downloadPackageAriaLabel")',
+          :loading='Boolean(downloadingPackages.get(packageKey(doc)))',
           @click='downloadPackage(doc)'
         )
-          q-icon(name='download')
-          q-tooltip {{ $t('cooperative.documentCardsList.downloadPackageAriaLabel') }}
+          template(#icon-left)
+            q-icon(name='download', size='17px')
 
   EmptyState(
     v-else,
@@ -142,17 +148,29 @@ const downloadPackage = async (
   width: 100%;
 }
 
-.document-cards__list {
+.document-cards__surface {
   display: flex;
   flex-direction: column;
-  gap: var(--p-2, 8px);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
+  overflow: hidden;
 }
 
-.document-cards__skel {
-  display: block;
-  width: 100%;
-  height: 60px;
-  border-radius: var(--p-r-md, 12px);
+.document-cards__surface > :deep(.document-row + .document-row) {
+  border-top: 1px solid var(--p-line);
+}
+
+.document-cards__skel-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-1, 4px);
+  padding: var(--p-3, 12px) var(--p-5, 20px);
+}
+
+.document-cards__skel-row + .document-cards__skel-row {
+  border-top: 1px solid var(--p-line);
 }
 
 .document-cards__foot {

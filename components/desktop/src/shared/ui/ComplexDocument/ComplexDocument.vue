@@ -22,8 +22,14 @@
         BaseDocument.complex-document__doc.q-mt-sm(v-if='isOpen(item.key)', :documentAggregate='item.aggregate')
 
     //- Развёрнутый вид: все документы пакета текстом подряд.
+    //- Если в пакете один документ, его заголовок и кнопка скачивания уже есть в верхней полосе экрана.
     template(v-else)
-      BaseDocument.q-mt-md(v-for='item in items', :key='item.key', :documentAggregate='item.aggregate')
+      BaseDocument.q-mt-md(
+        v-for='item in items',
+        :key='item.key',
+        :documentAggregate='item.aggregate',
+        :hide-bar='items.length === 1'
+      )
 </template>
 
 <script setup lang="ts">

@@ -2,10 +2,21 @@
 .doc-sig
   //- ============ Контрольная сумма ============
   section.doc-sig__block
-    .doc-sig__chip(:class='`doc-sig__chip--${hashState}`')
-      q-icon(:name='hashIcon' size='14px')
+    .doc-sig__heading(:class='`doc-sig__heading--${hashState}`')
+      q-icon(:name='hashIcon' size='16px')
       span {{ $t('ui.documentSignatures.checksumLabel') }}
-    .doc-sig__hash {{ docHash }}
+    .doc-sig__hash-row
+      span.doc-sig__hash {{ docHash }}
+      BaseButton(
+        variant='ghost',
+        size='sm',
+        icon-only,
+        :aria-label='$t("common.action.copy")',
+        :title='$t("common.action.copy")',
+        @click='copyHash'
+      )
+        template(#icon-left)
+          q-icon(name='content_copy', size='15px')
     .doc-sig__hash-hint(v-if='hashLoading')
       q-spinner(color='primary' size='14px')
       span {{ $t('ui.documentSignatures.checksumCheckingText') }}
@@ -15,8 +26,8 @@
 
   //- ============ Подписи (N) ============
   section.doc-sig__block(v-if='signatures && signatures.length')
-    .doc-sig__chip(:class='`doc-sig__chip--${signaturesState}`')
-      q-icon(:name='signaturesIcon' size='14px')
+    .doc-sig__heading(:class='`doc-sig__heading--${signaturesState}`')
+      q-icon(:name='signaturesIcon' size='16px')
       span {{ $t('ui.documentSignatures.signaturesCountTitle', { count: signatures.length }) }}
     ul.doc-sig__list
       li.doc-sig__item(v-for='(s, idx) in signatures' :key='idx')
@@ -79,6 +90,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { copyToClipboard, Notify } from 'quasar';
+import { lt } from '@coopenomics/i18n';
 import { BaseButton } from '@coopenomics/ui-kit';
 import type { DocumentSignaturesProps } from './DocumentSignatures.types';
 import { sameHash } from 'src/shared/lib/utils/sameHash';
@@ -120,6 +133,27 @@ function toggle(idx: number): void {
   else next.add(idx);
   openIdx.value = next;
 }
+
+async function copyHash(): Promise<void> {
+  const value = String(props.docHash ?? '').trim();
+  if (!value) return;
+  try {
+    await copyToClipboard(value);
+    Notify.create({
+      type: 'positive',
+      message: lt('uiKit.dataRow.copiedText'),
+      timeout: 1200,
+      position: 'top',
+    });
+  } catch {
+    Notify.create({
+      type: 'negative',
+      message: lt('uiKit.dataRow.copyErrorText'),
+      timeout: 2000,
+      position: 'top',
+    });
+  }
+}
 </script>
 
 <style scoped>
@@ -127,10 +161,8 @@ function toggle(idx: number): void {
   display: flex;
   flex-direction: column;
   gap: var(--p-4, 16px);
-  padding: var(--p-4, 16px);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
+  padding-top: var(--p-5, 20px);
+  border-top: 1px solid var(--p-line);
   color: var(--p-ink);
   font-size: var(--p-fs-body, 14px);
   line-height: var(--p-lh-body, 1.55);
@@ -142,30 +174,36 @@ function toggle(idx: number): void {
   gap: var(--p-2, 8px);
 }
 
-/* ============ Chip-заголовок «Контрольная сумма» / «Подписи (N)» ============ */
-.doc-sig__chip {
+/* ============ Заголовки «Контрольная сумма» / «Подписи (N)» ============ */
+.doc-sig__heading {
   display: inline-flex;
   align-items: center;
-  gap: var(--p-1, 4px);
-  padding: 2px var(--p-2, 8px);
-  border-radius: var(--p-r-pill, 999px);
-  font-size: var(--p-fs-meta, 12px);
-  line-height: var(--p-lh-meta, 1.4);
-  align-self: flex-start;
+  gap: var(--p-2, 8px);
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 600;
+  color: var(--p-ink-2);
 }
-.doc-sig__chip--pos { background: var(--p-pos-soft); color: var(--p-pos); }
-.doc-sig__chip--neg { background: var(--p-neg-soft); color: var(--p-neg); }
-.doc-sig__chip--neutral { background: var(--p-surface-3); color: var(--p-ink-2); }
+.doc-sig__heading--pos :deep(.q-icon) { color: var(--p-pos); }
+.doc-sig__heading--neg :deep(.q-icon) { color: var(--p-neg); }
+.doc-sig__heading--neutral :deep(.q-icon) { color: var(--p-ink-3); }
 
-/* ============ Hex-хеш ============ */
+/* ============ Hex-хеш с копированием в один клик ============ */
+.doc-sig__hash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-2, 8px);
+  padding: var(--p-2, 8px) var(--p-2, 8px) var(--p-2, 8px) var(--p-3, 12px);
+  background: var(--p-surface-2);
+  border-radius: var(--p-r-sm, 8px);
+}
+
 .doc-sig__hash {
   font-family: var(--p-mono);
   font-size: var(--p-fs-mono-sm, 12px);
   color: var(--p-ink-1);
   word-break: break-all;
-  padding: var(--p-2, 8px) var(--p-3, 12px);
-  background: var(--p-surface-2);
-  border-radius: var(--p-r-sm, 8px);
+  min-width: 0;
 }
 .doc-sig__hash-hint {
   display: inline-flex;

@@ -193,13 +193,10 @@ onUnmounted(() => desktopStore.clearPageTitleOverride());
 
 @media (max-width: 600px) {
   .document-details-page__bar {
-    flex-direction: column;
-    align-items: stretch;
     gap: var(--p-2, 8px);
   }
   .document-details-page__bar-actions {
-    width: 100%;
-    justify-content: space-between;
+    gap: var(--p-2, 8px);
   }
 }
 
