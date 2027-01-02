@@ -18,15 +18,17 @@
       h4.process-detail__title {{ $t('process.processDetailCard.postingsTitle') }}
       BaseTable(:columns='pstColumns', :rows='[]', row-key='key', loading, :skeleton-rows='3')
   template(v-else)
-    //- Документы процесса (наименование / дата / подписанты).
+    //- Документы процесса в едином списке с волосяными разделителями (без
+    //- отдельных карточек с тенью на каждый файл).
     section.process-detail__section
       h4.process-detail__title {{ $t('process.processDetailCard.documentsTitle') }}
       .process-detail__empty(v-if='!documents.length') {{ $t('process.processDetailCard.documentsEmpty') }}
-      .column.q-gutter-xs(v-else)
-        DocumentRow(
+      .process-detail__docs(v-else)
+        DocumentRow.process-detail__doc(
           v-for='d in documents'
           :key='docHash(d)'
           :document='toDocRow(d)'
+          flush
           @open='openDoc(d)'
         )
 
@@ -232,6 +234,17 @@ useLiveReload(
 .process-detail__empty {
   font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
+}
+.process-detail__docs {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  background: var(--p-surface);
+  overflow: hidden;
+}
+.process-detail__doc + .process-detail__doc {
+  border-top: 1px solid var(--p-line);
 }
 .process-detail__date {
   color: var(--p-ink-2);
