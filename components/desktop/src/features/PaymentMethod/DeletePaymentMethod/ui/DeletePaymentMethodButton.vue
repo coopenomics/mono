@@ -67,7 +67,7 @@ async function onDelete(): Promise<void> {
   border: 0;
   border-radius: var(--p-r-xs, 6px);
   background: transparent;
-  color: var(--p-ink-4);
+  color: var(--p-ink-3);
   cursor: pointer;
   transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
 
