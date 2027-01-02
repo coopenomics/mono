@@ -21,7 +21,7 @@
         .role-card__title {{ role.title }}
         .role-card__meta {{ $t('chairman.accessRolesPage.appLabel', { app: role.extension_title }) }}
     template(#actions)
-      BaseButton(variant='primary', size='sm', @click='openAssign(role)')
+      BaseButton(variant='secondary', size='sm', @click='openAssign(role)')
         template(#icon-left)
           q-icon(name='person_add', size='16px')
         | {{ $t('chairman.accessRolesPage.assignAction') }}
@@ -44,7 +44,7 @@
         .holder-row__identity
           .holder-row__name {{ holder.display_name }}
           .holder-row__meta {{ $t('chairman.accessRolesPage.assignedMeta', { date: formatDateToLocalTimezone(holder.assigned_at, 'DD.MM.YYYY'), by: holder.assigned_by_name || holder.assigned_by }) }}
-        BaseButton(variant='danger', size='sm', @click='openRevoke(role, holder)')
+        BaseButton(variant='danger', size='sm', :loading='revokingKey === `${role.key}:${holder.username}`', @click='revoke(role, holder)')
           template(#icon-left)
             q-icon(name='person_remove', size='16px')
           | {{ $t('chairman.accessRolesPage.revokeAction') }}
@@ -65,18 +65,6 @@
       BaseButton(variant='ghost', @click='assignDialog = false') {{ $t('common.action.cancel') }}
       BaseButton(variant='primary', :loading='saving', :disabled='!selectedUsername', @click='assign')
         | {{ $t('chairman.accessRolesPage.assignAction') }}
-
-  BaseDialog(
-    v-model='revokeDialog',
-    :title='$t("chairman.accessRolesPage.revokeDialogTitle", { role: activeRole?.title ?? "" })',
-    size='sm'
-  )
-    .access-roles-page__dialog-text
-      | {{ $t('chairman.accessRolesPage.revokeDialogBody', { name: activeHolder?.display_name ?? '' }) }}
-    template(#footer)
-      BaseButton(variant='ghost', @click='revokeDialog = false') {{ $t('common.action.cancel') }}
-      BaseButton(variant='danger', :loading='saving', @click='revoke')
-        | {{ $t('chairman.accessRolesPage.revokeAction') }}
 </template>
 
 <script lang="ts" setup>
@@ -86,22 +74,22 @@ import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { Avatar, BaseButton, BaseCard, BaseDialog, CardListSkeleton, EmptyState } from '@coopenomics/ui-kit';
 import { PageHint } from 'src/shared/ui/domain';
 import { UserSearchSelector } from 'src/shared/ui';
-import { useFirstLoad } from 'src/shared/lib/composables';
+import { useConfirm, useFirstLoad } from 'src/shared/lib/composables';
 import { formatDateToLocalTimezone } from 'src/shared/lib/utils/dates/timezone';
 import { accessRoleApi, type IAssignableRole, type IRoleAssignment } from 'app/extensions/chairman/entities/AccessRole';
 import { t } from '../../../i18n';
 
 // realtime: нет источника — назначения ролей лежат в базе узла вне ленты изменений, меняет их только эта страница
 
+const { confirm } = useConfirm();
 const roles = ref<IAssignableRole[]>([]);
 const loading = ref(true);
 const firstLoad = useFirstLoad(loading);
 const saving = ref(false);
+const revokingKey = ref<string | null>(null);
 
 const assignDialog = ref(false);
-const revokeDialog = ref(false);
 const activeRole = ref<IAssignableRole | null>(null);
-const activeHolder = ref<IRoleAssignment | null>(null);
 const selectedUsername = ref<string | undefined>();
 
 const activeHolders = computed(() => activeRole.value?.assignments.map((holder) => holder.username) ?? []);
@@ -145,12 +133,6 @@ function openAssign(role: IAssignableRole): void {
   assignDialog.value = true;
 }
 
-function openRevoke(role: IAssignableRole, holder: IRoleAssignment): void {
-  activeRole.value = role;
-  activeHolder.value = holder;
-  revokeDialog.value = true;
-}
-
 async function assign(): Promise<void> {
   if (!activeRole.value || !selectedUsername.value) return;
   saving.value = true;
@@ -165,17 +147,24 @@ async function assign(): Promise<void> {
   }
 }
 
-async function revoke(): Promise<void> {
-  if (!activeRole.value || !activeHolder.value) return;
-  saving.value = true;
+async function revoke(role: IAssignableRole, holder: IRoleAssignment): Promise<void> {
+  const approved = await confirm({
+    title: t('chairman.accessRolesPage.revokeDialogTitle', { role: role.title }),
+    message: t('chairman.accessRolesPage.revokeDialogBody', { name: holder.display_name }),
+    confirmLabel: t('chairman.accessRolesPage.revokeAction'),
+    danger: true,
+  });
+  if (!approved) return;
+
+  const key = `${role.key}:${holder.username}`;
+  revokingKey.value = key;
   try {
-    replaceRole(await accessRoleApi.revokeRole({ username: activeHolder.value.username, role: activeRole.value.key }));
-    revokeDialog.value = false;
+    replaceRole(await accessRoleApi.revokeRole({ username: holder.username, role: role.key }));
     SuccessAlert(t('chairman.accessRolesPage.revokedMessage'));
   } catch (error) {
     FailAlert(error);
   } finally {
-    saving.value = false;
+    revokingKey.value = null;
   }
 }
 

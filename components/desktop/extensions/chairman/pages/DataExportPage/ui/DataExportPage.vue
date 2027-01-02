@@ -13,7 +13,6 @@
       :subtitle='verificationSubtitle'
       :balance='verificationValue'
       symbol=''
-      stacked
       :loading='loadingConfig'
     )
     WalletCard(
@@ -23,7 +22,6 @@
       :subtitle='$t("chairman.dataExportPage.metric.readySubtitle")'
       :balance='String(readyCount)'
       symbol=''
-      stacked
       :loading='firstLoad'
     )
     WalletCard(
@@ -33,7 +31,6 @@
       :subtitle='$t("chairman.dataExportPage.metric.totalSubtitle")'
       :balance='String(totalJobsCount)'
       symbol=''
-      stacked
       :loading='firstLoad'
     )
 

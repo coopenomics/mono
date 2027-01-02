@@ -1,48 +1,66 @@
 <template lang="pug">
-// Показываем лоадер пока данные загружаются
-WindowLoader(
-  v-if="loadingState"
-  :text="$t('chairman.onboardingStepsCard.loadingText')"
-)
+//- Каркас загрузки вместо полноэкранного спиннера.
+.onboarding(v-if="loadingState")
+  BaseCard.onboarding-card
+    template(#head)
+      .onboarding-card__head
+        q-skeleton(type="text" width="320px" height="22px")
+        q-skeleton(type="text" width="160px" height="16px")
+    .onboarding-list
+      .onboarding-step(v-for="n in 6" :key="`skel-${n}`")
+        q-skeleton(type="QAvatar" size="28px")
+        .onboarding-step__content
+          q-skeleton(type="text" width="44%")
+          q-skeleton(type="text" width="68%")
+        q-skeleton(type="QBadge" width="96px" height="24px")
 
-// Онбординг завершён — страницу не показываем: уводим на стартовую страницу
-// стола (watch ниже). Второго экрана «завершён» с кнопкой «Скрыть» больше нет.
-WindowLoader(
-  v-else-if="isOnboardingCompleted"
-  :text="$t('chairman.onboardingStepsCard.loadingText')"
-)
+//- Онбординг завершён: страница не рисуется, watch переводит на стартовую.
+.onboarding(v-else-if="isOnboardingCompleted")
 
-// Показываем шаги если онбординг не завершен и данные загружены
+//- Чек-лист запуска кооператива: подсказка → карточка шагов с прогрессом.
 .onboarding(v-else)
-  .onboarding__head
-    h2.onboarding__title {{ $t('chairman.onboardingStepsCard.title') }}
-    p.onboarding__lead
-      | {{ $t('chairman.onboardingStepsCard.intro') }}
-    .onboarding__deadline
-      q-icon(name="schedule" size="15px")
-      span {{ countdownLabel ? $t(`chairman.onboardingStepsCard.deadlineLabel`, { countdown: countdownLabel }) : $t('chairman.onboardingStepsCard.deadlinePendingLabel') }}
+  PageHint(storage-key="chairman:onboarding:banner-dismissed")
+    | {{ $t('chairman.onboardingStepsCard.intro') }}
 
-  q-separator.onboarding__sep
+  BaseCard.onboarding-card
+    template(#head)
+      .onboarding-card__head
+        .onboarding-card__title {{ $t('chairman.onboardingStepsCard.title') }}
+        .onboarding-card__progress-meta
+          | {{ $t('chairman.onboardingStepsCard.progressLabel', { done: doneStepsCount, total: steps.length }) }}
+    template(#actions)
+      BaseBadge(variant="warn")
+        span.onboarding-badge
+          q-icon(name="schedule" size="14px")
+          span {{ countdownLabel ? $t('chairman.onboardingStepsCard.deadlineLabel', { countdown: countdownLabel }) : $t('chairman.onboardingStepsCard.deadlinePendingLabel') }}
 
-  .stepper.stepper--v
-      .step(
+    .onboarding-progress
+      .onboarding-progress__fill(:style="{ width: `${progressPercent}%` }")
+
+    .onboarding-list
+      .onboarding-step(
         v-for="(step, index) in steps"
         :key="step.key"
         :class="stepClass(index)"
       )
-        .step__rail
-          .step__num
-            q-icon(v-if="step.done" name="check")
-            template(v-else) {{ index + 1 }}
-          .step__line
-        .step__body
-          .step__label {{ step.title }}
-          .step__sublabel {{ step.description }}
-          .step__meta(v-if="!step.done && step.pending")
-            q-icon(name="hourglass_empty" size="12px")
-            span {{ getPendingText() }}
+        .onboarding-step__index
+          q-icon(v-if="step.done" name="check" size="16px")
+          template(v-else) {{ index + 1 }}
 
-          .step__action(v-if="showAction(index)")
+        .onboarding-step__content
+          .onboarding-step__title {{ step.title }}
+          .onboarding-step__desc {{ step.description }}
+
+        .onboarding-step__side
+          BaseBadge(v-if="step.done" variant="pos")
+            | {{ $t('chairman.onboardingStepsCard.stepDoneLabel') }}
+
+          BaseBadge(v-else-if="step.pending" variant="warn")
+            span.onboarding-badge
+              q-icon(name="hourglass_empty" size="13px")
+              span {{ getPendingText() }}
+
+          template(v-else-if="showAction(index)")
             BaseButton(
               v-if="step.type === 'agenda'"
               variant="primary"
@@ -51,12 +69,12 @@ WindowLoader(
               @click="openAgendaDialog(step)"
             )
               template(#icon-left)
-                q-icon(name="campaign" size="14px")
+                q-icon(name="campaign" size="15px")
               | {{ $t('chairman.onboardingStepsCard.announceCouncilMeeting') }}
 
             //- Последний шаг: импорт пайщиков по желанию и завершение онбординга.
-            //- Завершает председатель сам — пункт «Онбординг» уходит из меню.
-            .step__actions(v-else-if="step.type === 'import'")
+            //- Завершает председатель — пункт «Онбординг» скрывается из меню.
+            .onboarding-step__actions(v-else-if="step.type === 'import'")
               BaseButton(
                 variant="secondary"
                 size="sm"
@@ -64,7 +82,7 @@ WindowLoader(
                 @click="importDialog = true"
               )
                 template(#icon-left)
-                  q-icon(name="upload_file" size="14px")
+                  q-icon(name="upload_file" size="15px")
                 | {{ $t('chairman.onboardingStepsCard.importMembersLabel') }}
               BaseButton(
                 variant="primary"
@@ -74,7 +92,7 @@ WindowLoader(
                 @click="completeOnboarding"
               )
                 template(#icon-left)
-                  q-icon(name="flag" size="14px")
+                  q-icon(name="flag" size="15px")
                 | {{ $t('chairman.onboardingStepsCard.completeOnboardingLabel') }}
               q-tooltip(
                 v-if="isActionDisabled(index)"
@@ -123,13 +141,12 @@ WindowLoader(
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { SovietContract } from 'cooptypes';
 import { liveTable, useLiveReload } from 'src/shared/lib/realtime';
 import { ParticipantsImportDialog } from 'src/features/User/ImportParticipants/ui';
 import { DocumentHtmlReader } from 'src/shared/ui/DocumentHtmlReader';
-import { WindowLoader } from 'src/shared/ui/Loader';
-import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseCard, BaseDialog, PageHint } from '@coopenomics/ui-kit';
 import { useRouter } from 'vue-router';
 import { useDesktopStore } from 'src/entities/Desktop/model';
 import { useOnboardingFlow } from '../model';
@@ -152,9 +169,14 @@ const {
 
 const importDialog = ref(false);
 
-// Завершённый онбординг не открывается вовсе: кнопка «Завершить» уже ведёт на
-// стартовую страницу, а сюда можно попасть только прямой ссылкой. Раньше тут
-// стоял второй экран «Онбординг завершён» с кнопкой «Скрыть онбординг» (20.10.2026).
+const doneStepsCount = computed(() => steps.value.filter((step) => step.done).length);
+const progressPercent = computed(() => {
+  if (!steps.value.length) return 0;
+  return Math.round((doneStepsCount.value / steps.value.length) * 100);
+});
+
+// Завершённый онбординг не открывается: кнопка «Завершить» ведёт на стартовую,
+// а при прямом переходе по ссылке watch переводит на стартовую страницу стола.
 const router = useRouter();
 const desktopStore = useDesktopStore();
 watch(
@@ -165,9 +187,6 @@ watch(
   { immediate: true },
 );
 
-// Закрытие диалога повестки (крестик / клик по фону / Escape) сбрасывает
-// его состояние через closeAgendaDialog. Открытие идёт только через
-// кнопку шага (openAgendaDialog), поэтому здесь обрабатываем лишь закрытие.
 const onAgendaDialogToggle = (open: boolean) => {
   if (!open) closeAgendaDialog();
 };
@@ -181,7 +200,7 @@ const isPrevStarted = (index: number) => {
 
   // Шаг импорта открывается, когда 6-й шаг (вступление в ПК «Восход») начат.
   if (steps.value[index]?.type === 'import') {
-    const voskhodStep = steps.value[5]; // 6-й шаг (индекс 5)
+    const voskhodStep = steps.value[5];
     return voskhodStep?.done || voskhodStep?.pending;
   }
 
@@ -201,29 +220,26 @@ const isActionDisabled = (index: number) => {
 
   // Импорт и завершение — когда все решения совета приняты.
   if (step.type === 'import') {
-    const agendaSteps = steps.value.slice(0, 6); // Первые 6 шагов - agenda шаги
-    return !agendaSteps.every(step => step.done);
+    const agendaSteps = steps.value.slice(0, 6);
+    return !agendaSteps.every((item) => item.done);
   }
 
   return false;
 };
 
-// Канон-степпер: пройденный шаг — is-done (галочка, заливка primary),
-// текущий доступный к действию — is-active (подсветка номера). Ожидающие
-// решения и ещё недоступные шаги — нейтральные.
 const stepClass = (index: number) => {
   const step = steps.value[index];
   if (!step) return '';
-  if (step.done) return 'is-done';
-  if (showAction(index)) return 'is-active';
-  return '';
+  if (step.done) return 'onboarding-step--done';
+  if (step.pending) return 'onboarding-step--pending';
+  if (showAction(index)) return 'onboarding-step--active';
+  return 'onboarding-step--upcoming';
 };
 
 onMounted(init);
 
 // Шаги запуска кооператива живут по ленте: решение совета по повестке,
-// принятые пайщики и переменные кооператива закрывают шаг
-// без перезагрузки.
+// принятые пайщики и переменные кооператива закрывают шаг без перезагрузки.
 useLiveReload(
   [
     liveTable(SovietContract, SovietContract.Tables.Decisions),
@@ -238,90 +254,196 @@ useLiveReload(
 .onboarding {
   display: flex;
   flex-direction: column;
+  gap: var(--p-4);
 }
-.onboarding__head {
+
+.onboarding-card__head {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3, 12px);
+  gap: var(--p-1);
 }
-.onboarding__title {
-  margin: 0;
-  font-size: var(--p-fs-h2);
+
+.onboarding-card__title {
+  font-size: var(--p-fs-h3);
   font-weight: 600;
-  letter-spacing: -0.01em;
   color: var(--p-ink);
 }
-.onboarding__lead {
-  margin: 0;
-  font-size: var(--p-fs-body);
-  line-height: 1.55;
-  color: var(--p-ink-2);
+
+.onboarding-card__progress-meta {
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink-3);
+  font-variant-numeric: tabular-nums;
 }
-// Разделитель между шапкой и степпером — канон-воздух сверху/снизу.
-.onboarding__sep {
-  margin: var(--p-5, 20px) 0;
-}
-// Действие шага — без обрамляющей рамки, просто отступ сверху.
-.step__action {
-  margin-top: var(--p-3, 12px);
-}
-.step__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--p-2);
-}
-// Срок адаптации — спокойная плашка-предупреждение, отсчёт виден сразу.
-.onboarding__deadline {
-  align-self: flex-start;
+
+.onboarding-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--p-r-pill, 999px);
-  background: var(--p-warn-soft);
-  color: var(--p-warn);
+  gap: var(--p-1);
+}
+
+.onboarding-progress {
+  width: 100%;
+  height: var(--p-1);
+  border-radius: var(--p-r-pill);
+  background: var(--p-surface-2);
+  overflow: hidden;
+  margin-bottom: var(--p-4);
+}
+
+.onboarding-progress__fill {
+  height: 100%;
+  border-radius: var(--p-r-pill);
+  background: var(--p-primary);
+  transition: width 240ms var(--p-ease-standard);
+}
+
+.onboarding-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-4);
+  padding: var(--p-4) 0;
+  border-top: 1px solid var(--p-line);
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  &--upcoming {
+    .onboarding-step__title {
+      color: var(--p-ink-2);
+    }
+
+    .onboarding-step__desc {
+      color: var(--p-ink-3);
+    }
+  }
+}
+
+.onboarding-step__index {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--p-r-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: var(--p-fs-body-sm);
-  font-weight: 500;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  color: var(--p-ink-3);
+
+  .onboarding-step--done & {
+    background: var(--p-primary);
+    border-color: var(--p-primary);
+    color: var(--p-surface);
+  }
+
+  .onboarding-step--active &,
+  .onboarding-step--pending & {
+    background: var(--p-primary-soft);
+    border-color: var(--p-primary-line);
+    color: var(--p-primary);
+  }
+}
+
+.onboarding-step__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.onboarding-step__title {
+  font-size: var(--p-fs-body);
+  font-weight: 600;
+  line-height: var(--p-lh-body);
+  color: var(--p-ink);
+}
+
+.onboarding-step__desc {
+  font-size: var(--p-fs-body-sm);
+  line-height: var(--p-lh-body);
+  color: var(--p-ink-2);
+}
+
+.onboarding-step__side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.onboarding-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--p-2);
+}
+
+@media (max-width: 640px) {
+  .onboarding-step {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: flex-start;
+    gap: var(--p-3);
+  }
+
+  .onboarding-step__side {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .onboarding-step__actions {
+    justify-content: flex-start;
+  }
 }
 
 // Диалог повестки.
 .agenda-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--p-5, 20px);
+  gap: var(--p-5);
 }
+
 .agenda-dialog__section {
   display: flex;
   flex-direction: column;
-  gap: var(--p-2, 8px);
+  gap: var(--p-2);
 }
-// Подписи секций — надстрочные метки (eyebrow): отдельный типографический
-// ярус ниже заголовка окна и заметно отличный от него, чтобы не казаться
-// конкурирующим заголовком на фоне крупного заголовка самого документа.
+
 .agenda-dialog__label {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: var(--p-fs-body-sm);
+  gap: var(--p-2);
+  font-size: var(--p-fs-eyebrow);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--p-ls-eyebrow);
   color: var(--p-ink-3);
 
   .q-icon {
     color: var(--p-primary);
   }
 }
+
 .agenda-dialog__question {
   font-size: var(--p-fs-body);
-  line-height: 1.5;
+  line-height: var(--p-lh-body);
   color: var(--p-ink);
 }
+
 .agenda-dialog__decision {
-  padding: var(--p-4, 16px);
+  padding: var(--p-4);
   background: var(--p-surface-2);
   border: 1px solid var(--p-line);
-  border-radius: var(--p-r-sm, 8px);
+  border-radius: var(--p-r-sm);
   max-height: 50vh;
   overflow-y: auto;
 }

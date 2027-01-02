@@ -1,14 +1,12 @@
 <template lang="pug">
 div
-  q-btn(
-    color='positive',
-    icon='check',
+  BaseButton(
+    variant='ghost',
     size='sm',
-    flat,
-    round,
-    @click='showDialog = true',
-    :loading='isSubmitting'
+    :loading='isSubmitting',
+    @click='showDialog = true'
   )
+    q-icon(name='check', size='18px', color='positive')
     q-tooltip {{ $t('chairman.confirmApprovalButton.approveLabel') }}
 
   BaseDialog(
@@ -24,15 +22,14 @@ div
       :button-submit-txt='$t("chairman.confirmApprovalButton.approveLabel")',
       @cancel='close'
     )
-      div(style='max-width: 300px')
-        p {{ $t('chairman.confirmApprovalButton.confirmText') }}
+      p {{ $t('chairman.confirmApprovalButton.confirmText') }}
 </template>
 
 <script lang="ts" setup>
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useConfirmApproval } from '../model';
 import { ref } from 'vue';
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import type { IDocumentAggregate } from 'src/entities/Document/model/types';
 import { t } from '../../../../i18n';
