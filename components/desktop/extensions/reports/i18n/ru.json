@@ -247,10 +247,15 @@
         "uvVznosy": "УВ-Взносы"
       },
       "reportTypeFilterLabel": "Тип отчёта",
+      "searchPlaceholder": "Поиск по файлу, типу или периоду",
       "title": "Архив сгенерированных отчётов",
       "validLabel": "Валиден",
       "yearFilterLabel": "Год",
-      "emptyBody": "Сформированные отчёты и XML-файлы сохраняются в этом архиве."
+      "emptyBody": "Сформированные отчёты и XML-файлы сохраняются в этом архиве.",
+      "emptyFilteredTitle": "Отчёты по фильтрам не найдены",
+      "emptyFilteredBody": "Измените параметры поиска или сбросьте фильтры.",
+      "goToCalendarAction": "Перейти к календарю",
+      "resetFiltersAction": "Сбросить фильтры"
     },
     "documentsFormsPage": {
       "column": {
