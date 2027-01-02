@@ -19,24 +19,29 @@
         :key='getVoterKey(c)'
       ) {{ getShortNameFromCertificate(c) }}
 
-  //- Индикатор исхода: красный крестик при отрицательном консенсусе (против
-  //- большинства), иначе галочка — закрашивается, когда собрано достаточно «за».
+  //- Индикатор исхода: красный крестик при отрицательном консенсусе, зелёная
+  //- галочка при наборе голосов «за», приглушённый круг в ожидании кворума.
   .vote-status
     q-icon(
       v-if='isRejected',
       name='cancel',
-      size='28px',
+      size='20px',
       color='negative'
     )
       q-tooltip {{ $t('questions.votingButtons.rejected') }}
-    q-checkbox(
-      v-else,
-      :model-value='approved',
-      disable,
-      color='primary',
-      size='md'
+    q-icon(
+      v-else-if='approved',
+      name='check_circle',
+      size='20px',
+      color='positive'
     )
-      q-tooltip {{ approved ? $t('questions.votingButtons.approved') : $t('questions.votingButtons.pending') }}
+      q-tooltip {{ $t('questions.votingButtons.approved') }}
+    q-icon.vote-status__pending(
+      v-else,
+      name='radio_button_unchecked',
+      size='20px'
+    )
+      q-tooltip {{ $t('questions.votingButtons.pending') }}
 
   //- За
   .vote-side
@@ -138,11 +143,12 @@ const getVoterKey = (certificate: any) => {
   min-width: 64px;
   height: 34px;
   padding: 0 var(--p-3, 12px);
-  background: var(--p-surface-2);
-  border: 1px solid var(--p-line);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line-1);
   border-radius: var(--p-r-sm, 8px);
   color: var(--p-ink-1);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background-color var(--p-dur-fast, 120ms) var(--p-ease-standard),
     border-color var(--p-dur-fast, 120ms) var(--p-ease-standard),
@@ -188,6 +194,10 @@ const getVoterKey = (certificate: any) => {
   display: flex;
   align-items: center;
   height: 34px;
+}
+
+.vote-status__pending {
+  color: var(--p-ink-4);
 }
 
 .vote-voters {

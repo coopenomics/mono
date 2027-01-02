@@ -108,6 +108,6 @@ const onVoteAgainst = (row: IAgenda) => {
   display: block;
   width: 100%;
   height: 88px;
-  border-radius: var(--p-r-lg, 16px);
+  border-radius: var(--p-r-md, 12px);
 }
 </style>

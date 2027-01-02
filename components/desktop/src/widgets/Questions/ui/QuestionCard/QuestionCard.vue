@@ -3,9 +3,9 @@
   //- Строка вопроса открывает подробности в правом дроуэре (канон вместо
   //- раскрывающихся списков). Кнопки голосования и номер — свои действия.
   .question-card__row(@click='openDetails')
-    //- Номер вопроса на зелёной плашке — он же идентификатор: клик копирует.
+    //- Идентификатор вопроса (клик копирует номер).
     button.question-card__id-avatar(type='button', @click.stop='copyId')
-      | {{ agenda.table.id }}
+      | № {{ agenda.table.id }}
       q-tooltip {{ $t('questions.questionCard.copyIdTooltip', { id: agenda.table.id }) }}
 
     .question-card__main
@@ -30,20 +30,21 @@
   .question-card__footer(@click.stop)
     span.question-card__expires {{ $t('questions.questionCard.expiresIn', { fromNow: formatToFromNow(agenda.table.expired_at) }) }}
     .question-card__actions
-      BaseButton(
-        variant='ghost',
-        size='sm',
-        :aria-label='discussionAriaLabel',
-        @click='openDiscussion'
-      )
-        q-icon.q-mr-xs(name='chat_bubble_outline', size='16px')
-        BaseCounter(v-if='unreadCommentsCount > 0', :value='unreadCommentsCount', variant='accent')
-        BaseCounter(v-else-if='commentsCount > 0', :value='commentsCount', variant='neutral')
-        template(v-else) {{ $t('questions.questionCard.discuss') }}
-        q-tooltip(v-if='commentsCount > 0') {{ discussionTooltip }}
-      BaseButton(variant='ghost', size='sm', @click='openDetails')
-        q-icon.q-mr-xs(name='open_in_new', size='16px')
-        | {{ $t('questions.questionCard.details') }}
+      .question-card__links
+        BaseButton(
+          variant='ghost',
+          size='sm',
+          :aria-label='discussionAriaLabel',
+          @click='openDiscussion'
+        )
+          q-icon.q-mr-xs(name='chat_bubble_outline', size='16px')
+          BaseCounter(v-if='unreadCommentsCount > 0', :value='unreadCommentsCount', variant='accent')
+          BaseCounter(v-else-if='commentsCount > 0', :value='commentsCount', variant='neutral')
+          template(v-else) {{ $t('questions.questionCard.discuss') }}
+          q-tooltip(v-if='commentsCount > 0') {{ discussionTooltip }}
+        BaseButton(variant='ghost', size='sm', @click='openDetails')
+          q-icon.q-mr-xs(name='open_in_new', size='16px')
+          | {{ $t('questions.questionCard.details') }}
       ChairmanDecisionButton(:agenda='agenda', :is-processing='isChairmanProcessing', :disabled='isVotingProcessing', @authorize='$emit("authorize")', @decline='(reason) => $emit("decline", reason)')
 
   //- Подробности вопроса и обсуждение в правом дроуэре единым потоком без
@@ -96,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, type PropType } from 'vue';
+import { computed, nextTick, onDeactivated, ref, type PropType } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { copyToClipboard } from 'quasar';
 import { formatToFromNow } from 'src/shared/lib/utils/dates/formatToFromNow';
@@ -180,8 +181,14 @@ const openDiscussion = () => {
 
 /** Тот же вопрос на отдельной странице: на всю ширину и со своим адресом. */
 function openFullPage(): void {
+  detailsOpen.value = false;
   void router.push({ name: AGENDA_QUESTION_ROUTE, params: { coopname: route.params.coopname, id: String(props.agenda.table.id) } });
 }
+
+// Страница списка кэшируется через keepAlive: закрываем панель при уходе со списка.
+onDeactivated(() => {
+  detailsOpen.value = false;
+});
 
 // Копирование идентификатора вопроса по клику на плашку с номером.
 const copyId = async () => {
@@ -197,20 +204,21 @@ const copyId = async () => {
 <style lang="scss" scoped>
 .question-card {
   background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-lg, 16px);
+  border: 1px solid var(--p-line-1);
+  border-radius: var(--p-r-md, 12px);
+  box-shadow: var(--p-shadow-card);
   overflow: hidden;
   transition: border-color var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 .question-card:hover {
-  border-color: var(--p-line-2, var(--p-line));
+  border-color: var(--p-line-2, var(--p-line-1));
 }
 
 .question-card__row {
   display: flex;
   align-items: flex-start;
-  gap: var(--p-4, 16px);
-  padding: var(--p-4, 16px);
+  gap: var(--p-3, 12px);
+  padding: var(--p-4, 16px) var(--p-5, 20px);
   cursor: pointer;
   transition: background-color var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
@@ -218,28 +226,33 @@ const copyId = async () => {
   background: var(--p-surface-2);
 }
 
-/* Плашка с номером вопроса — кликабельна, копирует идентификатор */
+/* Нейтральная моноширинная метка номера вопроса (паттерн Linear) */
 .question-card__id-avatar {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 9px;
+  margin-top: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: var(--p-r-sm, 8px);
-  background: var(--p-primary-soft);
-  color: var(--p-primary);
-  font: inherit;
-  font-size: var(--p-fs-body, 14px);
-  font-weight: 700;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-xs, 6px);
+  background: var(--p-surface-2);
+  color: var(--p-ink-2);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-meta, 12px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--p-dur-fast, 120ms) var(--p-ease-standard),
+    border-color var(--p-dur-fast, 120ms) var(--p-ease-standard),
     color var(--p-dur-fast, 120ms) var(--p-ease-standard);
 }
 .question-card__id-avatar:hover {
-  background: var(--p-primary);
-  color: var(--p-ink-on-primary);
+  background: var(--p-primary-soft);
+  border-color: var(--p-primary);
+  color: var(--p-primary);
 }
 
 .question-card__main {
@@ -276,7 +289,7 @@ const copyId = async () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--p-3, 12px);
-  padding: var(--p-3, 12px) var(--p-4, 16px);
+  padding: var(--p-3, 12px) var(--p-5, 20px);
   border-top: 1px solid var(--p-line);
 }
 .question-card__actions {
@@ -284,10 +297,15 @@ const copyId = async () => {
   align-items: center;
   gap: var(--p-2, 8px);
 }
+.question-card__links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-1, 4px);
+}
 
-/* Подробности и обсуждение вопроса в дроуэре единым потоком */
+/* Подробности и обсуждение вопроса в дроуэре единым потоком (DetailsDrawer держит собственный padding) */
 .question-card__details {
-  padding: var(--p-4, 16px);
+  padding: 0;
 }
 .question-card__drawer-discussion {
   margin-top: var(--p-5, 20px);
@@ -319,6 +337,7 @@ const copyId = async () => {
 @media (max-width: 768px) {
   .question-card__row {
     flex-wrap: wrap;
+    padding: var(--p-4, 16px);
   }
   .question-card__main {
     flex: 1 1 70%;
@@ -326,14 +345,16 @@ const copyId = async () => {
   .question-card__voting {
     order: 4;
     flex: 1 1 100%;
+    margin-top: var(--p-1, 4px);
   }
-  /* Срок — отдельной строкой, действия под ним во всю ширину */
+  /* Срок — отдельной строкой, вторичные ссылки слева и «Утвердить» справа */
   .question-card__footer {
     flex-wrap: wrap;
+    padding: var(--p-3, 12px) var(--p-4, 16px);
   }
   .question-card__actions {
     flex: 1 1 100%;
-    justify-content: flex-end;
+    justify-content: space-between;
   }
 }
 </style>
