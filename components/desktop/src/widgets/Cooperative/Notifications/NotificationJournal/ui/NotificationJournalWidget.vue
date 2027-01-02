@@ -7,14 +7,14 @@
     @update:model-value='onFilterChange'
   )
 
-  template(v-if='store.items.length || store.loading')
+  template(v-if='store.items.length || firstLoad')
     //- Десктоп: канон-таблица; строка открывает правую панель уведомления.
     //- На телефоне скрыта — вместо неё компактные карточки ниже.
     BaseTable.nj-desktop(
       :columns='columns',
       :rows='store.items',
       row-key='id',
-      :loading='store.loading && !store.items.length',
+      :loading='firstLoad',
       :skeleton-rows='8',
       clickable-rows,
       min-width='960px',
@@ -88,7 +88,7 @@
       span {{ rangeLabel }}
       BaseButton(
         v-if='store.hasMore',
-        variant='ghost',
+        variant='secondary',
         size='sm',
         :loading='store.loading',
         @click='store.loadMore'
@@ -158,6 +158,7 @@ import { DetailsDrawer } from '@coopenomics/ui-kit';
 import { FilterBar } from 'src/shared/ui/domain/FilterBar';
 import type { FilterDefinition, FilterValues } from 'src/shared/ui/domain/FilterBar';
 import { formatDateToHumanDateTime } from 'src/shared/lib/utils/dates/formatDateToHumanDateTime';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { getName } from 'src/shared/lib/utils/account';
 import { api as accountApi } from 'src/entities/Account/api';
 import { useNotificationJournalStore } from '../model';
@@ -166,6 +167,7 @@ import { api } from '../api';
 import { t } from 'src/shared/i18n';
 
 const store = useNotificationJournalStore();
+const firstLoad = useFirstLoad(computed(() => store.loading));
 const resendingId = ref<string | null>(null);
 
 // Резолв ФИО получателя по username (на фронте — DTO журнала несёт только
@@ -273,7 +275,7 @@ const columns: BaseTableColumn<INotification>[] = [
   { key: 'channel', label: t('cooperative.notificationJournalWidget.column.channel'), width: '140px', nowrap: true },
   { key: 'status', label: t('cooperative.notificationJournalWidget.column.status'), width: '150px', nowrap: true },
   { key: 'attempts', label: t('cooperative.notificationJournalWidget.column.attempts'), width: '90px', numeric: true },
-  { key: 'actions', label: t('cooperative.notificationJournalWidget.column.actions'), width: '190px', nowrap: true },
+  { key: 'actions', label: t('cooperative.notificationJournalWidget.column.actions'), width: '170px', align: 'right', nowrap: true },
 ];
 
 // ─── Правая панель уведомления ──────────────────────────────────────────────
@@ -398,49 +400,13 @@ useLiveReload(
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--p-4, 16px);
+  gap: var(--p-4);
 }
 
-.table-scroll {
-  overflow-x: auto;
-}
-
-/* 7 колонок с кнопкой «Переотправить» не влезают в телефон осмысленно —
-   таблица скроллится по горизонтали (.table-scroll). Глобальный канон форсит
-   .table{min-width:0!important}+table-layout:auto, схлопывая колонки в буквы-
-   в-столбик; перебиваем !important+специфичностью scope, чтобы вернуть скролл. */
-.table {
-  table-layout: fixed !important;
-  min-width: 960px !important;
-}
-
-.col-date {
-  width: 148px;
-  white-space: nowrap;
-}
-.col-num {
-  width: 88px;
-  text-align: center;
-}
-.col-action {
-  width: 180px;
-  text-align: right;
-}
-
-.cell-recipient {
-  overflow-wrap: break-word;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
 .cell-recipient__sub {
   font-family: var(--p-mono);
   font-size: var(--p-fs-mono-sm, 12px);
   color: var(--p-ink-2);
-}
-.cell-status--has-error {
-  cursor: help;
 }
 
 /* ── Десктоп таблица vs мобайл карточки ────────────────────────────────

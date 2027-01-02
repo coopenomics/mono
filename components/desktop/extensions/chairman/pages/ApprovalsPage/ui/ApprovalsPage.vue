@@ -3,7 +3,7 @@ q-page.approvals-page
   //- Действия страницы — в шапке приложения: отбор по состоянию и поиск по
   //- пайщику компактными кнопками, как на остальных реестрах.
   Teleport(to='#header-actions-host', defer)
-    BaseButton(variant='primary' size='sm' @click='searchOpen = true')
+    BaseButton(variant='secondary' size='sm' @click='searchOpen = true')
       template(#icon-left)
         q-icon(name='search', size='18px')
       | {{ $t('common.action.search') }}

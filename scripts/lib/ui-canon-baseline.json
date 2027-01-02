@@ -6,12 +6,6 @@
     "hardcoded-hex": 1,
     "accent-strip": 1
   },
-  "components/desktop/extensions/chairman/features/Approval/ConfirmApproval/ui/ConfirmApprovalButton.vue": {
-    "raw-quasar": 1
-  },
-  "components/desktop/extensions/chairman/features/Approval/DeclineApproval/ui/DeclineApprovalButton.vue": {
-    "raw-quasar": 2
-  },
   "components/desktop/extensions/chairman/pages/AgendaPresetsPage/ui/AgendaPresetsPage.vue": {
     "raw-quasar": 4
   },

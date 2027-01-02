@@ -1,14 +1,12 @@
 <template lang="pug">
 div
-  q-btn(
-    color='negative',
-    icon='close',
+  BaseButton(
+    variant='ghost',
     size='sm',
-    flat,
-    round,
-    @click='showDialog = true',
-    :loading='isSubmitting'
+    :loading='isSubmitting',
+    @click='showDialog = true'
   )
+    q-icon(name='close', size='18px', color='negative')
     q-tooltip {{ $t('chairman.declineApprovalButton.declineLabel') }}
 
   BaseDialog(
@@ -24,23 +22,21 @@ div
       :button-submit-txt='$t("chairman.declineApprovalButton.declineLabel")',
       @cancel='close'
     )
-      div(style='max-width: 400px')
-        p {{ $t('chairman.declineApprovalButton.confirmText') }}
-        q-input.q-mt-md(
-          v-model='reason',
-          :label='$t("chairman.declineApprovalButton.reasonLabel")',
-          outlined,
-          type='textarea',
-          rows='3',
-          :rules='[val => !!val || $t("chairman.declineApprovalButton.reasonRequiredHint")]'
-        )
+      p {{ $t('chairman.declineApprovalButton.confirmText') }}
+      BaseInput.q-mt-md(
+        v-model='reason',
+        :label='$t("chairman.declineApprovalButton.reasonLabel")',
+        type='textarea',
+        :rows='3',
+        :rules='[val => !!val || $t("chairman.declineApprovalButton.reasonRequiredHint")]'
+      )
 </template>
 
 <script lang="ts" setup>
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { useDeclineApproval } from '../model';
 import { ref } from 'vue';
-import { BaseDialog } from '@coopenomics/ui-kit';
+import { BaseButton, BaseDialog, BaseInput } from '@coopenomics/ui-kit';
 import { Form } from 'src/shared/ui/Form';
 import { t } from '../../../../i18n';
 

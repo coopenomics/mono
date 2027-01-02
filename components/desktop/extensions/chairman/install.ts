@@ -47,13 +47,13 @@ export default async function (): Promise<IWorkspaceConfig[]> {
     workspace: 'chairman',
     extension_name: 'chairman',
     title: t('chairman.install.extensionName'),
-    icon: 'fa-solid fa-user-tie',
+    icon: 'business_center',
     defaultRoute: 'approvals', // Маршрут по умолчанию для рабочего стола председателя
     routes: [
       {
         meta: {
           title: t('chairman.install.extensionName'),
-          icon: 'fa-solid fa-user-tie',
+          icon: 'business_center',
           requires: 'System:manage',
         },
         path: '/:coopname/chairman',
@@ -65,7 +65,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ConnectPage),
             meta: {
               title: t('chairman.install.onboardingNavTitle'),
-              icon: 'fa-solid fa-rocket',
+              icon: 'rocket_launch',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -78,7 +78,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(AgendaPresetsPage),
             meta: {
               title: t('chairman.install.agendaPresetsNavTitle'),
-              icon: 'fa-solid fa-file-alt',
+              icon: 'description',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -91,7 +91,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ApprovalsPage),
             meta: {
               title: t('chairman.install.approvalsNavTitle'),
-              icon: 'fa-solid fa-check-circle',
+              icon: 'task_alt',
               requires: 'Approval:confirm',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -141,7 +141,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(SystemSettingsPage),
             meta: {
               title: t('chairman.install.defaultPagesNavTitle'),
-              icon: 'fa-solid fa-house',
+              icon: 'home',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -165,7 +165,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(MembersPage),
             meta: {
               title: t('chairman.install.councilMembersNavTitle'),
-              icon: 'fa-solid fa-users',
+              icon: 'groups',
               requires: 'Account:update',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -178,7 +178,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(MemberBranchList),
             meta: {
               title: t('chairman.install.cooperativeUnitsNavTitle'),
-              icon: 'fa-solid fa-sitemap',
+              icon: 'account_tree',
               requires: 'Branch:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -191,7 +191,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ChangeRegisterPaymentsPage),
             meta: {
               title: t('chairman.install.registrationFeesNavTitle'),
-              icon: 'fa-solid fa-coins',
+              icon: 'payments',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -204,7 +204,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(CooperativeKeyPage),
             meta: {
               title: t('chairman.install.cooperativeKeyNavTitle'),
-              icon: 'fa-solid fa-key',
+              icon: 'vpn_key',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -217,7 +217,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(PaymentProviderPage),
             meta: {
               title: t('chairman.install.paymentProviderNavTitle'),
-              icon: 'fa-solid fa-credit-card',
+              icon: 'credit_card',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
@@ -230,7 +230,7 @@ export default async function (): Promise<IWorkspaceConfig[]> {
             component: markRaw(ChangeCooperativeContacts),
             meta: {
               title: t('chairman.install.cooperativeContactsNavTitle'),
-              icon: 'fa-solid fa-address-book',
+              icon: 'contacts',
               requires: 'System:manage',
               agreements: agreementsBase,
               requiresAuth: true,
