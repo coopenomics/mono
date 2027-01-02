@@ -11,14 +11,14 @@
       .pm-dialog-item(v-for='method in methods', :key='method.method_id')
         .pm-dialog-item__top
           .pm-cell-bank
-            span.pm-mini-card
-              q-icon(:name='methodIcon(method)', size='14px')
+            q-icon.pm-bank-icon(:name='methodIcon(method)', size='18px')
             .pm-cell-bank__text
               .pm-cell-bank__name {{ primaryTitle(method) }}
               .pm-cell-bank__sub {{ methodSubtitle(method) }}
           DeletePaymentButton(
             :username='username',
-            :method_id='method.method_id'
+            :method_id='method.method_id',
+            mode='close'
           )
         button.pm-copy-btn(
           type='button',
@@ -52,8 +52,7 @@
     )
       template(#cell-bank='{ row }')
         .pm-cell-bank
-          span.pm-mini-card
-            q-icon(:name='methodIcon(row)', size='15px')
+          q-icon.pm-bank-icon(:name='methodIcon(row)', size='18px')
           .pm-cell-bank__text
             .pm-cell-bank__name {{ primaryTitle(row) }}
             .pm-cell-bank__sub(v-if='rowSubtitle(row)') {{ rowSubtitle(row) }}
@@ -63,21 +62,19 @@
           | {{ primaryDisplayValue(row) }}
 
       template(#cell-type='{ row }')
-        BaseBadge(variant='neutral') {{ methodBadge(row) }}
+        span.pm-cell-type {{ methodBadge(row) }}
 
       template(#cell-actions='{ row }')
         .pm-cell-actions(@click.stop)
-          BaseButton(
-            variant='secondary',
-            size='sm',
+          button.pm-action-text(
+            type='button',
             @click='copyValue(primaryCopyValue(row))'
           )
-            template(#icon-left)
-              q-icon(name='content_copy', size='14px')
             | {{ $t('common.action.copy') }}
           DeletePaymentButton(
             :username='username',
-            :method_id='row.method_id'
+            :method_id='row.method_id',
+            mode='text'
           )
 
     EmptyState(
@@ -100,7 +97,8 @@
             | {{ primaryDisplayValue(selectedMethod) }}
           .pm-drawer__meta
             span {{ methodSubtitle(selectedMethod) }}
-            BaseBadge(variant='neutral') {{ methodBadge(selectedMethod) }}
+            span.pm-drawer__dot ·
+            span {{ methodBadge(selectedMethod) }}
 
         BaseBanner(
           v-if='selectedMethod.method_type === "sbp" && isSBPData(selectedMethod.data) && !selectedMethod.data.bank_name',
@@ -167,13 +165,11 @@
             size='sm',
             @click='copyValue(primaryCopyValue(selectedMethod))'
           )
-            template(#icon-left)
-              q-icon(name='content_copy', size='15px')
             | {{ $t('common.action.copy') }}
           DeletePaymentButton(
             :username='username',
             :method_id='selectedMethod.method_id',
-            labeled,
+            mode='danger',
             @deleted='drawerOpen = false'
           )
 </template>
@@ -190,7 +186,7 @@ import type {
   ISBPData,
 } from 'src/entities/Wallet/model/types';
 import { DeletePaymentButton } from 'src/features/PaymentMethod/DeletePaymentMethod/ui';
-import { BaseBadge, BaseBanner, BaseButton, BaseTable, DataRow, DetailsDrawer, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBanner, BaseButton, BaseTable, DataRow, DetailsDrawer, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { lt } from '@coopenomics/i18n';
 import { t } from 'src/shared/i18n';
@@ -238,7 +234,7 @@ const columns = computed<BaseTableColumn<IPaymentMethodData>[]>(() => [
   { key: 'bank', label: t('user.paymentMethods.bankLabel') },
   { key: 'value', label: t('user.paymentMethods.detailsColumnLabel'), width: '240px', nowrap: true },
   { key: 'type', label: t('user.paymentMethods.typeColumnLabel'), width: '140px', nowrap: true },
-  { key: 'actions', label: t('user.paymentMethods.actionsColumnLabel'), width: '190px', align: 'right', nowrap: true },
+  { key: 'actions', label: t('user.paymentMethods.actionsColumnLabel'), width: '210px', align: 'right', nowrap: true },
 ]);
 
 // realtime: нет источника в виджете — кошелёк со способами оплаты живёт по ленте для всего приложения (registerWalletLive), здесь только первая загрузка.
@@ -372,16 +368,15 @@ async function copyValue(value: string): Promise<void> {
   min-width: 0;
 }
 
-.pm-mini-card {
-  width: 36px;
-  height: 24px;
-  border-radius: var(--p-r-xs, 6px);
-  background: var(--p-surface-2);
-  border: 1px solid var(--p-line-1);
-  color: var(--p-ink-2);
-  display: grid;
-  place-items: center;
+.pm-bank-icon {
+  color: var(--p-ink-3);
   flex-shrink: 0;
+}
+
+.pm-cell-type {
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 500;
+  color: var(--p-ink-2);
 }
 
 .pm-cell-bank__text {
@@ -463,7 +458,36 @@ async function copyValue(value: string): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--p-2, 8px);
+  gap: var(--p-1, 4px);
+  margin-right: -8px;
+}
+
+.pm-action-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 var(--p-2, 8px);
+  border: 0;
+  border-radius: var(--p-r-xs, 6px);
+  background: transparent;
+  font: inherit;
+  font-size: var(--p-fs-body-sm, 13px);
+  font-weight: 500;
+  color: var(--p-ink-1);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
+
+  &:hover {
+    color: var(--p-ink);
+    background: var(--p-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--p-focus-ring);
+  }
 }
 
 /* ─── Правая панель DetailsDrawer ──────────────────────────────────────── */
@@ -501,6 +525,10 @@ async function copyValue(value: string): Promise<void> {
   gap: var(--p-2, 8px);
   font-size: var(--p-fs-body-sm, 13px);
   color: var(--p-ink-2);
+}
+
+.pm-drawer__dot {
+  color: var(--p-ink-3);
 }
 
 .pm-drawer__section {
