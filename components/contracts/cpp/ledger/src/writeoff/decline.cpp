@@ -19,8 +19,25 @@ void ledger::decline(eosio::name coopname, checksum256 writeoff_hash, std::strin
   
   auto writeoff = writeoff_opt.value();
   eosio::check(writeoff.coopname == coopname, "Неверный кооператив");
+  // Одобренное советом списание не отменяется по факту нехватки средств:
+  // оно остаётся «approved» до исполнения (complete упадёт с ошибкой, пока
+  // заблокированной суммы недостаточно). Отклонить можно только заявку,
+  // ещё ожидающую решения совета.
+  eosio::check(writeoff.status == "pending"_n,
+               "LEDGER_DECLINE_NOT_PENDING: Отклонить можно только заявку, ожидающую решения совета");
 
-  // Обновляем статус операции
+  // Возвращаем заблокированные средства на доступные
+  laccounts_index accounts(_ledger, coopname.value);
+  auto account_iter = accounts.find(writeoff.account_id);
+  eosio::check(account_iter != accounts.end(), "Счет не найден");
+  eosio::check(account_iter->blocked >= writeoff.quantity,
+               "LEDGER_INSUFFICIENT_BLOCKED: Недостаточно заблокированных средств для отмены списания");
+  accounts.modify(account_iter, RamPayer::of(accounts, coopname), [&](auto& acc) {
+    acc.blocked -= writeoff.quantity;
+    acc.available += writeoff.quantity;
+  });
+
+  // Удаляем заявку
   writeoffs_index writeoffs(_ledger, _ledger.value);
   auto writeoff_iter = writeoffs.find(writeoff.id);
   writeoffs.erase(writeoff_iter);

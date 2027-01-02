@@ -1,6 +1,6 @@
 /**
  * @brief Атомарная отмена списания средств
- * Возвращает средства из категории списанных в доступные
+ * Возвращает средства из категории списанных в заблокированные
  * @param coopname Наименование кооператива
  * @param account_id ID счета для отмены списания
  * @param quantity Сумма для отмены списания
@@ -12,6 +12,7 @@
  */
 [[eosio::action]]
 void ledger::writeoffcnsl(eosio::name coopname, uint64_t account_id, eosio::asset quantity, std::string comment, checksum256 hash, eosio::name username) {
+  require_recipient(coopname);
   
   eosio::name payer = coopname;
   if (!has_auth(coopname)) {

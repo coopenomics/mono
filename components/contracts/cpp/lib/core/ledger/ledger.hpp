@@ -287,8 +287,8 @@ inline void Ledger::sub(eosio::name actor, eosio::name coopname, uint64_t accoun
  * @param username Имя пользователя-инициатора операции
  */
 inline void Ledger::transfer(eosio::name actor, eosio::name coopname, uint64_t from_account_id, uint64_t to_account_id, eosio::asset quantity, std::string comment, checksum256 hash, eosio::name username) {
-  add(actor, coopname, from_account_id, quantity, comment, hash, username);
-  sub(actor, coopname, to_account_id, quantity, comment, hash, username);
+  sub(actor, coopname, from_account_id, quantity, comment, hash, username);
+  add(actor, coopname, to_account_id, quantity, comment, hash, username);
 }
 
 /**
