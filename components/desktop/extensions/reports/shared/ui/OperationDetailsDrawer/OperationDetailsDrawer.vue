@@ -20,8 +20,8 @@ DetailsDrawer(
       | {{ $t('reports.operationsPage.openProcessLabel') }}
 
   template(v-if='operation')
-    //- Главная карточка операции: сразу задаёт фокус экрана.
-    BaseCard.op-details__hero(variant='flat')
+    //- Верхний блок операции прямо на --p-surface без вложенной рамки.
+    .op-details__hero
       .op-details__hero-row
         .op-details__hero-info
           .op-details__hero-meta
@@ -30,8 +30,8 @@ DetailsDrawer(
             span.t-mono № {{ operation.globalSequence }}
           .op-details__hero-memo(v-if='distinctMemo') {{ distinctMemo }}
         .op-details__hero-money(v-if='operation.quantity')
-          .op-details__eyebrow {{ $t('reports.operationDetails.amountLabel') }}
           .op-details__amount-value {{ formatAmount(operation.quantity) }}
+          .op-details__amount-caption {{ $t('reports.operationDetails.amountLabel') }}
 
       button.op-details__process-link(
         v-if='operation.processHash && processType && showProcessLink'
@@ -116,7 +116,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Ledger2 } from 'cooptypes'
 import { FailAlert } from 'src/shared/api'
-import { BaseButton, BaseCard, BaseTable } from '@coopenomics/ui-kit'
+import { BaseButton, BaseTable } from '@coopenomics/ui-kit'
 import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { DataRow, DetailsDrawer } from 'src/shared/ui/domain'
 import { formatAsset2Digits } from 'src/shared/lib/utils'
@@ -301,10 +301,10 @@ function openProcess(): void {
   flex: none;
 }
 
-.op-details__eyebrow {
-  font-size: var(--p-fs-eyebrow);
+.op-details__amount-caption {
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
 
 .op-details__amount-value {

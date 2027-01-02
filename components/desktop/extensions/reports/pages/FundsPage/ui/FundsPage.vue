@@ -31,15 +31,27 @@ div.funds-page
     :loading='firstLoad'
     clickable-rows
     :skeleton-rows='5'
+    min-width='860px'
     @row-click='openFund'
   )
+    template(#cell-name='{ row }')
+      span.funds-page__name {{ row.name }}
     template(#cell-kind='{ row }')
-      BaseChip(:variant='row.kind === ACCUM ? "info" : "neutral"' size='sm') {{ kindLabel(row.kind) }}
+      BaseBadge(:variant='row.kind === ACCUM ? "info" : "neutral"') {{ kindLabel(row.kind) }}
     template(#cell-wallet='{ row }')
       WalletIdCell(:wallet-name='row.wallet' mode='code')
     template(#cell-percent='{ row }')
       span(v-if='row.kind === ACCUM') {{ percentLabel(row.percent) }}
       span.t-faint(v-else) —
+    template(#cell-available='{ row }')
+      span.funds-page__balance(:class='{ "funds-page__zero": isZeroAmount(row.available) }')
+        | {{ formatAmountOrDash(row.available) }}
+    template(#cell-income='{ row }')
+      span.funds-page__turnover(:class='{ "funds-page__zero": isZeroAmount(row.income) }')
+        | {{ formatAmountOrDash(row.income) }}
+    template(#cell-outcome='{ row }')
+      span.funds-page__turnover(:class='{ "funds-page__zero": isZeroAmount(row.outcome) }')
+        | {{ formatAmountOrDash(row.outcome) }}
 
   //- Панель фонда: остаток крупно, обороты, настройки; вкладки «История» и «О фонде».
   DetailsDrawer(v-model='drawerOpen' :title='selected ? selected.name : ""' :width='560')
@@ -117,7 +129,7 @@ div.funds-page
         :error='percentError'
       )
     template(#footer)
-      BaseButton(variant='secondary' @click='editOpen = false') {{ $t('reports.fundsPage.cancelLabel') }}
+      BaseButton(variant='ghost' @click='editOpen = false') {{ $t('reports.fundsPage.cancelLabel') }}
       BaseButton(variant='primary' :loading='saving' :disabled='!!percentError' @click='saveEdit') {{ $t('reports.fundsPage.saveLabel') }}
 </template>
 
@@ -134,7 +146,7 @@ import { FailAlert, SuccessAlert } from 'src/shared/api'
 import { addAssets, formatAsset2Digits, splitAsset2Digits } from 'src/shared/lib/utils'
 import { useFirstLoad } from 'src/shared/lib/composables'
 import { useHeaderActions } from 'src/shared/hooks/useHeaderActions'
-import { BaseButton, BaseChip, BaseDialog, BaseInput, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import { BaseBadge, BaseButton, BaseDialog, BaseInput, BaseTable, EmptyState } from '@coopenomics/ui-kit';
 import type { BaseTableColumn } from '@coopenomics/ui-kit';
 import { DataRow, DetailsDrawer, PageHint, WalletCard } from 'src/shared/ui/domain'
 import { LEDGER_LIVE_TABLES } from 'app/extensions/reports/shared/lib/live'
@@ -230,14 +242,24 @@ const percentError = computed(() => {
   return undefined
 })
 
+function isZeroAmount(qty: string | null | undefined): boolean {
+  if (!qty) return true
+  return Math.abs(parseFloat(qty) || 0) < 0.005
+}
+
+function formatAmountOrDash(qty: string | null | undefined): string {
+  if (isZeroAmount(qty)) return '—'
+  return formatAsset2Digits(qty)
+}
+
 const columns: BaseTableColumn<IDeskFund>[] = [
   { key: 'name', label: t('reports.fundsPage.column.fund'), field: 'name' },
-  { key: 'kind', label: t('reports.fundsPage.column.kind') },
-  { key: 'wallet', label: t('reports.fundsPage.column.wallet') },
-  { key: 'percent', label: t('reports.fundsPage.column.percent'), align: 'right' },
-  { key: 'available', label: t('reports.fundsPage.column.available'), align: 'right', numeric: true, field: (row) => formatAsset2Digits(row.available) },
-  { key: 'income', label: t('reports.fundsPage.column.income'), align: 'right', numeric: true, field: (row) => formatAsset2Digits(row.income) },
-  { key: 'outcome', label: t('reports.fundsPage.column.outcome'), align: 'right', numeric: true, field: (row) => formatAsset2Digits(row.outcome) },
+  { key: 'kind', label: t('reports.fundsPage.column.kind'), width: '130px', nowrap: true },
+  { key: 'wallet', label: t('reports.fundsPage.column.wallet'), width: '145px', nowrap: true },
+  { key: 'percent', label: t('reports.fundsPage.column.percent'), align: 'right', width: '96px', nowrap: true },
+  { key: 'available', label: t('reports.fundsPage.column.available'), align: 'right', numeric: true, width: '130px', nowrap: true },
+  { key: 'income', label: t('reports.fundsPage.column.income'), align: 'right', numeric: true, width: '130px', nowrap: true },
+  { key: 'outcome', label: t('reports.fundsPage.column.outcome'), align: 'right', numeric: true, width: '130px', nowrap: true },
 ]
 
 /** Мета-строка движения: дата и, если есть, кошелёк другой стороны. */
@@ -394,6 +416,26 @@ useLiveReload(FUNDS_LIVE_TABLES, async () => {
   @media (max-width: 1024px) {
     grid-template-columns: 1fr;
   }
+}
+
+.funds-page__name {
+  font-weight: 500;
+  color: var(--p-ink);
+  line-height: 1.35;
+}
+
+.funds-page__balance {
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.funds-page__turnover {
+  color: var(--p-ink-2);
+}
+
+.funds-page__zero {
+  font-weight: 400;
+  color: var(--p-ink-3);
 }
 
 .funds-page__num {

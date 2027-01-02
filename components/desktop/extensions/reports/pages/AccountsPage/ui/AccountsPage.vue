@@ -29,15 +29,15 @@
 
     template(#cell-debit='{ row }')
       span.accounts-page__turnover(:class='{ "accounts-page__zero": isZeroAmount(row.debitBalance) }')
-        | {{ formatAsset2Digits(row.debitBalance) }}
+        | {{ formatAmountOrDash(row.debitBalance) }}
 
     template(#cell-credit='{ row }')
       span.accounts-page__turnover(:class='{ "accounts-page__zero": isZeroAmount(row.creditBalance) }')
-        | {{ formatAsset2Digits(row.creditBalance) }}
+        | {{ formatAmountOrDash(row.creditBalance) }}
 
     template(#cell-balance='{ row }')
       span.accounts-page__balance(:class='{ "accounts-page__zero": isZeroAmount(row.balance) }')
-        | {{ formatAsset2Digits(row.balance) }}
+        | {{ formatAmountOrDash(row.balance) }}
 
     template(#footer v-if='!firstLoad && accounts.length')
       .accounts-page__footer
@@ -60,7 +60,7 @@
   //- Правая панель счёта: сальдо, обороты, субсчета-кошельки и проводки.
   DetailsDrawer(
     :model-value='!!selectedAccount'
-    :title='selectedAccount ? `${displayCode(selectedAccount.id)} · ${selectedAccount.name}` : ""'
+    :title='selectedAccount ? `${formattedCode(selectedAccount.id)} · ${selectedAccount.name}` : ""'
     :width='640'
     @update:model-value='(open) => { if (!open) selectedAccountId = null }'
   )
@@ -69,7 +69,7 @@
         | {{ $t('reports.accountsPage.allPostingsLabel') }}
 
     template(v-if='selectedAccount')
-      BaseCard.accounts-page__hero(variant='flat')
+      .accounts-page__hero
         .accounts-page__hero-row
           .accounts-page__hero-info
             BaseBadge(variant='neutral')
@@ -78,15 +78,15 @@
               span
                 span.t-muted {{ $t('reports.accountsPage.debitLabel') }}:
                 | &nbsp;
-                span.accounts-page__hero-num {{ formatAsset2Digits(selectedAccount.debitBalance) }}
+                span.accounts-page__hero-num {{ formatAmountOrDash(selectedAccount.debitBalance) }}
               span ·
               span
                 span.t-muted {{ $t('reports.accountsPage.creditLabel') }}:
                 | &nbsp;
-                span.accounts-page__hero-num {{ formatAsset2Digits(selectedAccount.creditBalance) }}
+                span.accounts-page__hero-num {{ formatAmountOrDash(selectedAccount.creditBalance) }}
           .accounts-page__hero-money
-            .accounts-page__eyebrow {{ $t('reports.accountsPage.balanceLabel') }}
-            .accounts-page__hero-sum {{ formatAsset2Digits(selectedAccount.balance) }}
+            .accounts-page__hero-sum {{ formatAmountOrDash(selectedAccount.balance) }}
+            .accounts-page__hero-caption {{ $t('reports.accountsPage.balanceLabel') }}
 
       q-tabs.q-mt-md(v-model='drawerTab' dense align='left' no-caps)
         q-tab(name='wallets' :label='$t("reports.accountsPage.tabs.wallets")')
@@ -152,7 +152,7 @@ import { useSystemStore } from 'src/entities/System/model'
 import type { ILedger2Account, ILedger2Operation, ILedger2Wallet } from 'src/entities/Ledger2'
 import { FailAlert } from 'src/shared/api'
 import { getWalletAccount } from 'src/shared/lib/ledger2'
-import { BaseBadge, BaseButton, BaseCard, BaseTable, EmptyState } from '@coopenomics/ui-kit'
+import { BaseBadge, BaseButton, BaseTable, EmptyState } from '@coopenomics/ui-kit'
 import type { BaseTableColumn } from '@coopenomics/ui-kit'
 import { DetailsDrawer } from 'src/shared/ui/domain'
 import { AccountIdCell, OperationDetailsDrawer, type OperationRef } from '../../../shared/ui'
@@ -198,9 +198,18 @@ function displayCode(id: number): number {
   return Math.round(id / 1000)
 }
 
+function formattedCode(id: number): string {
+  return String(displayCode(id)).padStart(2, '0')
+}
+
 function isZeroAmount(qty: string | null | undefined): boolean {
   if (!qty) return true
   return Math.abs(parseFloat(qty) || 0) < 0.005
+}
+
+function formatAmountOrDash(qty: string | null | undefined): string {
+  if (isZeroAmount(qty)) return '—'
+  return formatAsset2Digits(qty)
 }
 
 function formatDate(d: unknown): string {
@@ -331,7 +340,7 @@ async function loadAccounts(): Promise<void> {
       registries.loadAccounts(info.coopname),
       registries.loadWallets(info.coopname),
     ])
-    accounts.value = rows
+    accounts.value = [...rows].sort((a, b) => a.id - b.id)
     wallets.value = walletRows
   } catch (e) {
     FailAlert(e)
@@ -474,10 +483,10 @@ useLiveReload(LEDGER_LIVE_TABLES, loadAccounts)
   flex: none;
 }
 
-.accounts-page__eyebrow {
-  font-size: var(--p-fs-eyebrow);
+.accounts-page__hero-caption {
+  margin-top: var(--p-1);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
 
 .accounts-page__hero-sum {
