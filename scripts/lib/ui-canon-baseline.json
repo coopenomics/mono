@@ -32,15 +32,6 @@
   "components/desktop/extensions/reports/pages/DocumentsPage/ui/ReportEditorDialog.vue": {
     "raw-rgba": 2
   },
-  "components/desktop/extensions/reports/widgets/report-forms/BalanceRowEditor.vue": {
-    "raw-quasar": 3,
-    "hardcoded-hex": 3
-  },
-  "components/desktop/extensions/reports/widgets/report-forms/BuhotchEditor.vue": {
-    "raw-quasar": 17,
-    "hardcoded-hex": 11,
-    "accent-strip": 1
-  },
   "components/desktop/extensions/reports/widgets/report-forms/BuhotchForm.vue": {
     "raw-quasar": 1,
     "hardcoded-hex": 2
@@ -65,15 +56,9 @@
   "components/desktop/extensions/reports/widgets/report-forms/UusnForm.vue": {
     "raw-quasar": 1
   },
-  "components/desktop/extensions/reports/widgets/report-forms/ZeroReportEditor.vue": {
-    "raw-quasar": 17
-  },
   "components/desktop/extensions/reports/widgets/report-forms/_printable-form.scss": {
     "hardcoded-hex": 17,
     "raw-rgba": 1
-  },
-  "components/desktop/extensions/reports/widgets/reports-calendar/CalendarCell.vue": {
-    "tiny-text": 1
   },
   "components/desktop/src/app/layouts/default.vue": {
     "raw-quasar": 2,

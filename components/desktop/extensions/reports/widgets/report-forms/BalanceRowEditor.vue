@@ -1,40 +1,33 @@
 <template lang="pug">
 .balance-row
   .br-label {{ label }}
-  .br-code {{ code }}
+  .br-code.t-mono-sm {{ code }}
   .br-input
-    q-input(
+    BaseInput(
       type='number'
       :model-value='row?.otch ?? 0'
       @update:model-value='v => emitField("otch", v)'
-      dense outlined
-      input-class='text-right'
-      :error='errFor("otch")'
-      :error-message='msgFor("otch")'
+      :error='msgFor("otch") || undefined'
     )
   .br-input
-    q-input(
+    BaseInput(
       type='number'
       :model-value='row?.prev ?? 0'
       @update:model-value='v => emitField("prev", v)'
-      dense outlined
-      input-class='text-right'
-      :error='errFor("prev")'
-      :error-message='msgFor("prev")'
+      :error='msgFor("prev") || undefined'
     )
   .br-input
-    q-input(
+    BaseInput(
       type='number'
       :model-value='row?.prePrev ?? 0'
       @update:model-value='v => emitField("prePrev", v)'
-      dense outlined
-      input-class='text-right'
-      :error='errFor("prePrev")'
-      :error-message='msgFor("prePrev")'
+      :error='msgFor("prePrev") || undefined'
     )
 </template>
 
 <script setup lang="ts">
+import { BaseInput } from '@coopenomics/ui-kit'
+
 interface BalanceRow {
   otch: number
   prev: number
@@ -73,10 +66,6 @@ function pathFor(key: keyof BalanceRow): string {
   return props.basePath ? `${props.basePath}.${key}` : key
 }
 
-function errFor(key: keyof BalanceRow): boolean {
-  return (props.fieldErrors?.[pathFor(key)]?.length ?? 0) > 0
-}
-
 function msgFor(key: keyof BalanceRow): string {
   return props.fieldErrors?.[pathFor(key)]?.[0] ?? ''
 }
@@ -86,20 +75,34 @@ function msgFor(key: keyof BalanceRow): string {
 .balance-row {
   display: grid;
   grid-template-columns: 1fr 60px repeat(3, 140px);
-  gap: 8px;
-  padding: 6px 8px;
-  border-bottom: 1px solid #eee;
+  gap: var(--p-2);
+  padding: var(--p-2);
+  border-bottom: 1px solid var(--p-line);
   align-items: center;
-  font-size: 13px;
-  &:last-child { border-bottom: none; }
+  font-size: var(--p-fs-body-sm);
+  color: var(--p-ink);
+
+  &:last-child {
+    border-bottom: none;
+  }
 }
 
-.br-label { padding-right: 8px; }
-.br-code { color: #888; text-align: center; }
-.br-input :deep(.q-field__control) { height: 32px; min-height: 32px; }
+.br-label {
+  padding-right: var(--p-2);
+}
+
+.br-code {
+  color: var(--p-ink-3);
+  text-align: center;
+}
+
+.br-input :deep(input) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 
 .balance-row.total {
-  background: #fafafa;
+  background: var(--p-surface-2);
   font-weight: 600;
 }
 </style>

@@ -5,49 +5,38 @@
     h3.section-title {{ $t('reports.buhotchEditor.titleSectionTitle') }}
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.correctionNumberLabel")'
         type='number'
         :model-value='editsValue.header.correctionNumber'
         @update:model-value='v => updateField("header.correctionNumber", clampInt(v, 0, 999))'
         :rules='[v => (v >= 0 && v <= 999) || "0..999"]'
-        :error='errFor("header.correctionNumber")'
-        :error-message='msgFor("header.correctionNumber")'
-        dense filled
+        :error='msgFor("header.correctionNumber") || undefined'
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.reportYearLabel")'
         type='number'
         :model-value='editsValue.header.reportYear'
         @update:model-value='v => updateField("header.reportYear", clampInt(v, 2000, 2100))'
-        :error='errFor("header.reportYear")'
-        :error-message='msgFor("header.reportYear")'
-        dense filled
+        :error='msgFor("header.reportYear") || undefined'
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.docDateLabel")'
         :model-value='editsValue.header.docDate'
         @update:model-value='v => updateField("header.docDate", v)'
         mask='##.##.####'
         :rules='[reportRules.dateDdMmYyyy()]'
-        :error='errFor("header.docDate")'
-        :error-message='msgFor("header.docDate")'
-        dense filled
+        :error='msgFor("header.docDate") || undefined'
       )
 
-    //- ПрАудит + ПрУтвер из XSD NO_BOUPR (обязательные атрибуты Документ/0/1).
-    //- - «Подлежит обязательному аудиту»: для большинства кооперативов нет (не попадают
-    //-   под пороги ФЗ-307). Если =1, требуется блок СвАудит (сейчас не поддерживаем).
-    //- - «Подлежит утверждению общим собранием»: для потребкооперативов и с/х = да
-    //-   (ст. 38 ФЗ-193 и аналоги). Тогда в документ добавляется НаимОргнУтв.
     .fields-grid
-      q-checkbox(
+      BaseCheckbox(
         :label='$t("reports.buhotchEditor.auditRequiredLabel")'
         :model-value='editsValue.header.audit'
         @update:model-value='v => updateField("header.audit", !!v)'
       )
         q-tooltip {{ $t('reports.buhotchEditor.auditRequiredHint') }}
-      q-checkbox(
+      BaseCheckbox(
         :label='$t("reports.buhotchEditor.approvedByMeetingLabel")'
         :model-value='editsValue.header.approved'
         @update:model-value='v => updateField("header.approved", !!v)'
@@ -58,84 +47,75 @@
   .editor-section
     h3.section-title {{ $t('reports.buhotchEditor.organizationSectionTitle') }}
 
-    q-input(
+    BaseInput.q-mb-sm(
       :label='$t("reports.buhotchEditor.orgNameLabel")'
       :model-value='editsValue.organization.orgName'
       @update:model-value='v => updateField("organization.orgName", v)'
       :rules='[reportRules.length(1, 1000)]'
-      :error='errFor("organization.orgName")'
-      :error-message='msgFor("organization.orgName")'
-      dense filled
+      :error='msgFor("organization.orgName") || undefined'
     )
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.innLabel")'
         :model-value='editsValue.organization.inn'
         @update:model-value='v => updateField("organization.inn", v)'
         :rules='[reportRules.innUl()]'
-        :error='errFor("organization.inn")'
-        :error-message='msgFor("organization.inn")'
+        :error='msgFor("organization.inn") || undefined'
         mask='##########'
-        dense filled
+        mono
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.kppLabel")'
         :model-value='editsValue.organization.kpp'
         @update:model-value='v => updateField("organization.kpp", String(v || "").toUpperCase())'
         :rules='[reportRules.kpp()]'
-        :error='errFor("organization.kpp")'
-        :error-message='msgFor("organization.kpp")'
-        dense filled
-        maxlength='9'
+        :error='msgFor("organization.kpp") || undefined'
+        :maxlength='9'
+        mono
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.okpoLabel")'
         :model-value='editsValue.organization.okpo || ""'
         @update:model-value='v => updateField("organization.okpo", v || null)'
         :rules='[reportRules.optionalRegex(/^\\d{8}(\\d{2})?$/, $t("reports.buhotchEditor.okpoFormatError"))]'
-        :error='errFor("organization.okpo")'
-        :error-message='msgFor("organization.okpo")'
-        dense filled
+        :error='msgFor("organization.okpo") || undefined'
+        mono
       )
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.okfsLabel")'
         :model-value='editsValue.organization.okfs'
         @update:model-value='v => updateField("organization.okfs", v)'
         :rules='[reportRules.okfs()]'
-        :error='errFor("organization.okfs")'
-        :error-message='msgFor("organization.okfs")'
-        dense filled
+        :error='msgFor("organization.okfs") || undefined'
+        mono
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.okopfLabel")'
         :model-value='editsValue.organization.okopf'
         @update:model-value='v => updateField("organization.okopf", v)'
         :rules='[reportRules.okopf()]'
-        :error='errFor("organization.okopf")'
-        :error-message='msgFor("organization.okopf")'
-        dense filled
+        :error='msgFor("organization.okopf") || undefined'
+        mono
       )
 
-    q-input(
+    BaseInput(
       :label='$t("reports.buhotchEditor.addressLabel")'
       :model-value='editsValue.organization.address || ""'
       @update:model-value='v => updateField("organization.address", v || null)'
       type='textarea'
       autogrow
-      dense filled
       :rules='[reportRules.optionalRegex(/^.{1,255}$/, $t("reports.buhotchEditor.addressLengthError"))]'
-      :error='errFor("organization.address")'
-      :error-message='msgFor("organization.address")'
+      :error='msgFor("organization.address") || undefined'
     )
 
   //- === Подписант ===
   .editor-section
     h3.section-title {{ $t('reports.buhotchEditor.signerSectionTitle') }}
 
-    q-option-group(
+    q-option-group.q-mb-sm(
       :model-value='editsValue.signer.type'
       @update:model-value='v => updateField("signer.type", v)'
       :options='signerTypeOptions'
@@ -143,40 +123,33 @@
     )
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.signerLastNameLabel")'
         :model-value='editsValue.signer.lastName'
         @update:model-value='v => updateField("signer.lastName", v)'
-        dense filled
         :rules='[v => !!v || $t("reports.buhotchEditor.requiredHint")]'
-        :error='errFor("signer.lastName")'
-        :error-message='msgFor("signer.lastName")'
+        :error='msgFor("signer.lastName") || undefined'
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.signerFirstNameLabel")'
         :model-value='editsValue.signer.firstName'
         @update:model-value='v => updateField("signer.firstName", v)'
-        dense filled
         :rules='[v => !!v || $t("reports.buhotchEditor.requiredHint")]'
-        :error='errFor("signer.firstName")'
-        :error-message='msgFor("signer.firstName")'
+        :error='msgFor("signer.firstName") || undefined'
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.buhotchEditor.signerMiddleNameLabel")'
         :model-value='editsValue.signer.middleName || ""'
         @update:model-value='v => updateField("signer.middleName", v || null)'
-        dense filled
       )
 
-    q-input(
+    BaseInput(
       v-if='editsValue.signer.type === "representative"'
       :label='$t("reports.buhotchEditor.signerRepDocLabel")'
       :model-value='editsValue.signer.repDoc || ""'
       @update:model-value='v => updateField("signer.repDoc", v || null)'
       :rules='[reportRules.length(1, 120)]'
-      :error='errFor("signer.repDoc")'
-      :error-message='msgFor("signer.repDoc")'
-      dense filled
+      :error='msgFor("signer.repDoc") || undefined'
     )
 
   //- === Баланс ===
@@ -245,31 +218,34 @@
         @update='row => updateRow("balance.passivesTotal", row)'
       )
 
-    .balance-note(v-if='balanceDelta !== null')
+    BaseBanner.q-mt-md(
+      v-if='balanceDelta !== null'
+      :variant='Math.abs(balanceDelta) <= 1 ? "info" : "neg"'
+    )
       span(v-if='Math.abs(balanceDelta) <= 1')
         | {{ $t('reports.buhotchEditor.balanceOkText', { delta: balanceDelta }) }}
-      span.warn(v-else)
+      span(v-else)
         | {{ $t('reports.buhotchEditor.balanceMismatchText', { delta: balanceDelta }) }}
 
   //- === Пояснения ===
   .editor-section
     h3.section-title {{ $t('reports.buhotchEditor.notesSectionTitle') }}
 
-    q-input(
+    BaseInput(
       :label='$t("reports.buhotchEditor.notesFileNameLabel")'
       :model-value='editsValue.notes.explanationFileName'
       @update:model-value='v => updateField("notes.explanationFileName", v)'
       :hint='$t("reports.buhotchEditor.notesFileNameHint")'
       :rules='[reportRules.length(1, 255)]'
-      dense filled
     )
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BaseBanner, BaseCheckbox, BaseInput } from '@coopenomics/ui-kit'
 import { Selectors } from '@coopenomics/sdk'
 import BalanceRowEditor from './BalanceRowEditor.vue'
-import { t } from '../../i18n';
+import { t } from '../../i18n'
 import { cloneEdits } from 'app/extensions/reports/shared/lib/clone-edits'
 
 const { reportRules } = Selectors
@@ -319,14 +295,6 @@ interface BuhotchEdits {
   }
 }
 
-/**
- * Двусторонний биндинг через defineModel (Vue 3.4+). Родитель подключает
- * `v-model:edits='...'`; мы тут пишем `editsModel.value = next` — это
- * автоматически эмитит `update:edits`. Без ручного @emit возникали
- * странные проблемы с реактивностью управляемых контролов
- * (q-checkbox/q-option-group «не переключались»), особенно на
- * structuredClone(reactive-proxy). JSON-клон + defineModel — надёжнее.
- */
 const editsModel = defineModel<BuhotchEdits | null>('edits', { required: true })
 
 const props = defineProps<{
@@ -340,12 +308,6 @@ const emit = defineEmits<{
 
 const editsValue = computed(() => editsModel.value)
 
-/** Есть ли серверная ошибка по path. */
-function errFor(path: string): boolean {
-  return (props.fieldErrors?.[path]?.length ?? 0) > 0
-}
-
-/** Первая серверная ошибка по path (показываем под полем). */
 function msgFor(path: string): string {
   return props.fieldErrors?.[path]?.[0] ?? ''
 }
@@ -399,64 +361,68 @@ const balanceDelta = computed(() => {
 .buhotch-editor {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 12px;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  gap: var(--p-4);
+  padding: var(--p-3);
 }
 
 .editor-section {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 16px;
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  padding: var(--p-4);
 }
 
 .section-title {
-  margin: 0 0 12px;
-  font-size: 14px;
+  margin: 0 0 var(--p-3);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
-  color: #222;
+  color: var(--p-ink);
 }
 
 .fields-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-  &:last-child { margin-bottom: 0; }
+  gap: var(--p-3);
+  margin-bottom: var(--p-3);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .balance-table {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-r-md);
+  overflow: hidden;
+  font-size: var(--p-fs-body-sm);
 }
 
 .balance-header {
   display: grid;
   grid-template-columns: 1fr 60px repeat(3, 140px);
-  gap: 8px;
-  padding: 8px;
-  background: #f5f5f5;
+  gap: var(--p-2);
+  padding: var(--p-2) var(--p-3);
+  background: var(--p-surface-2);
   font-weight: 600;
-  border-bottom: 1px solid #ccc;
-  .bh-col { text-align: right; }
+  color: var(--p-ink-2);
+  border-bottom: 1px solid var(--p-line);
+
+  .bh-code {
+    text-align: center;
+  }
+
+  .bh-col {
+    text-align: right;
+  }
 }
 
 .balance-section-title {
-  padding: 10px 8px 6px;
-  font-weight: 700;
-  background: #fafafa;
-  border-bottom: 1px solid #eee;
-}
-
-.balance-note {
-  margin-top: 10px;
-  padding: 8px 10px;
-  background: #f9f9f9;
-  border-left: 3px solid #888;
-  font-size: 12px;
-  color: #555;
-  .warn { color: #c00; font-weight: 600; }
+  padding: var(--p-2) var(--p-3);
+  font-weight: 600;
+  color: var(--p-ink-2);
+  background: var(--p-surface-2);
+  border-bottom: 1px solid var(--p-line);
 }
 </style>

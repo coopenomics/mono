@@ -4,87 +4,86 @@
     h3.section-title {{ headerTitle }}
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.reportYearLabel")'
         type='number'
         :model-value='editsValue.header.reportYear'
         @update:model-value='v => updateField("header.reportYear", clampInt(v, 2000, 2100))'
-        :error='errFor("header.reportYear")'
-        :error-message='msgFor("header.reportYear")'
-        dense filled
+        :error='msgFor("header.reportYear") || undefined'
       )
-      q-input(
+      BaseInput(
         v-if='periodKind !== "none"'
         :label='periodLabel'
         type='number'
-        :model-value='editsValue.header.period'
+        :model-value='editsValue.header.period ?? 1'
         @update:model-value='v => updateField("header.period", clampInt(v, 1, periodMax))'
-        :error='errFor("header.period")'
-        :error-message='msgFor("header.period")'
-        dense filled
+        :error='msgFor("header.period") || undefined'
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.correctionNumberLabel")'
         type='number'
         :model-value='editsValue.header.correctionNumber'
         @update:model-value='v => updateField("header.correctionNumber", clampInt(v, 0, 999))'
         :rules='[v => (v >= 0 && v <= 999) || "0..999"]'
-        :error='errFor("header.correctionNumber")'
-        :error-message='msgFor("header.correctionNumber")'
-        dense filled
+        :error='msgFor("header.correctionNumber") || undefined'
       )
 
   .editor-section
     h3.section-title {{ $t('reports.zeroReportEditor.organizationTitle') }}
     .text-caption.t-muted.q-mb-sm {{ $t('reports.zeroReportEditor.readonlyHint') }}
 
-    q-input.org-name(
+    BaseInput.org-name(
       :label='$t("reports.zeroReportEditor.orgNameLabel")'
       :model-value='editsValue.organization.orgName'
-      readonly disable
-      dense filled
+      readonly
+      disabled
     )
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.innLabel")'
         :model-value='editsValue.organization.inn'
-        readonly disable
-        dense filled
+        readonly
+        disabled
+        mono
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.kppLabel")'
         :model-value='editsValue.organization.kpp'
-        readonly disable
-        dense filled
+        readonly
+        disabled
+        mono
       )
-      q-input(
+      BaseInput(
         v-if='needs.oktmo'
         :label='$t("reports.zeroReportEditor.oktmoLabel")'
         :model-value='editsValue.organization.oktmo || ""'
-        readonly disable
-        dense filled
+        readonly
+        disabled
+        mono
       )
 
     .fields-grid(v-if='needs.sfrExtras')
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.okvedLabel")'
         :model-value='editsValue.organization.okved || ""'
-        readonly disable
-        dense filled
+        readonly
+        disabled
+        mono
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.ogrnLabel")'
         :model-value='editsValue.organization.ogrn || ""'
-        readonly disable
-        dense filled
+        readonly
+        disabled
+        mono
       )
 
   .editor-section
     h3.section-title {{ $t('reports.zeroReportEditor.signerTitle') }}
     .text-caption.t-muted.q-mb-sm {{ $t('reports.zeroReportEditor.readonlyHint') }}
 
-    q-option-group(
+    q-option-group.q-mb-sm(
       :model-value='editsValue.signer.type'
       :options='signerTypeOptions'
       disable
@@ -92,70 +91,70 @@
     )
 
     .fields-grid
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.lastNameLabel")'
         :model-value='editsValue.signer.lastName'
-        readonly disable
-        dense filled
+        readonly
+        disabled
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.firstNameLabel")'
         :model-value='editsValue.signer.firstName'
-        readonly disable
-        dense filled
+        readonly
+        disabled
       )
-      q-input(
+      BaseInput(
         :label='$t("reports.zeroReportEditor.middleNameLabel")'
         :model-value='editsValue.signer.middleName || ""'
-        readonly disable
-        dense filled
+        readonly
+        disabled
       )
 
-    q-input(
+    BaseInput(
       v-if='editsValue.signer.type === "representative"'
       :label='$t("reports.zeroReportEditor.repDocLabel")'
       :model-value='editsValue.signer.repDoc || ""'
-      readonly disable
-      dense filled
+      readonly
+      disabled
     )
 
-    q-input(
-      v-if='needs.snils'
-      :label='$t("reports.zeroReportEditor.chairmanSnilsLabel")'
-      :model-value='editsValue.signer.snils || ""'
-      readonly disable
-      dense filled
-    )
+    .fields-grid(v-if='needs.snils')
+      BaseInput(
+        :label='$t("reports.zeroReportEditor.chairmanSnilsLabel")'
+        :model-value='editsValue.signer.snils || ""'
+        readonly
+        disabled
+        mono
+      )
+      BaseInput(
+        :label='$t("reports.zeroReportEditor.chairmanInnLabel")'
+        :model-value='editsValue.signer.inn || ""'
+        readonly
+        disabled
+        mono
+      )
 
-    q-input(
-      v-if='needs.snils'
-      :label='$t("reports.zeroReportEditor.chairmanInnLabel")'
-      :model-value='editsValue.signer.inn || ""'
-      readonly disable
-      dense filled
-    )
-
-    q-input(
-      v-if='needs.sfrExtras'
-      :label='$t("reports.zeroReportEditor.pfrRegNumberLabel")'
-      :model-value='editsValue.signer.pfrRegNumber || ""'
-      readonly disable
-      dense filled
-    )
-
-    q-input(
-      v-if='needs.sfrExtras'
-      :label='$t("reports.zeroReportEditor.signerPositionLabel")'
-      :model-value='editsValue.signer.chairmanPosition || ""'
-      readonly disable
-      dense filled
-    )
+    .fields-grid(v-if='needs.sfrExtras')
+      BaseInput(
+        :label='$t("reports.zeroReportEditor.pfrRegNumberLabel")'
+        :model-value='editsValue.signer.pfrRegNumber || ""'
+        readonly
+        disabled
+        mono
+      )
+      BaseInput(
+        :label='$t("reports.zeroReportEditor.signerPositionLabel")'
+        :model-value='editsValue.signer.chairmanPosition || ""'
+        readonly
+        disabled
+      )
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BaseInput } from '@coopenomics/ui-kit'
 import type { IReportType } from 'src/entities/Report'
-import { t } from '../../i18n';
+import { t } from '../../i18n'
 import { cloneEdits } from 'app/extensions/reports/shared/lib/clone-edits'
 
 type SignerType = 'chairman' | 'representative'
@@ -196,13 +195,6 @@ interface ZeroReportEdits {
   }
 }
 
-/**
- * defineModel для edits (Vue 3.4+). Родитель подключает v-model:edits.
- * Без этого раньше q-option-group (выбор типа подписанта) визуально
- * «не переключался»: управляемые контролы требуют, чтобы :model-value
- * реально сменился, а structuredClone+emit в старом паттерне давал
- * сбой (скорее всего на Vue-proxy + __v_raw).
- */
 const editsModel = defineModel<ZeroReportEdits | null>('edits', { required: true })
 
 const props = defineProps<{
@@ -235,9 +227,6 @@ const headerTitle = computed(() => {
   return titles[props.reportType] ?? props.reportType
 })
 
-// Тип периода: квартал (1..4), месяц (1..12), расчётный период НДФЛ (1..24)
-// или нет. У уведомления по НДФЛ на месяц приходится два периода — с 1 по 22
-// число и с 23 по последнее, — поэтому нумерация сквозная по году.
 const periodKind = computed<'quarter' | 'month' | 'semi-month' | 'none'>(() => {
   switch (props.reportType) {
     case 'NDFL6':
@@ -267,16 +256,11 @@ const periodMax = computed(() => {
   return 12
 })
 
-// Флаги опциональных полей per-форме.
 const needs = computed(() => ({
   oktmo: ['NDFL6', 'DUSN', 'UUSN', 'UV_VZNOSY', 'UV_NDFL'].includes(props.reportType),
   snils: props.reportType === 'PSV',
   sfrExtras: props.reportType === 'FSS4',
 }))
-
-function errFor(path: string): boolean {
-  return (props.fieldErrors?.[path]?.length ?? 0) > 0
-}
 
 function msgFor(path: string): string {
   return props.fieldErrors?.[path]?.[0] ?? ''
@@ -316,36 +300,36 @@ function clampInt(v: unknown, min: number, max: number): number {
 .zero-editor {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 12px;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  gap: var(--p-4);
+  padding: var(--p-3);
 }
 
 .editor-section {
   background: var(--p-surface);
   border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md, 12px);
-  padding: var(--p-4, 16px);
+  border-radius: var(--p-r-md);
+  padding: var(--p-4);
 }
 
 .section-title {
-  margin: 0 0 var(--p-3, 12px);
-  font-size: var(--p-fs-h3, 15px);
+  margin: 0 0 var(--p-3);
+  font-size: var(--p-fs-h3);
   font-weight: 600;
   color: var(--p-ink);
 }
 
-// Наименование организации — отдельная строка над сеткой ИНН/КПП/ОКТМО:
-// без этого отступа поля слипаются в один блок и читаются как одна группа.
 .org-name {
-  margin-bottom: var(--p-3, 12px);
+  margin-bottom: var(--p-3);
 }
 
 .fields-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-  &:last-child { margin-bottom: 0; }
+  gap: var(--p-3);
+  margin-bottom: var(--p-3);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 </style>

@@ -1,7 +1,6 @@
 <template lang="pug">
-//- Сведения сеткой «подпись над значением»: строго, без разлиновки строк.
-//- Колонок столько, сколько помещается по ширине места; длинное значение
-//- (назначение, причина) занимает всю строку сетки.
+//- Двухколоночная сетка фактов: у каждого поля достаточно ширины, чтобы
+//- наименование источника и ФИО читались в одну строку без лишних переносов.
 dl.process-facts
   .process-facts__item(
     v-for='fact in items'
@@ -26,8 +25,8 @@ export interface ProcessFact {
 
 const props = defineProps<{ facts: ProcessFact[] }>()
 
-/** Значение длиннее предела в колонку сетки не помещается — строка на всю ширину. */
-const WIDE_VALUE_LIMIT = 40
+/** Длинные значения (назначение, причина) занимают обе колонки. */
+const WIDE_VALUE_LIMIT = 64
 
 const items = computed(() =>
   props.facts
@@ -36,31 +35,45 @@ const items = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .process-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--p-4) var(--p-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--p-3) var(--p-6);
   margin: 0;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
 }
+
 .process-facts__item {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
+
 .process-facts__item--wide {
   grid-column: 1 / -1;
 }
+
 .process-facts__label {
-  font-size: var(--p-fs-eyebrow);
+  font-size: var(--p-fs-body-sm);
   color: var(--p-ink-3);
-  margin-bottom: var(--p-1);
 }
+
 .process-facts__value {
   margin: 0;
-  font-size: var(--p-fs-body-sm);
+  font-size: var(--p-fs-body);
+  font-weight: 500;
   color: var(--p-ink);
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
+
 .process-facts__value--mono {
   font-family: var(--p-mono);
+  font-size: var(--p-fs-mono-sm, 12px);
 }
 </style>

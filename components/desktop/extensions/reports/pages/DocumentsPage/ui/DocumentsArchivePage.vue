@@ -64,6 +64,15 @@
           q-icon(name='download' size='16px')
         | XML
 
+    template(v-if='reportStore.archive.total > PAGE_SIZE' #footer)
+      TablePager(
+        :page='page'
+        :rows-per-page='PAGE_SIZE'
+        :rows-number='reportStore.archive.total'
+        :label='$t("reports.documentsArchivePage.column.archive")'
+        @update:page='onPageChange'
+      )
+
   EmptyState(
     v-else
     :title='$t("reports.documentsArchivePage.title")'
@@ -71,15 +80,6 @@
   )
     template(#icon)
       q-icon(name='inventory_2' size='22px')
-
-  TablePager(
-    v-if='reportStore.archive.total > PAGE_SIZE'
-    :page='page'
-    :rows-per-page='PAGE_SIZE'
-    :rows-number='reportStore.archive.total'
-    :label='$t("reports.documentsArchivePage.column.archive")'
-    @update:page='onPageChange'
-  )
 </template>
 
 <script setup lang="ts">
@@ -234,11 +234,7 @@ useLiveReload(REPORT_DOCS_LIVE_TABLES, loadArchive)
 .documents-archive__filters {
   display: flex;
   flex-direction: column;
-  gap: var(--p-3);
-  padding: var(--p-3);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--p-r-md);
+  gap: var(--p-2);
 
   :deep(.q-field--with-bottom) {
     padding-bottom: 0;

@@ -607,7 +607,25 @@
     "reportsCalendar": {
       "currentYearLabel": "Текущий год",
       "emptyState": "Нет данных по формам",
+      "legend": {
+        "draft": "Черновик",
+        "empty": "Ожидает",
+        "noData": "Нет данных",
+        "overdue": "Просрочен",
+        "submitted": "Сдан",
+        "submittedExternally": "Сдан внешне"
+      },
       "loadError": "Ошибка загрузки календаря",
+      "metric": {
+        "dueNowSubtitle": "Текущий месяц и черновики",
+        "dueNowTitle": "К сдаче сейчас",
+        "overdueClearSubtitle": "Просроченных отчётов нет",
+        "overdueSubtitle": "Требуют срочной сдачи",
+        "overdueTitle": "Просрочено",
+        "submittedSubtitle": "Выполнение за {year} год",
+        "submittedTitle": "Сдано за год",
+        "submittedValue": "{done} из {total}"
+      },
       "month": {
         "apr": "Апр",
         "aug": "Авг",
@@ -631,7 +649,14 @@
       },
       "prevYearLabel": "Предыдущий год",
       "refreshLabel": "Обновить",
-      "title": "Календарь отчётности {year} год"
+      "title": "Календарь отчётности · {year}",
+      "upcoming": {
+        "dueDatePrefix": "до {date}",
+        "openAction": "Открыть",
+        "statusDue": "К сдаче",
+        "subtitle": "Просроченные, черновики и ближайшие отчёты за {year} год",
+        "title": "Ближайшие сроки"
+      }
     },
     "requisiteField": {
       "formatError": "Некорректный формат",
