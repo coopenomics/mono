@@ -1,5 +1,17 @@
 <template lang="pug">
+BaseButton(
+  v-if='labeled',
+  variant='danger',
+  size='sm',
+  :loading='isSubmitting',
+  @click='onDelete'
+)
+  template(#icon-left)
+    q-icon(name='delete_outline', size='16px')
+  | {{ $t('common.action.delete') }}
+
 button.pm-delete-btn(
+  v-else,
   type='button',
   :disabled='isSubmitting',
   :aria-label='$t("paymentMethod.deletePaymentMethodButton.label")',
@@ -12,6 +24,7 @@ button.pm-delete-btn(
 
 <script lang="ts" setup>
 import { ref } from 'vue';
+import { BaseButton } from '@coopenomics/ui-kit';
 import { useConfirm } from 'src/shared/lib/composables';
 import { FailAlert, SuccessAlert } from 'src/shared/api';
 import { t } from 'src/shared/i18n';
@@ -26,7 +39,13 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  labeled: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+const emit = defineEmits<{ deleted: [] }>();
 
 const { confirm } = useConfirm();
 const { deletePaymentMethod } = useDeletePaymentMethod();
@@ -48,6 +67,7 @@ async function onDelete(): Promise<void> {
       method_id: props.method_id,
     });
     SuccessAlert(t('paymentMethod.deletePaymentMethodButton.deleteSuccess'));
+    emit('deleted');
   } catch (e: unknown) {
     FailAlert(e);
   } finally {
