@@ -15,7 +15,7 @@
 // «Принимает инвестиции» в этом билде app-capital нет — зафиксировано в отчёте.
 
 import { createHash } from 'node:crypto';
-import { loginAsChairman, loginAs, SHOT_SCALE } from '../../lib/harness.mjs';
+import { loginAsChairman, loginAs, SHOT_SCALE, SHOT_VIEWPORT } from '../../lib/harness.mjs';
 import { loadFixture, settleAfterLogin } from '../../lib/edu.mjs';
 import { annotate } from '../../lib/annotate.mjs';
 
@@ -95,7 +95,7 @@ export default async ({ page, context, shot, env }) => {
   await highlightBox(planShot, investBox, { padding: 4 });
 
   // --- Кадр 3. «Мои взносы» пайщика-инвестора (ekaterina) ---
-  const ekaCtx = await context.browser().newContext({ viewport: { width: 1120, height: 800 }, deviceScaleFactor: SHOT_SCALE });
+  const ekaCtx = await context.browser().newContext({ viewport: SHOT_VIEWPORT, deviceScaleFactor: SHOT_SCALE });
   const ekaPage = await ekaCtx.newPage();
   try {
     await loginAs(ekaPage, loadFixture('ekaterina'));
