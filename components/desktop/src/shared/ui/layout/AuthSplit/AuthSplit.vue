@@ -479,6 +479,15 @@ function stepClass(key: string): Record<string, boolean> {
   .auth-split__actions :deep(.icon-btn) {
     color: inherit;
   }
+  /* Вторичная кнопка в тёмной мобильной шапке: светлый текст и мягкая рамка панели. */
+  .auth-split__actions :deep(.base-btn--secondary) {
+    color: var(--p-pane-ink) !important;
+    border-color: var(--p-pane-line) !important;
+    background: transparent !important;
+  }
+  .auth-split__actions :deep(.base-btn--secondary::before) {
+    border-color: var(--p-pane-line) !important;
+  }
   .auth-split__pane-head {
     padding-right: 140px;
   }

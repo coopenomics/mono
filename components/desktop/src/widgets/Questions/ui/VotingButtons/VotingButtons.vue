@@ -13,11 +13,9 @@
       q-icon(v-else, name='thumb_down', size='15px')
       span.vote-btn__count {{ decision.votes_against.length }}
       q-tooltip(v-if='isVotedAgainst(decision) && !lockedAgainst') {{ $t('questions.votingButtons.cancelHint') }}
-    .vote-voters(v-if='decision.votes_against_certificates?.length')
-      span.vote-voter(
-        v-for='c in decision.votes_against_certificates',
-        :key='getVoterKey(c)'
-      ) {{ getShortNameFromCertificate(c) }}
+    .vote-voters(:title='againstVoters.tooltip || undefined')
+      span.vote-voter(v-if='againstVoters.label') {{ againstVoters.label }}
+      q-tooltip(v-if='againstVoters.tooltip') {{ againstVoters.tooltip }}
 
   //- Индикатор исхода: красный крестик при отрицательном консенсусе, зелёная
   //- галочка при наборе голосов «за», приглушённый круг в ожидании кворума.
@@ -56,11 +54,9 @@
       q-spinner(v-if='loadingFor', size='15px')
       q-icon(v-else, name='thumb_up', size='15px')
       q-tooltip(v-if='isVotedFor(decision) && !lockedFor') {{ $t('questions.votingButtons.cancelHint') }}
-    .vote-voters(v-if='decision.votes_for_certificates?.length')
-      span.vote-voter(
-        v-for='c in decision.votes_for_certificates',
-        :key='getVoterKey(c)'
-      ) {{ getShortNameFromCertificate(c) }}
+    .vote-voters(:title='forVoters.tooltip || undefined')
+      span.vote-voter(v-if='forVoters.label') {{ forVoters.label }}
+      q-tooltip(v-if='forVoters.tooltip') {{ forVoters.tooltip }}
 </template>
 
 <script setup lang="ts">
@@ -108,14 +104,20 @@ const voted = computed(() => votedSide(props.isVotedFor(props.decision), props.i
 const lockedFor = computed(() => isBusy.value || voteButtonLocked(voted.value, 'for', Boolean(props.decision.authorized)))
 const lockedAgainst = computed(() => isBusy.value || voteButtonLocked(voted.value, 'against', Boolean(props.decision.authorized)))
 
-const getVoterKey = (certificate: any) => {
-  if (certificate.username) return certificate.username
-  if (certificate.first_name && certificate.last_name) {
-    return `${certificate.last_name}_${certificate.first_name}`
-  }
-  if (certificate.short_name) return certificate.short_name
-  return Math.random().toString()
+function summarizeVoters(certificates: any[] | undefined): { label: string; tooltip: string } {
+  const names = (certificates ?? [])
+    .map((c) => getShortNameFromCertificate(c))
+    .filter((name): name is string => Boolean(name && name.trim()));
+  if (names.length === 0) return { label: '', tooltip: '' };
+  if (names.length === 1) return { label: names[0], tooltip: '' };
+  return {
+    label: `${names[0]} +${names.length - 1}`,
+    tooltip: names.join(', '),
+  };
 }
+
+const againstVoters = computed(() => summarizeVoters(props.decision.votes_against_certificates));
+const forVoters = computed(() => summarizeVoters(props.decision.votes_for_certificates));
 </script>
 
 <style lang="scss" scoped>
@@ -130,7 +132,7 @@ const getVoterKey = (certificate: any) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--p-2, 8px);
+  gap: var(--p-1, 4px);
   min-width: 64px;
 }
 
@@ -200,18 +202,22 @@ const getVoterKey = (certificate: any) => {
   color: var(--p-ink-4);
 }
 
+/* Фиксированная однострочная резервная полоса под кнопкой голоса:
+   карточка и кнопка «Утвердить» не прыгают при появлении и снятии голосов. */
 .vote-voters {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  max-width: 110px;
+  justify-content: center;
+  height: 16px;
+  max-width: 116px;
 }
 .vote-voter {
   font-size: var(--p-fs-eyebrow, 11px);
-  line-height: 1.25;
+  line-height: 16px;
   text-align: center;
   color: var(--p-ink-2);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

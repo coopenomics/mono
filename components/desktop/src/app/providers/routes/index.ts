@@ -240,7 +240,8 @@ const baseRoutes: RouteRecordRaw[] = [
           icon: 'fa-solid fa-lock',
           widget: {
             title: t('app.routes.contentAccessAuthorization'),
-            hideHeader: false,
+            hideHeader: true,
+            hideFooter: true,
           },
         },
       },
