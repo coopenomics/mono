@@ -78,7 +78,7 @@ export async function confirmLoginFactor(params: ConfirmLoginFactorParams): Prom
 
   const body = (await res.json()) as ConfirmResponseProgress | ConfirmResponseTokens
   if ('access_token' in body) {
-    setSession(base, { accessToken: body.access_token, refreshToken: body.refresh_token })
+    await setSession(base, { accessToken: body.access_token, refreshToken: body.refresh_token })
     return {
       done: true,
       accessToken: body.access_token,

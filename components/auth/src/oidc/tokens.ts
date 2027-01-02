@@ -44,13 +44,56 @@ export function configureTokenStorage(adapter: StorageAdapter | null): void {
   storage = adapter
 }
 
-/** Кладёт токены текущей сессии (вызывается из handshake/login/refresh). `apiUrl` — база controller'а для refresh. */
-export function setSession(apiUrl: string, next: SessionTokens): void {
+const REFRESH_LOCK_NAME = 'coopid:token-refresh'
+
+interface NavigatorLocksLike {
+  request: <T>(name: string, callback: () => Promise<T>) => Promise<T>
+}
+
+/** Читает и валидирует сохранённую пару токенов из storage. */
+async function readPersistedSession(): Promise<PersistedSession | null> {
+  if (!storage)
+    return null
+  const raw = await storage.get(TOKEN_STORAGE_KEY).catch(() => null)
+  if (!raw)
+    return null
+  try {
+    const parsed = JSON.parse(raw) as PersistedSession
+    if (!parsed?.apiBase || !parsed?.tokens?.accessToken || !parsed?.tokens?.refreshToken)
+      return null
+    return parsed
+  }
+  catch {
+    return null
+  }
+}
+
+/**
+ * Сериализует ротацию refresh-токена между вкладками одного origin через Web Locks API.
+ * В средах без `navigator.locks` (Node, старые WebView) выполняется напрямую — там
+ * страхует повторное чтение storage при 401.
+ */
+async function withCrossTabRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  const nav = typeof navigator !== 'undefined' ? (navigator as { locks?: NavigatorLocksLike }) : undefined
+  if (nav?.locks && typeof nav.locks.request === 'function')
+    return nav.locks.request(REFRESH_LOCK_NAME, fn)
+  return fn()
+}
+
+/**
+ * Кладёт токены текущей сессии (вызывается из handshake/login/refresh). `apiUrl` — база controller'а для refresh.
+ *
+ * Поля в памяти обновляются синхронно, возвращаемый промис завершается после
+ * записи в персистентное хранилище. Точки входа и refresh обязаны его ждать,
+ * чтобы перезагрузка или соседняя вкладка не увидели старую пару токенов.
+ */
+export function setSession(apiUrl: string, next: SessionTokens): Promise<void> {
   apiBase = apiUrl.replace(/\/$/, '')
   tokens = next
+  if (!storage)
+    return Promise.resolve()
   // best-effort персист: сбой записи не должен ронять вход (токены уже в RAM).
-  if (storage)
-    void storage.set(TOKEN_STORAGE_KEY, JSON.stringify({ apiBase, tokens: next } satisfies PersistedSession)).catch(() => undefined)
+  return storage.set(TOKEN_STORAGE_KEY, JSON.stringify({ apiBase, tokens: next } satisfies PersistedSession)).catch(() => undefined)
 }
 
 /**
@@ -61,22 +104,12 @@ export function setSession(apiUrl: string, next: SessionTokens): void {
 export async function restoreSession(): Promise<boolean> {
   if (tokens && apiBase)
     return true
-  if (!storage)
+  const parsed = await readPersistedSession()
+  if (!parsed)
     return false
-  const raw = await storage.get(TOKEN_STORAGE_KEY)
-  if (!raw)
-    return false
-  try {
-    const parsed = JSON.parse(raw) as PersistedSession
-    if (!parsed?.apiBase || !parsed?.tokens?.accessToken || !parsed?.tokens?.refreshToken)
-      return false
-    apiBase = parsed.apiBase
-    tokens = parsed.tokens
-    return true
-  }
-  catch {
-    return false
-  }
+  apiBase = parsed.apiBase
+  tokens = parsed.tokens
+  return true
 }
 
 /**
@@ -150,23 +183,66 @@ export async function getAccessToken(): Promise<string> {
     return tokens.accessToken
 
   // Параллельные запросы при истёкшем access не должны дёргать /coop/refresh
-  // каждый свои: сервер ротирует refresh-токен (старый сгорает), и второй вызов
-  // со старым токеном получил бы 401. Делим один in-flight промис на всех.
+  // каждый со своим токеном: сервер ротирует refresh-токен (старый сгорает), и
+  // второй вызов со старым токеном получил бы 401. Делим один in-flight промис
+  // внутри вкладки и сериализуем ротацию между вкладками через Web Locks API +
+  // перечитывание актуальной пары из storage.
   if (!refreshInFlight) {
-    const base = apiBase
-    const refreshToken = tokens.refreshToken
-    refreshInFlight = refreshSession(base, refreshToken)
-      .then((refreshed) => {
-        // setSession обновляет RAM И персистентную копию — иначе на диске остался бы
-        // устаревший refresh-токен и следующий reload поднял бы протухшую сессию.
-        // Но если пока шёл refresh сессию успели очистить (logout), не воскрешаем её.
-        if (tokens?.refreshToken === refreshToken && apiBase === base)
-          setSession(base, refreshed)
-        return refreshed
-      })
-      .finally(() => {
-        refreshInFlight = null
-      })
+    refreshInFlight = withCrossTabRefreshLock(async () => {
+      if (!tokens || !apiBase)
+        throw new AuthV2Error(AuthV2ErrorCode.WalletLocked, lt('authClient.tokens.noActiveSession'))
+      if (!accessExpired(tokens.accessToken))
+        return tokens
+
+      const base = apiBase
+      let refreshToken = tokens.refreshToken
+
+      const persisted = await readPersistedSession()
+      if (persisted && persisted.apiBase === base) {
+        if (!accessExpired(persisted.tokens.accessToken)) {
+          if (tokens && apiBase === base)
+            tokens = persisted.tokens
+          return persisted.tokens
+        }
+        if (persisted.tokens.refreshToken !== refreshToken) {
+          refreshToken = persisted.tokens.refreshToken
+          if (tokens && apiBase === base)
+            tokens = persisted.tokens
+        }
+      }
+
+      let refreshed: SessionTokens
+      try {
+        refreshed = await refreshSession(base, refreshToken)
+      }
+      catch (err) {
+        if (err instanceof AuthV2Error && err.code === AuthV2ErrorCode.SessionBindingExpired) {
+          // Страховка для окружений без Web Locks: если соседняя вкладка успела
+          // ротировать refresh и записать свежую пару в storage — подхватываем её.
+          const latest = await readPersistedSession()
+          if (
+            latest
+            && latest.apiBase === base
+            && latest.tokens.refreshToken !== refreshToken
+            && !accessExpired(latest.tokens.accessToken)
+          ) {
+            if (tokens && apiBase === base)
+              tokens = latest.tokens
+            return latest.tokens
+          }
+        }
+        throw err
+      }
+
+      // setSession обновляет RAM и ждёт запись персистентной копии ДО освобождения
+      // кросс-вкладочного замка — следующая вкладка сразу прочтёт свежую пару.
+      // Если пока шёл refresh сессию успели очистить (logout), не воскрешаем её.
+      if (tokens?.refreshToken === refreshToken && apiBase === base)
+        await setSession(base, refreshed)
+      return refreshed
+    }).finally(() => {
+      refreshInFlight = null
+    })
   }
   const refreshed = await refreshInFlight
   return refreshed.accessToken
