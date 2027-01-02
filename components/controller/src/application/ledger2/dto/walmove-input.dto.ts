@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { validationMessage } from '@coopenomics/extension-kit';
-import { IsString, MaxLength, MinLength, Matches, Length } from 'class-validator';
+import { IsString, IsNotEmpty, MaxLength, MinLength, Matches, Length } from 'class-validator';
 
 /**
  * Input для мутации `walmoveWallets` (operation `o.adj.walmove`).
@@ -16,6 +16,7 @@ import { IsString, MaxLength, MinLength, Matches, Length } from 'class-validator
 export class WalmoveInputDTO {
   @Field(() => String)
   @IsString()
+  @IsNotEmpty()
   coopname!: string;
 
   @Field(() => String, { description: 'Владелец кошельков (для коллективных — coopname)' })
