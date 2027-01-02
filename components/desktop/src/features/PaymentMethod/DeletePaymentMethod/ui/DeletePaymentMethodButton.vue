@@ -8,14 +8,22 @@ BaseButton(
 )
   | {{ $t('common.action.delete') }}
 
-button.pm-delete-text(
-  v-else-if='mode === "text"',
-  type='button',
-  :disabled='isSubmitting',
-  @click='onDelete'
+BaseButton.pm-more-btn(
+  v-else-if='mode === "menu"',
+  variant='ghost',
+  size='sm',
+  icon-only,
+  :loading='isSubmitting',
+  :aria-label='$t("user.paymentMethods.actionsColumnLabel")',
+  :title='$t("user.paymentMethods.actionsColumnLabel")'
 )
-  q-spinner(v-if='isSubmitting', size='14px')
-  span(v-else) {{ $t('common.action.delete') }}
+  template(#icon-left)
+    q-icon(name='more_horiz', size='18px')
+  template(#menu)
+    q-menu(auto-close, anchor='bottom right', self='top right', :offset='[0, 6]')
+      q-list(style='min-width: 156px')
+        q-item(clickable, @click='onDelete')
+          q-item-section.text-negative {{ $t('common.action.delete') }}
 
 button.pm-delete-btn(
   v-else,
@@ -48,7 +56,7 @@ const props = defineProps({
     required: true,
   },
   mode: {
-    type: String as PropType<'text' | 'danger' | 'close'>,
+    type: String as PropType<'menu' | 'danger' | 'close'>,
     default: 'close',
   },
 });
@@ -85,40 +93,6 @@ async function onDelete(): Promise<void> {
 </script>
 
 <style scoped lang="scss">
-.pm-delete-text {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--p-1, 4px);
-  height: 28px;
-  padding: 0 var(--p-2, 8px);
-  border: 0;
-  border-radius: var(--p-r-xs, 6px);
-  background: transparent;
-  font: inherit;
-  font-size: var(--p-fs-body-sm, 13px);
-  font-weight: 500;
-  color: var(--p-ink-3);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
-
-  &:hover:not(:disabled) {
-    color: var(--p-neg);
-    background: var(--p-neg-soft);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--p-focus-ring);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-}
-
 .pm-delete-btn {
   display: inline-flex;
   align-items: center;

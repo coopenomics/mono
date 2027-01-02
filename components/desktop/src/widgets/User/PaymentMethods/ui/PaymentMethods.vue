@@ -66,15 +66,20 @@
 
       template(#cell-actions='{ row }')
         .pm-cell-actions(@click.stop)
-          button.pm-action-text(
-            type='button',
+          BaseButton(
+            variant='ghost',
+            size='sm',
+            icon-only,
+            :aria-label='$t("common.action.copy")',
+            :title='$t("common.action.copy")',
             @click='copyValue(primaryCopyValue(row))'
           )
-            | {{ $t('common.action.copy') }}
+            template(#icon-left)
+              q-icon(name='content_copy', size='16px')
           DeletePaymentButton(
             :username='username',
             :method_id='row.method_id',
-            mode='text'
+            mode='menu'
           )
 
     EmptyState(
@@ -234,7 +239,7 @@ const columns = computed<BaseTableColumn<IPaymentMethodData>[]>(() => [
   { key: 'bank', label: t('user.paymentMethods.bankLabel') },
   { key: 'value', label: t('user.paymentMethods.detailsColumnLabel'), width: '240px', nowrap: true },
   { key: 'type', label: t('user.paymentMethods.typeColumnLabel'), width: '140px', nowrap: true },
-  { key: 'actions', label: t('user.paymentMethods.actionsColumnLabel'), width: '210px', align: 'right', nowrap: true },
+  { key: 'actions', label: t('user.paymentMethods.actionsColumnLabel'), width: '110px', align: 'right', nowrap: true },
 ]);
 
 // realtime: нет источника в виджете — кошелёк со способами оплаты живёт по ленте для всего приложения (registerWalletLive), здесь только первая загрузка.
@@ -459,35 +464,7 @@ async function copyValue(value: string): Promise<void> {
   align-items: center;
   justify-content: flex-end;
   gap: var(--p-1, 4px);
-  margin-right: -8px;
-}
-
-.pm-action-text {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 var(--p-2, 8px);
-  border: 0;
-  border-radius: var(--p-r-xs, 6px);
-  background: transparent;
-  font: inherit;
-  font-size: var(--p-fs-body-sm, 13px);
-  font-weight: 500;
-  color: var(--p-ink-1);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--p-dur-fast, 120ms), background var(--p-dur-fast, 120ms);
-
-  &:hover {
-    color: var(--p-ink);
-    background: var(--p-surface-2);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--p-focus-ring);
-  }
+  margin-right: -6px;
 }
 
 /* ─── Правая панель DetailsDrawer ──────────────────────────────────────── */
