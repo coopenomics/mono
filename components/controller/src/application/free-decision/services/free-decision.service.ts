@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { GenerateDocumentOptionsInputDTO } from '@coopenomics/extension-kit';
+import { DomainError, GenerateDocumentOptionsInputDTO } from '@coopenomics/extension-kit';
 import { PublishProjectFreeDecisionInputDTO } from '../dto/publish-project-free-decision-input.dto';
 import type { CreateProjectFreeDecisionInputDTO } from '../dto/create-project-free-decision.dto';
 import { CreatedProjectFreeDecisionDTO } from '../dto/created-project-free-decision.dto';
@@ -19,10 +19,19 @@ export class FreeDecisionService {
     private readonly agendaService: AgendaService
   ) {}
 
+  /** Свободное решение подаёт и подписывает только сам инициатор — член совета или председатель. */
+  private assertSelf(username: string | undefined, currentUsername: string): void {
+    if (!username || username !== currentUsername) {
+      throw DomainError.forbidden('FREE_DECISION_INITIATOR_MISMATCH');
+    }
+  }
+
   public async generateProjectOfFreeDecision(
     data: ProjectFreeDecisionGenerateDocumentInputDTO,
-    options: GenerateDocumentOptionsInputDTO
+    options: GenerateDocumentOptionsInputDTO,
+    currentUsername = ''
   ): Promise<GeneratedDocumentDTO> {
+    this.assertSelf(data.username, currentUsername);
     const document = await this.freeDecisionInteractor.generateProjectOfFreeDecisionDocument(data, options);
     //TODO чтобы избавиться от unknown необходимо строго типизировать ответ фабрики документов
     return document as unknown as GeneratedDocumentDTO;
@@ -38,8 +47,10 @@ export class FreeDecisionService {
   }
 
   public async publishProjectOfFreeDecision(
-    data: PublishProjectFreeDecisionInputDTO
+    data: PublishProjectFreeDecisionInputDTO,
+    currentUsername = ''
   ): Promise<AgendaWithDocumentsDTO | null> {
+    this.assertSelf(data.username, currentUsername);
     await this.freeDecisionInteractor.publishProjectOfFreeDecision(data, { requireSigned: true });
 
     // decision.hash в блокчейне == «общий хэш» подписанного заявления (hash =

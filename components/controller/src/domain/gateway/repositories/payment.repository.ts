@@ -18,6 +18,15 @@ export interface PaymentRepository {
   // Методы для работы с платежами
   updatePaymentWithBlockchainData(hash: string, blockchain_data: any): Promise<PaymentDomainInterface | null>;
   setPaymentStatus(id: string, status: PaymentStatusEnum): Promise<PaymentDomainInterface | null>;
+  /**
+   * Атомарно перевести статус только из ожидаемого текущего состояния.
+   * `null` — платёж уже перевёл другой вызов (гонка/повтор) или платежа нет.
+   */
+  setPaymentStatusIf(
+    id: string,
+    status: PaymentStatusEnum,
+    expectedStatus: PaymentStatusEnum
+  ): Promise<PaymentDomainInterface | null>;
 
   // Универсальные методы
   getAllPayments(

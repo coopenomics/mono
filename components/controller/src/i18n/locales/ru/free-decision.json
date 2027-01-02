@@ -1,6 +1,11 @@
 {
   "errors": {
     "FREE_DECISION_DOCUMENT_INVALID": "Документ проекта свободного решения не прошёл проверку: {reason}",
-    "FREE_DECISION_WRONG_REGISTRY": "Неверный registry_id в переданном документе, ожидается registry_id == {expected}"
+    "FREE_DECISION_INITIATOR_MISMATCH": "Свободное решение подаёт только сам его инициатор — имя в запросе должно совпадать с вошедшим и с документом",
+    "FREE_DECISION_SIGNER_MISMATCH": "Документ свободного решения должен быть подписан его инициатором",
+    "FREE_DECISION_WRONG_REGISTRY": "Неверный registry_id в переданном документе, ожидается registry_id == {expected}",
+    "SOVIET_FREE_DECISION_DUPLICATE": "Открытое решение с этим документом уже есть в повестке совета",
+    "SOVIET_FREE_DECISION_NOT_COUNCIL": "Подать свободное решение может только член совета кооператива",
+    "SOVIET_FREE_DECISION_SIGNATURE_REQUIRED": "Документ свободного решения должен быть подписан инициатором"
   }
 }

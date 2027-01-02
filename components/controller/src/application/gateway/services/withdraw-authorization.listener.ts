@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { WalletContract } from 'cooptypes';
 import { PayoutRequestService } from './payout-request.service';
+import { GATEWAY_INTERACTOR_PORT, type GatewayInteractorPort } from '~/domain/wallet/ports/gateway-interactor.port';
 import type { ActionDomainInterface } from '~/domain/parser/interfaces/action-domain.interface';
 
 const WALLET = WalletContract.contractName.production;
@@ -27,7 +28,10 @@ const DECLINE_WITHDRAW_EVENT = `action::${WALLET}::${WalletContract.Actions.Decl
 export class WithdrawAuthorizationListener {
   private readonly logger = new Logger(WithdrawAuthorizationListener.name);
 
-  constructor(private readonly payoutRequests: PayoutRequestService) {}
+  constructor(
+    private readonly payoutRequests: PayoutRequestService,
+    @Inject(GATEWAY_INTERACTOR_PORT) private readonly gatewayInteractor: GatewayInteractorPort
+  ) {}
 
   /** Цепь отдаёт checksum256 заглавными, заявка и платёж хранятся строчными. */
   private normalizeHash(raw: string | undefined, actionLabel: string): string | undefined {
@@ -51,6 +55,6 @@ export class WithdrawAuthorizationListener {
   async onDeclineWithdraw(action: ActionDomainInterface): Promise<void> {
     const withdraw_hash = this.normalizeHash(action?.data?.withdraw_hash as string | undefined, 'declinewthd');
     if (!withdraw_hash) return;
-    await this.payoutRequests.decline(withdraw_hash);
+    await this.gatewayInteractor.declinePayoutRequest(withdraw_hash);
   }
 }

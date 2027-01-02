@@ -1,0 +1,54 @@
+feature: soviet.free-decision
+title: Свободные решения совета — подача только советом, подпись инициатора и запрет повтора
+
+# 02.01.2027 по решению владельца (ночной аудит mono:domain:free-decision):
+# функционал свободных решений совета закреплён за советом и председателем;
+# подача вопросов рядовыми пайщиками — отдельная будущая подсистема.
+# Имя в запросе и в документе, а также подпись принадлежат самому инициатору;
+# контракт проверяет ключ подписи аккаунта, членство в совете и уникальность
+# открытого решения по хэшу документа.
+sources:
+  backend:
+    - components/controller/src/application/free-decision/**
+    - components/controller/src/domain/free-decision/**
+  contract:
+    - components/contracts/cpp/soviet/src/decision/freedecision.cpp
+    - components/contracts/cpp/soviet/sov.decision.standard.yaml
+
+cases:
+  - id: sov.free.side.01
+    level: backend
+    kind: side
+    scenario: >
+      Член совета генерирует документ проекта или публикует свободное решение
+      с именем другого пайщика в запросе
+    expect: >
+      отказ FREE_DECISION_INITIATOR_MISMATCH до генерации и публикации;
+      собственное имя проходит
+    test: components/controller/tests/unit/free-decision/free-decision.service.test.ts
+    status: written
+
+  - id: sov.free.side.02
+    level: backend
+    kind: side
+    scenario: >
+      Член совета публикует проект, в документе указано чужое имя или документ
+      подписан не инициатором
+    expect: >
+      отказ FREE_DECISION_INITIATOR_MISMATCH или FREE_DECISION_SIGNER_MISMATCH
+      до отправки в цепь; подлинный подписанный документ инициатора проходит
+    test: components/controller/tests/unit/free-decision/free-decision.interactor.test.ts
+    status: written
+
+  - id: sov.free.side.03
+    level: contract
+    kind: side
+    scenario: >
+      Повторно отправляют документ уже открытого свободного решения; подаёт не
+      член совета; подпись поставлена чужим ключом
+    expect: >
+      контракт отклоняет повтор кодом SOVIET_FREE_DECISION_DUPLICATE, не члена
+      совета — SOVIET_FREE_DECISION_NOT_COUNCIL, чужой ключ — проверкой ключа
+      аккаунта; неподписанный черновик допустим только от кооператива
+    test: components/boot/src/tests/soviet-contract-guards.test.ts
+    status: written

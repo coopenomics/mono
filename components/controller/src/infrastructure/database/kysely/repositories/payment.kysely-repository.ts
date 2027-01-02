@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type Expression, type ExpressionBuilder, type Selectable, type SqlBool } from 'kysely';
+import { sql, type Expression, type ExpressionBuilder, type Selectable, type SqlBool, type UpdateObject } from 'kysely';
 import type { PaymentRepository } from '~/domain/gateway/repositories/payment.repository';
 import type { PaymentDomainInterface } from '~/domain/gateway/interfaces/payment-domain.interface';
 import type { InternalPaymentFiltersDomainInterface } from '~/domain/gateway/interfaces/payment-filters-domain.interface';
@@ -165,6 +165,30 @@ export class PaymentKyselyRepository implements PaymentRepository {
 
   async setPaymentStatus(id: string, status: PaymentStatusEnum): Promise<PaymentDomainInterface | null> {
     return this.update(id, { status });
+  }
+
+  async setPaymentStatusIf(
+    id: string,
+    status: PaymentStatusEnum,
+    expectedStatus: PaymentStatusEnum
+  ): Promise<PaymentDomainInterface | null> {
+    const now = new Date();
+    const patch: Record<string, unknown> = { status: status as Row['status'], updated_at: now };
+    if (SUCCEEDED.includes(status)) {
+      patch.completed_at = now;
+      patch.failed_at = null;
+    } else if (FAILED.includes(status)) {
+      patch.failed_at = now;
+      patch.completed_at = null;
+    }
+    const row = await this.db
+      .updateTable('payments')
+      .set(patch as UpdateObject<DB, 'payments'>)
+      .where('id', '=', id)
+      .where('status', '=', expectedStatus as Row['status'])
+      .returningAll()
+      .executeTakeFirst();
+    return row ? toDomain(row) : null;
   }
 
   /** Реестр платежей с отбором, новые сверху. */

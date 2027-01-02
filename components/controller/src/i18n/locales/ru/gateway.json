@@ -12,6 +12,7 @@
     "GATEWAY_PAYMENT_NOT_FOUND": "Не удалось найти платеж с ID {id}",
     "GATEWAY_PAYMENT_NOT_FOUND_BY_HASH": "Платёж {hash} не найден.",
     "GATEWAY_PAYMENT_STATUS_CHANGE_FORBIDDEN": "Невозможно изменить статус платежа с текущим статусом: {status}",
+    "GATEWAY_OUTCOME_ALREADY_COMPLETED": "Исходящая выплата {hash} уже исполнена в цепи — отменить её в реестре нельзя",
     "GATEWAY_PROVIDER_NOT_FOUND": "Провайдер {provider} не найден",
     "GATEWAY_REFUND_PAYMENT_MISSING_HASH": "У платежа возврата {hash} нет proposal_hash/item_hash в blockchain_data",
     "GATEWAY_SURCHARGE_PAYMENT_MISSING_HASH": "У платежа доплаты {hash} нет proposal_hash/item_hash в blockchain_data",

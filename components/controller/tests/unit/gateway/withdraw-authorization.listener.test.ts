@@ -48,9 +48,10 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
     updated_at: new Date('2026-11-04T09:00:00Z'),
   });
 
-  let payments: jest.Mocked<Pick<PaymentRepository, 'findByHash' | 'setPaymentStatus' | 'create'>>;
+  let payments: jest.Mocked<Pick<PaymentRepository, 'findByHash' | 'setPaymentStatusIf' | 'create'>>;
   let requests: jest.Mocked<PayoutRequestRepository>;
   let listener: WithdrawAuthorizationListener;
+  let interactor: { declinePayoutRequest: jest.Mock };
 
   const action = (data: Record<string, unknown>): ActionDomainInterface =>
     ({ data } as unknown as ActionDomainInterface);
@@ -58,7 +59,7 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
   beforeEach(() => {
     payments = {
       findByHash: jest.fn().mockResolvedValue(null),
-      setPaymentStatus: jest.fn().mockResolvedValue(null),
+      setPaymentStatusIf: jest.fn().mockResolvedValue({ id: PAYMENT_ID, status: PaymentStatusEnum.PENDING } as never),
       create: jest.fn(async (p) => ({ ...p, id: PAYMENT_ID })),
     };
     requests = {
@@ -70,7 +71,8 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
       deleteAwaiting: jest.fn().mockResolvedValue(undefined),
     };
     const service = new PayoutRequestService(requests, payments as unknown as PaymentRepository);
-    listener = new WithdrawAuthorizationListener(service);
+    interactor = { declinePayoutRequest: jest.fn(async (hash: string) => service.decline(hash)) };
+    listener = new WithdrawAuthorizationListener(service, interactor as any);
   });
 
   describe('authwthd — совет разрешил', () => {
@@ -99,7 +101,7 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
       await listener.onAuthWithdraw(action({ hash: HASH_UPPER }));
 
       expect(payments.create).not.toHaveBeenCalled();
-      expect(payments.setPaymentStatus).not.toHaveBeenCalled();
+      expect(payments.setPaymentStatusIf).not.toHaveBeenCalled();
     });
 
     it('платёж «ожидает решения совета», заведённый до заявок, переводится кассиру', async () => {
@@ -108,7 +110,7 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
 
       await listener.onAuthWithdraw(action({ coopname: 'voskhod', hash: HASH_UPPER }));
 
-      expect(payments.setPaymentStatus).toHaveBeenCalledWith(PAYMENT_ID, PaymentStatusEnum.PENDING);
+      expect(payments.setPaymentStatusIf).toHaveBeenCalledWith(PAYMENT_ID, PaymentStatusEnum.PENDING, PaymentStatusEnum.AWAITING_AUTHORIZATION);
       expect(payments.create).not.toHaveBeenCalled();
     });
 
@@ -167,7 +169,7 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
 
       await listener.onDeclineWithdraw(action({ withdraw_hash: HASH_UPPER }));
 
-      expect(payments.setPaymentStatus).toHaveBeenCalledWith(PAYMENT_ID, PaymentStatusEnum.CANCELLED);
+      expect(interactor.declinePayoutRequest).toHaveBeenCalledWith(HASH_LOWER);
     });
 
     it('не отменяет уже завершённый платёж', async () => {
@@ -175,7 +177,7 @@ describe('WithdrawAuthorizationListener — возврат паевого взн
 
       await listener.onDeclineWithdraw(action({ withdraw_hash: HASH_UPPER }));
 
-      expect(payments.setPaymentStatus).not.toHaveBeenCalled();
+      expect(payments.setPaymentStatusIf).not.toHaveBeenCalled();
     });
   });
 });
