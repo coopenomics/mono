@@ -248,10 +248,13 @@
     },
     "paymentMethods": {
       "accountNumberLabel": "Номер счёта",
+      "actionsColumnLabel": "Действия",
       "bankLabel": "Банк",
       "bikLabel": "БИК",
       "corrAccountLabel": "Корр. счёт",
       "currencyLabel": "Валюта",
+      "detailsColumnLabel": "Реквизиты",
+      "drawerDetailsTitle": "Сведения",
       "emptyBody": "Добавьте банковскую карту или реквизиты для получения платежей от кооператива.",
       "emptyTitle": "Способы получения платежей не добавлены",
       "methodBankTransfer": "Банковский перевод",
@@ -259,7 +262,8 @@
       "pageHint": "Реквизиты используются для получения выплат и возвратов от кооператива. Имя и фамилия получателя должны совпадать с удостоверением пайщика.",
       "phoneLabel": "Телефон",
       "sbpBankMissingText": "Банк получателя указывается при добавлении способа. Добавьте способ заново с банком, прежний удалите.",
-      "sbpShort": "СБП"
+      "sbpShort": "СБП",
+      "typeColumnLabel": "Тип"
     },
     "profilePage": {
       "accountCardTitle": "Учётная запись",
