@@ -15,9 +15,6 @@
   "components/desktop/extensions/chairman/pages/AgendaPresetsPage/ui/AgendaPresetsPage.vue": {
     "raw-quasar": 4
   },
-  "components/desktop/extensions/expenses/pages/ExpenseDetailPage.vue": {
-    "raw-quasar": 1
-  },
   "components/desktop/extensions/expenses/pages/ExpenseProposalCreateDialog.vue": {
     "raw-quasar": 2
   },
@@ -223,9 +220,6 @@
   "components/desktop/src/widgets/Meets/MeetsTable/ui/MeetsTable.vue": {
     "raw-quasar": 2,
     "fontawesome": 2
-  },
-  "components/desktop/src/widgets/Questions/ui/VotingButtons/VotingButtons.vue": {
-    "raw-quasar": 1
   },
   "components/desktop/src/widgets/Registrator/AlreadyRegistered/AlreadyRegistered.vue": {
     "raw-quasar": 3,

@@ -1,14 +1,15 @@
 <template lang="pug">
-.q-pa-md
-  //- Canon back-link под шапкой, слева — возврат к реестру расходов (откуда
-  //- проваливаются в деталь). Виден всегда, даже пока расход грузится.
-  button.expense-back(type='button', @click='goBack')
-    q-icon(name='arrow_back', size='18px')
-    span {{ $t('expenses.expenseDetailPage.backLabel') }}
+q-page.expense-detail-page
+  .expense-detail-page__back
+    BackLink(:label='$t("expenses.expenseDetailPage.backLabel")', @click='goBack')
 
-  q-inner-loading(:showing='loading && !proposal', color='primary')
+  .expense-detail(v-if='firstLoad')
+    BaseCard
+      q-skeleton.q-mb-sm(type='text', width='42%')
+      q-skeleton.q-mb-sm(type='text', width='70%')
+      q-skeleton(type='text', width='55%')
 
-  .expense-detail(v-if='proposal')
+  .expense-detail(v-else-if='proposal')
     //- Статус расхода — вверху страницы, справа (канон detail-страниц).
     .head-row
       //- Отчёт подан по всем строкам — член совета закрывает расход.
@@ -60,32 +61,30 @@
 
     .section
       .t-eyebrow.t-muted {{ $t('expenses.expenseDetailPage.linesTitle') }}
-      BaseCard
-        .table-wrap(v-if='itemsCount')
-          .table-scroll
-            table.table
-              thead
-                tr
-                  th {{ $t('expenses.expenseDetailPage.column.recipient') }}
-                  th {{ $t('expenses.expenseDetailPage.column.method') }}
-                  th.col-num {{ $t('expenses.expenseDetailPage.column.plan') }}
-                  th.col-num {{ $t('expenses.expenseDetailPage.column.fact') }}
-                  th {{ $t('expenses.expenseDetailPage.column.status') }}
-              tbody
-                tr(v-for='item in proposal.items', :key='item.item_hash')
-                  td.cell-name {{ recipientLabel(item) }}
-                  td {{ mechanicsLabel(item.mechanics) }}
-                  td.col-num {{ formatAmount(item.planned_amount) }}
-                  td.col-num {{ formatAmount(item.actual_amount) }}
-                  td
-                    BaseBadge(:variant='itemStatusVariant(item.status)') {{ itemStatusLabel(item.status) }}
-        EmptyState(
-          v-else,
-          :title='$t("expenses.expenseDetailPage.noLinesTitle")',
-          :body='$t("expenses.expenseDetailPage.noLinesHint")'
-        )
-          template(#icon)
-            q-icon(name='list', size='40px')
+      BaseTable(
+        v-if='itemsCount',
+        :columns='itemColumns',
+        :rows='proposal.items ?? []',
+        row-key='item_hash',
+        min-width='560px'
+      )
+        template(#cell-recipient='{ row }')
+          span.cell-name {{ recipientLabel(row) }}
+        template(#cell-method='{ row }')
+          | {{ mechanicsLabel(row.mechanics) }}
+        template(#cell-plan='{ row }')
+          | {{ formatAmount(row.planned_amount) }}
+        template(#cell-fact='{ row }')
+          | {{ formatAmount(row.actual_amount) }}
+        template(#cell-status='{ row }')
+          BaseBadge(:variant='itemStatusVariant(row.status)') {{ itemStatusLabel(row.status) }}
+      EmptyState(
+        v-else,
+        :title='$t("expenses.expenseDetailPage.noLinesTitle")',
+        :body='$t("expenses.expenseDetailPage.noLinesHint")'
+      )
+        template(#icon)
+          q-icon(name='list', size='40px')
 
     //- Платежи по расходу — выдача аванса/оплата организации и, если был
     //- перерасчёт по чекам, расчётная платёжка (возврат недорасхода или
@@ -153,8 +152,9 @@ import { useLiveReload } from 'src/shared/lib/realtime';
 import { uiLocale } from 'src/shared/i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { Zeus } from '@coopenomics/sdk';
-import { BaseBadge, BaseCard, BaseButton, BaseChip, EmptyState } from '@coopenomics/ui-kit';
-import type { BaseBadgeVariant } from '@coopenomics/ui-kit';
+import { BackLink, BaseBadge, BaseCard, BaseButton, BaseChip, BaseTable, EmptyState } from '@coopenomics/ui-kit';
+import type { BaseBadgeVariant, BaseTableColumn } from '@coopenomics/ui-kit';
+import { useFirstLoad } from 'src/shared/lib/composables';
 import { DataRow } from 'src/shared/ui/domain';
 import { ExpenseProposalDocuments } from 'src/shared/ui/domain/ExpenseProposalDocuments';
 import { ActivityTimeline } from 'src/shared/ui/domain/ActivityTimeline';
@@ -194,10 +194,19 @@ const router = useRouter();
 
 const desktop = useDesktopStore();
 
-const loading = ref(false);
+const loading = ref(true);
+const firstLoad = useFirstLoad(loading);
 const loaded = ref(false);
 const proposal = ref<IProposal | null>(null);
 const closing = ref(false);
+
+const itemColumns = computed<BaseTableColumn<any>[]>(() => [
+  { key: 'recipient', label: t('expenses.expenseDetailPage.column.recipient') },
+  { key: 'method', label: t('expenses.expenseDetailPage.column.method'), width: '160px' },
+  { key: 'plan', label: t('expenses.expenseDetailPage.column.plan'), width: '120px', numeric: true, nowrap: true },
+  { key: 'fact', label: t('expenses.expenseDetailPage.column.fact'), width: '120px', numeric: true, nowrap: true },
+  { key: 'status', label: t('expenses.expenseDetailPage.column.status'), width: '140px', nowrap: true },
+]);
 
 // Закрыть расход можно, когда отчёт подан по всем строкам и у пайщика есть
 // право закрытия — его дают председателю и кассиру; совет записку читает.
@@ -588,28 +597,25 @@ useLiveReload([...EXPENSE_LIVE_TABLES, { code: 'core', table: 'payments' }], () 
 </script>
 
 <style lang="scss" scoped>
+.expense-detail-page {
+  padding: var(--p-6);
+}
+
+@media (max-width: 768px) {
+  .expense-detail-page {
+    padding: var(--p-4);
+  }
+}
+
+.expense-detail-page__back {
+  margin-bottom: var(--p-4);
+}
+
 .expense-detail {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--p-4);
-}
-
-.expense-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--p-1, 4px);
-  margin-bottom: var(--p-4, 16px);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--p-ink-2);
-  font-size: var(--p-fs-body-sm, 13px);
-  cursor: pointer;
-  transition: color var(--p-dur-fast, 120ms) var(--p-ease-standard);
-}
-.expense-back:hover {
-  color: var(--p-ink);
 }
 
 .head-row {
@@ -629,23 +635,6 @@ useLiveReload([...EXPENSE_LIVE_TABLES, { code: 'core', table: 'payments' }], () 
   display: flex;
   flex-direction: column;
   gap: var(--p-1);
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-/* Глобальный канон форсит .table{min-width:0!important} → колонки схлопываются
-   и текст рвётся посимвольно; перебиваем !important (эталон — реестр платежей). */
-.table {
-  table-layout: fixed !important;
-  min-width: 560px !important;
-}
-
-.col-num {
-  width: 110px;
-  white-space: nowrap;
-  text-align: right;
 }
 
 .cell-name {

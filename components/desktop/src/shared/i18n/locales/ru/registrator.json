@@ -221,8 +221,8 @@
     },
     "signInPage": {
       "joinCoopAction": "Вступить в кооператив",
-      "lostKeyPrompt": "Потеряли ключ?",
-      "noAccountPrompt": "Нет аккаунта?",
+      "lostKeyPrompt": "Восстановить доступ",
+      "noAccountPrompt": "Зарегистрировать аккаунт",
       "notMemberPrompt": "Ещё не пайщик?"
     },
     "signStatement": {

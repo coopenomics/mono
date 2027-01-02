@@ -7,7 +7,7 @@ q-page.expenses-registry
     row-key='proposal_hash',
     :loading='firstLoad',
     :skeleton-rows='6',
-    min-width='800px',
+    min-width='960px',
     clickable-rows,
     @row-click='(row) => openDetail(row.proposal_hash)'
   )
@@ -32,7 +32,7 @@ q-page.expenses-registry
       | {{ formatProposalAmount(row.total_actual) }}
     template(#cell-status='{ row }')
       BaseBadge(:variant='getExpenseProposalStatusVariant(row.status)') {{ getExpenseProposalStatusLabel(row.status) }}
-    template(#footer)
+    template(#footer, v-if='!firstLoad && items.length')
       .expenses-registry__foot
         span {{ rangeLabel }}
         BaseButton(
@@ -56,6 +56,7 @@ q-page.expenses-registry
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { copyToClipboard, Notify } from 'quasar';
+import { useSystemStore } from 'src/entities/System/model';
 import { api, type IExpenseProposalRow } from 'src/entities/ExpenseProposal';
 import { listExpenseWallets } from 'src/shared/lib/expense-wallets';
 import { getWalletHumanName } from 'src/shared/lib/ledger2';
@@ -75,28 +76,25 @@ const PAGE_LIMIT = 25;
 
 const route = useRoute();
 const router = useRouter();
+const system = useSystemStore();
 
 const { items, loading, firstLoad, totalCount, hasMore, loadMore } = useLiveProposalPages<IExpenseProposalRow>(
   async (options) => {
-    const coopname = route.params.coopname as string;
+    const coopname = system.info.coopname || (route.params.coopname as string);
     if (!coopname) return null;
     return api.loadProposalsByCooperative({ coopname, options });
   },
   PAGE_LIMIT,
 );
 
-// Ширины колонок вместе с колонкой назначения укладываются в min-width
-// таблицы (800px), а он — в ширину страницы на окне 1120px с меню.
-// Сумма фиксированных ширин не должна съедать остаток под «Назначение»:
-// при fixed-layout колонка без ширины получает только остаток таблицы.
 const columns = computed<BaseTableColumn<IExpenseProposalRow>[]>(() => [
   { key: 'purpose', label: t('expenses.expensesRegistryPage.column.purpose') },
-  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '140px' },
-  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '110px' },
-  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '112px' },
-  { key: 'total_planned', label: t('expenses.expensesRegistryPage.column.amountPlan'), width: '96px', numeric: true, nowrap: true },
-  { key: 'total_actual', label: t('expenses.expensesRegistryPage.column.amountFact'), width: '96px', numeric: true, nowrap: true },
-  { key: 'status', label: t('expenses.expensesRegistryPage.column.status'), width: '100px', nowrap: true },
+  { key: 'source', label: t('expenses.expensesRegistryPage.column.source'), width: '170px' },
+  { key: 'member', label: t('expenses.expensesRegistryPage.column.member'), width: '170px' },
+  { key: 'created_at', label: t('expenses.expensesRegistryPage.column.createdAt'), width: '132px', nowrap: true },
+  { key: 'total_planned', label: t('expenses.expensesRegistryPage.column.amountPlan'), width: '124px', numeric: true, nowrap: true },
+  { key: 'total_actual', label: t('expenses.expensesRegistryPage.column.amountFact'), width: '124px', numeric: true, nowrap: true },
+  { key: 'status', label: t('expenses.expensesRegistryPage.column.status'), width: '128px', nowrap: true },
 ]);
 
 // Код кошелька-пула (`w.cap.pgexp`) → человеческое имя из реестра пулов; если
@@ -170,6 +168,7 @@ function openDetail(hash: string): void {
 
 /* Пайщик: ФИО первой строкой, имя аккаунта ниже — кликом копируется. */
 .cell-payer__fio {
+  font-weight: 600;
   color: var(--p-ink);
   overflow-wrap: break-word;
 }
