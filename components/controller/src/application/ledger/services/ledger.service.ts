@@ -32,37 +32,19 @@ export class LedgerService {
     const result = await this.ledgerInteractor.getLedgerHistory(data);
 
     // Преобразуем доменные операции в DTO
-    const items = result.items.map((operation) => {
-      // operation уже является интерфейсом, не entity
-      // Создаем DTO в зависимости от типа операции
-      const baseDto = {
-        global_sequence: operation.global_sequence,
-        coopname: operation.coopname,
-        action: operation.action,
-        created_at: operation.created_at,
-        // Поля есть в схеме и в журнале, но до 25.09.2026 сюда не передавались и
-        // всегда приходили пустыми — по ним совет находит операцию пайщика.
-        hash: operation.hash,
-        username: operation.username,
-      };
-
-      if (operation.action === 'transfer') {
-        return {
-          ...baseDto,
-          from_account_id: (operation as any).from_account_id,
-          to_account_id: (operation as any).to_account_id,
-          quantity: (operation as any).quantity,
-          comment: (operation as any).comment,
-        };
-      } else {
-        return {
-          ...baseDto,
-          account_id: (operation as any).account_id,
-          quantity: (operation as any).quantity,
-          comment: (operation as any).comment,
-        };
-      }
-    });
+    const items = result.items.map((operation) => ({
+      global_sequence: operation.global_sequence,
+      coopname: operation.coopname,
+      action: operation.action,
+      created_at: operation.created_at,
+      // Поля есть в схеме и в журнале, но до 25.09.2026 сюда не передавались и
+      // всегда приходили пустыми — по ним совет находит операцию пайщика.
+      hash: operation.hash,
+      username: operation.username,
+      account_id: operation.account_id,
+      quantity: operation.quantity,
+      comment: operation.comment,
+    }));
 
     return {
       items: items as any,

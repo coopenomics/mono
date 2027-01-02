@@ -1,4 +1,7 @@
 {
+  "errors": {
+    "LEDGER_COOPERATIVE_NOT_SERVED": "Данные бухгалтерского учёта доступны только для кооператива этого узла"
+  },
   "ledger": {
     "chartOfAccounts": {
       "account": {
